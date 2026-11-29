@@ -588,7 +588,7 @@ const chunkFrustum=new THREE.Frustum(),chunkFrustumMatrix=new THREE.Matrix4();
 function updateChunkFrustumCulling(){camera.updateMatrixWorld();camera.matrixWorldInverse.copy(camera.matrixWorld).invert();chunkFrustumMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);chunkFrustum.setFromProjectionMatrix(chunkFrustumMatrix);for(const group of chunkGroups.values()){const bounds=group.userData.frustumBounds;group.visible=!!bounds&&chunkFrustum.intersectsBox(bounds)}}
 function flushDirtyChunks(){for(const key of dirtyChunks)rebuildChunk(key);dirtyChunks.clear()}
 function clearWorld(){if(portalVisual){scene.remove(portalVisual);portalVisual.geometry.dispose();portalVisual.material.dispose();portalVisual=null}worldGenerationVersion++;terrainHeightCache.clear();activeChunkTasks.length=0;worldGeneratingChunk=false;for(const mob of [...animals])removeAnimal(mob);unloadedAnimalStates.clear();chunkQueue.length=0;queuedChunks.clear();initialChunkPending.clear();initialLoading=false;$('loadingScreen').style.display='none';for(const item of droppedItems)scene.remove(item.mesh);droppedItems.length=0;for(const p of breakParticles){scene.remove(p.mesh);p.mesh.material.dispose()}breakParticles.length=0;for(const p of leafParticles){scene.remove(p.mesh);p.mesh.material.dispose()}leafParticles.length=0;for(const group of chunkGroups.values())scene.remove(group);chunkGroups.clear();for(const child of [...scene.children])if(child.userData?.worldChunk||child.userData?.chunkKey!==undefined||child.userData?.menuPreview)scene.remove(child);seaweedPlants.length=0;for(const m of waterTiles)scene.remove(m);waterTiles.length=0;waterColumns.clear();waterFlowCells.clear();waterPhysicsClock=0;blocks.clear();blocksByChunk.clear();dirtyChunks.clear();generatedChunks.clear();lastChunkX=lastChunkZ=Infinity}
-function unloadChunk(key,deferRebuild=false){const group=chunkGroups.get(key);if(!group)return;const sleepingAnimals=animals.filter(mob=>mob.chunk===key).map(mob=>({type:mob.type,x:mob.group.position.x,y:mob.group.position.y,z:mob.group.position.z,hp:mob.hp,maxHp:mob.maxHp,tamed:mob.tamed,dir:mob.dir,phase:mob.phase}));if(sleepingAnimals.length)unloadedAnimalStates.set(key,sleepingAnimals);for(const mob of [...animals])if(mob.chunk===key)removeAnimal(mob);for(const d of (blocksByChunk.get(key)||[])){blocks.delete(blockKey(d.x,d.y,d.z));waterFlowCells.delete(blockKey(d.x,d.y,d.z))}blocksByChunk.delete(key);generatedChunks.delete(key);scene.remove(group);chunkGroups.delete(key);for(let i=seaweedPlants.length-1;i>=0;i--)if(seaweedPlants[i].chunkKey===key)seaweedPlants.splice(i,1);dirtyChunks.delete(key);for(let i=waterTiles.length-1;i>=0;i--){const w=waterTiles[i];if(w.userData.chunkKey===key){scene.remove(w);waterTiles.splice(i,1);for(const columnKey of (w.userData.columnKeys||[]))waterColumns.delete(columnKey)}}const [cx,cz]=key.split(',').map(Number);for(const neighbor of [[cx-1,cz],[cx+1,cz],[cx,cz-1],[cx,cz+1]]){const nk=neighbor.join(',');if(chunkGroups.has(nk))dirtyChunks.add(nk)}if(!deferRebuild)flushDirtyChunks()}
+function unloadChunk(key,deferRebuild=false){const group=chunkGroups.get(key);if(!group)return;const sleepingAnimals=animals.filter(mob=>mob.chunk===key).map(mob=>({type:mob.type,x:mob.group.position.x,y:mob.group.position.y,z:mob.group.position.z,hp:mob.hp,maxHp:mob.maxHp,tamed:mob.tamed,dir:mob.dir,phase:mob.phase}));if(sleepingAnimals.length)unloadedAnimalStates.set(key,sleepingAnimals);for(const mob of [...animals])if(mob.chunk===key)removeAnimal(mob);for(const d of (blocksByChunk.get(key)||[])){blocks.delete(blockKey(d.x,d.y,d.z));waterFlowCells.delete(blockKey(d.x,d.y,d.z));if(d.type==='Lava')waterColumns.delete(d.x+','+d.z)}blocksByChunk.delete(key);generatedChunks.delete(key);scene.remove(group);chunkGroups.delete(key);for(let i=seaweedPlants.length-1;i>=0;i--)if(seaweedPlants[i].chunkKey===key)seaweedPlants.splice(i,1);dirtyChunks.delete(key);for(let i=waterTiles.length-1;i>=0;i--){const w=waterTiles[i];if(w.userData.chunkKey===key){scene.remove(w);waterTiles.splice(i,1);for(const columnKey of (w.userData.columnKeys||[]))waterColumns.delete(columnKey)}}const [cx,cz]=key.split(',').map(Number);for(const neighbor of [[cx-1,cz],[cx+1,cz],[cx,cz-1],[cx,cz+1]]){const nk=neighbor.join(',');if(chunkGroups.has(nk))dirtyChunks.add(nk)}if(!deferRebuild)flushDirtyChunks()}
 
 const animals=[],animalMeshes=[],unloadedAnimalStates=new Map();
 const animalMats={cow:new THREE.MeshLambertMaterial({color:0xf0eee4}),cowPatch:new THREE.MeshLambertMaterial({color:0x49352b}),pig:new THREE.MeshLambertMaterial({color:0xe99b9b}),pigNose:new THREE.MeshLambertMaterial({color:0xc96f78}),sheep:new THREE.MeshLambertMaterial({color:0xf0eee1}),wool:new THREE.MeshLambertMaterial({color:0xf8f5e9}),wolf:new THREE.MeshLambertMaterial({color:0x858b91}),wolfDark:new THREE.MeshLambertMaterial({color:0x4e555d}),leg:new THREE.MeshLambertMaterial({color:0x554638}),eye:new THREE.MeshLambertMaterial({color:0x171717})};
@@ -915,16 +915,26 @@ function createHellReturnPortal(){
  let best=null;
  // Search the already-generated spawn area for a high, reasonably level mountain ridge.
  for(let z=-24;z<=24;z++)for(let x=-24;x<=24;x++){
-  const heights=[0,1,2,3].map(i=>hellTerrainHeight(x+i,z));
-  if(heights.some((h,i)=>h<=3||smoothNoise(x+i+worldSeed*.001+740,z-worldSeed*.001-290,72)>.68))continue;
+  const heights=[];
+  for(let i=0;i<4;i++)heights.push(hellTerrainHeight(x+i,z));
+  for(let dx=1;dx<=2;dx++)for(let dz=1;dz<=3;dz++)heights.push(hellTerrainHeight(x+dx,z+dz));
+  if(heights.some((h,i)=>h<=3||(i<4&&smoothNoise(x+i+worldSeed*.001+740,z-worldSeed*.001-290,72)>.68)))continue;
   const low=Math.min(...heights),high=Math.max(...heights);if(high-low>5)continue;
-  const score=heights.reduce((a,b)=>a+b,0)/4-(high-low)*.8;
+  const score=heights.reduce((a,b)=>a+b,0)/heights.length-(high-low)*.7;
   if(!best||score>best.score)best={x,z,baseY:high+1,score};
  }
  const spot=best||{x:-2,z:0,baseY:hellTerrainHeight(-2,0)+1};
  const frame={axis:'x',minX:spot.x,minZ:spot.z,baseY:spot.baseY};
- for(let i=0;i<4;i++){addBlock(frame.minX+i,frame.baseY,frame.minZ,'Obsidian');addBlock(frame.minX+i,frame.baseY+4,frame.minZ,'Obsidian')}
+ for(let i=0;i<4;i++){
+  const ground=hellTerrainHeight(frame.minX+i,frame.minZ);
+  for(let y=ground+1;y<frame.baseY;y++)addBlock(frame.minX+i,y,frame.minZ,'Obsidian');
+  addBlock(frame.minX+i,frame.baseY,frame.minZ,'Obsidian');addBlock(frame.minX+i,frame.baseY+4,frame.minZ,'Obsidian');
+ }
  for(let y=1;y<4;y++){addBlock(frame.minX,frame.baseY+y,frame.minZ,'Obsidian');addBlock(frame.minX+3,frame.baseY+y,frame.minZ,'Obsidian')}
+ // A small obsidian landing pad keeps the entrance accessible even on a steep ridge.
+ for(let x=frame.minX+1;x<=frame.minX+2;x++)for(let z=frame.minZ+1;z<=frame.minZ+3;z++){
+  const ground=hellTerrainHeight(x,z);for(let y=ground+1;y<frame.baseY;y++)addBlock(x,y,z,'Obsidian');addBlock(x,frame.baseY,z,'Obsidian');
+ }
  portalFrame=frame;createPortalVisual(frame);flushDirtyChunks();
  // Put the player safely in front of the portal, standing on the mountain surface.
  player.x=frame.minX+2.5;player.y=frame.baseY+1.01;player.z=frame.minZ+2.5;velocityY=0;onGround=true;
