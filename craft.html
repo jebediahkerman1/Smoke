@@ -513,8 +513,11 @@ function oceanBedHeight(rawH,x,z){
  return Math.floor(rawH+(-4-rawH)*oceanBlendAt(x,z));
 }
 function oceanAt(x,z){
- const field=oceanFieldAt(x,z);
- return field>.69&&oceanBedHeight(terrainHeight(x,z),x,z)<0;
+ const field=oceanFieldAt(x,z),rawH=terrainHeight(x,z);
+ // Ocean water must only occupy naturally low terrain. The old blended-bed
+ // test could classify elevated land as ocean by carving its bed downward,
+ // leaving a sea-level water sheet visibly floating over nearby ground.
+ return field>.69&&rawH<=0&&oceanBedHeight(rawH,x,z)<0;
 }
 function riverAt(x,z){
  const phase=worldSeed*.0000007;
