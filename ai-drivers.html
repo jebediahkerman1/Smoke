@@ -185,7 +185,7 @@ for(const x of [-1.42,1.42])for(const z of [-1.72,1.72]){
 for(const x of [-.48,.48])carPart(new THREE.BoxGeometry(.09,.08,2.0),white,x,1.105,-.05);
 carPart(new THREE.BoxGeometry(.12,.12,.9),white,0,.96,-3.65);
 let wheelSpin=0;
-let route=[],routeLength=0,carS=0,lateral=0,speed=0,steer=0,headingError=0,mode='ready',lapTime=0,bestAI=null,learningSteps=0,episodes=0,episodeReward=0,episodeSteps=0,lapCount=0;
+let route=[],routeLength=0,carS=0,lateral=0,speed=0,steer=0,headingError=0,wallContactSide=0,mode='ready',lapTime=0,bestAI=null,learningSteps=0,episodes=0,episodeReward=0,episodeSteps=0,lapCount=0;
 let keys={};let activeTrack=0;let sensorLines=[],wallMeshes=[],sensorObjects=[],latestSensorData=null,sensorRefreshTimer=0;const SENSOR_ANGLES=Array.from({length:24},(_,i)=>-1.42+(2.84*i/23)),SENSOR_RANGE=42;let champion=null,activeBrain=null,bestFitness=-Infinity,episodeFitness=0,generation=0;let demoSnippets=0,demoBuffer=[],demoRemaining=0,demoSampleTimer=0;try{demoSnippets=Number(localStorage.getItem("smoke_ai_demo_snippets")||0)}catch{}const raycaster=new THREE.Raycaster();function newBrain(){const r=()=>Math.random()*1.4-.7;return {w1:Array.from({length:16},()=>Array.from({length:26},r)),b1:Array.from({length:16},r),w2:Array.from({length:12},()=>Array.from({length:16},r)),b2:Array.from({length:12},r),w3:Array.from({length:3},()=>Array.from({length:12},r)),b3:Array.from({length:3},r)}}function cloneBrain(b){return JSON.parse(JSON.stringify(b))}function mutateBrain(p){const b=cloneBrain(p);for(const layer of [b.w1,b.b1,b.w2,b.b2,b.w3,b.b3])for(let i=0;i<layer.length;i++){if(Array.isArray(layer[i])){for(let j=0;j<layer[i].length;j++)if(Math.random()<.22)layer[i][j]+=(Math.random()*2-1)*.22}else if(Math.random()<.22)layer[i]+=(Math.random()*2-1)*.22}return b}function brainThink(x){if(!activeBrain)activeBrain=newBrain();const run=(v,w,b)=>w.map((row,i)=>Math.tanh(row.reduce((sum,k,j)=>sum+k*v[j],b[i])));return run(run(run(x,activeBrain.w1,activeBrain.b1),activeBrain.w2,activeBrain.b2),activeBrain.w3,activeBrain.b3)}try{const saved=JSON.parse(localStorage.getItem('smoke_ai_drivers_brain')||'null');if(saved?.champion?.w1?.[0]?.length===26){champion=saved.champion;bestFitness=saved.bestFitness??-Infinity;generation=saved.generation||0;activeBrain=cloneBrain(champion)}}catch{}
 try{const stats=JSON.parse(localStorage.getItem('smoke_ai_drivers_stats')||'{}');learningSteps=stats.steps||0;episodes=stats.episodes||0;if(!champion)learningSteps=0;}catch{}localStorage.removeItem('smoke_ai_drivers_qtable');
 function saveLearning(){try{localStorage.setItem('smoke_ai_drivers_stats',JSON.stringify({steps:learningSteps,episodes}));localStorage.setItem('smoke_ai_drivers_brain',JSON.stringify({champion,bestFitness,generation}))}catch{setStatus('Browser storage is full; brain may not persist.','warn')}}
@@ -282,7 +282,7 @@ function buildTrack(pieces){while(roadGroup.children.length) {const o=roadGroup.
  window.routeSample=sampleAt;window.routeTangent=tangAt;carS=0;lateral=0;speed=0;sensorObjects=[...wallMeshes,...obstacleMeshes.map(h=>h.mesh)];latestSensorData=null;updateCar();}
 function updateCar(){let p=window.routeSample(carS),t=window.routeTangent(carS),side=new THREE.Vector3(t.z,0,-t.x);p.addScaledVector(side,lateral);car.position.set(p.x,0,p.z);car.rotation.y=Math.atan2(t.x,-t.z)+headingError;for(const w of wheelMeshes){w.pivot.rotation.y=w.front?steer*.34:0;w.tire.rotation.x=wheelSpin;}}
 function curvature(s){let a=window.routeTangent(Math.max(0,s+5)),b=window.routeTangent(Math.min(routeLength,s+30));return THREE.MathUtils.clamp(a.x*b.z-a.z*b.x,-1,1)}
-function reset(){carS=0;lateral=0;speed=0;steer=0;headingError=0;lapTime=0;episodeReward=0;episodeSteps=0;updateCar();document.getElementById('speed').textContent='0'}
+function reset(){carS=0;lateral=0;speed=0;steer=0;headingError=0;wallContactSide=0;lapTime=0;episodeReward=0;episodeSteps=0;updateCar();document.getElementById('speed').textContent='0'}
 function setStatus(msg,type=''){let e=document.getElementById('status');e.textContent=msg;e.className='status '+type}
 function setMode(m){mode=m;document.getElementById('modeHud').textContent=m.toUpperCase();document.getElementById('overlay').style.display=(m==='training'||m==='ai'||m==='unseen'||m==='manual')?'none':'grid';if(m==='training')setStatus('AI learning autonomously: exploring, making mistakes, and updating its driving policy.','good');else if(m==='ai')setStatus('AI is driving with its current learned policy.','good');else if(m==='unseen')setStatus('Unseen Track: testing learned driving skills on a new layout.','warn');else if(m==='manual')setStatus('Manual test drive. Use “Teach 2.5-second snippet” to give the AI a short demonstration.','good');else setStatus('Choose Train AI to start learning from sensor feedback.')}
 function sensorRead(){const origin=car.position.clone().add(new THREE.Vector3(0,1.05,0)),forward=new THREE.Vector3(0,0,-1).applyQuaternion(car.quaternion).normalize(),targets=[],rays=[];for(let i=0;i<SENSOR_ANGLES.length;i++){const dir=forward.clone().applyAxisAngle(new THREE.Vector3(0,1,0),SENSOR_ANGLES[i]).normalize();raycaster.set(origin,dir);raycaster.far=SENSOR_RANGE;const hits=raycaster.intersectObjects(sensorObjects,false),d=hits.length?Math.min(SENSOR_RANGE,hits[0].distance):SENSOR_RANGE;rays.push(d/SENSOR_RANGE);targets.push(origin.clone().addScaledVector(dir,d))}return {rays,targets,speed:speed/100,heading:THREE.MathUtils.clamp(headingError/1.25,-1,1)}}
@@ -300,17 +300,26 @@ let drag=.0045*(speed/3.6)*(speed/3.6),rolling=speed>0?1.0:0;
 speed=THREE.MathUtils.clamp(speed+(accel-braking-rolling-drag)*dt,0,180);
 if(mode==='manual'&&keys.Space)speed=Math.max(0,speed-30*dt);
 const v=speed/3.6,wheelbase=3.15,maxSteer=.48;
+const roadCurve=curvature(carS);
 const yawRate=v/wheelbase*Math.tan(steer*maxSteer);
-headingError=THREE.MathUtils.clamp(headingError+(yawRate-curvature(carS)*v)*dt,-1.25,1.25);
-const forward=v*Math.cos(headingError)*dt,sideMove=v*Math.sin(headingError)*dt;
-lateral+=sideMove;carS+=Math.max(-.5,forward);wheelSpin-=v*dt/.57;let hitWall=Math.abs(lateral)>9.6;let hitObstacle=obstacleMeshes.some(h=>Math.abs(carS-h.s)<3.1&&Math.abs(lateral-h.lateral)<2.25);if(hitObstacle)speed=Math.min(speed,Math.max(5,speed*.22));if(hitWall){
+headingError=THREE.MathUtils.clamp(headingError+(yawRate-roadCurve*v)*dt,-1.25,1.25);
+// Keep wall contact stable until the car has clearly moved away from the barrier.
+if(wallContactSide&&Math.abs(lateral)<8.75)wallContactSide=0;
+if(wallContactSide&&headingError*wallContactSide>0)headingError=0;
+const forward=v*Math.cos(headingError)*dt;
+let sideMove=v*Math.sin(headingError)*dt;
+if(wallContactSide&&sideMove*wallContactSide>0)sideMove=0;
+lateral+=sideMove;carS+=Math.max(-.5,forward);wheelSpin-=v*dt/.57;
+let hitWall=Math.abs(lateral)>9.6;
+let hitObstacle=obstacleMeshes.some(h=>Math.abs(carS-h.s)<3.1&&Math.abs(lateral-h.lateral)<2.25);
+if(hitObstacle)speed=Math.min(speed,Math.max(5,speed*.22));
+if(hitWall){
  const wallSide=Math.sign(lateral)||1;
- // Resolve the car fully back inside the track in the same physics step.
- // Remove sideways impact velocity by straightening the chassis and steering.
- lateral=wallSide*9.15;
- speed*=.78;
- headingError=0;
- steer=0;
+ wallContactSide=wallSide;
+ // Clamp position without reversing the car's heading or steering.
+ lateral=wallSide*9.45;
+ if(headingError*wallSide>0)headingError=0;
+ speed*=.88;
 }let reward=(carS-prevS)*.12+Math.max(0,speed)*.002-Math.abs(lateral)*.004-(hitObstacle?4:0)-(hitWall?7:0);episodeReward+=reward;if(mode==='training'){episodeFitness+=reward;learningSteps++}let offroad=Math.abs(lateral)>10.5;let finished=carS>=routeLength;if(offroad){finishEpisode(false,'AI left the road.')}else if(finished){finishEpisode(true,'Lap completed.')}else if(mode==='training'&&episodeSteps%500===0){saveLearning();setStatus('Neural training · generation '+generation+' · best fitness '+Math.round(bestFitness),'good')}if(mode!=='ready'){updateCar();document.getElementById('speed').textContent=Math.round(speed)}}sensorRefreshTimer+=dt;if(sensorRefreshTimer>=.05||!latestSensorData){sensorRefreshTimer=0;latestSensorData=sensorRead();if(mode!=='ready')updateSensors(latestSensorData)}let p=car.position.clone(),t=window.routeTangent(carS);let behind=new THREE.Vector3(-t.x*17,10,-t.z*17);camera.position.lerp(new THREE.Vector3(p.x+behind.x,p.y+behind.y,p.z+behind.z),.08);camera.lookAt(p.x,p.y+1,p.z);renderer.render(scene,camera);renderVision(latestSensorData||sensorRead())}
 const clock=new THREE.Clock();
 function resize(){let w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(viewport);resize();
