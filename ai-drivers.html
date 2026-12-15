@@ -22,7 +22,7 @@ aside{display:flex;flex-direction:column;gap:12px}.panel{padding:15px}.panel h2{
 <div class="hero"><div><div class="eyebrow">SMOKE ORIGINAL · DRIVING EXPERIMENT</div><h1>AI DRIVERS</h1><p>Give an inexperienced AI sensors. Let it learn by driving, failing, and trying again.</p></div><div class="pill">3D SIMULATOR · EXPERIMENTAL AI</div></div>
 <div class="layout">
 <section class="gamebox">
-<div class="viewport" id="viewport"><div class="hud"><div class="hudbox"><small>SPEED</small><strong><span id="speed">0</span> <small style="display:inline">KM/H</small></strong></div><div class="hudbox"><small>MODE</small><strong id="modeHud" style="font-size:15px">READY</strong></div><div class="hudbox"><small>LAP DATA</small><strong id="samples">0</strong></div></div><div class="center-msg" id="overlay"><div><h2>AI DRIVERS</h2><p>Choose a track, then press Train AI to let the driver learn.</p></div></div></div>
+<div class="viewport" id="viewport"><div class="hud"><div class="hudbox"><small>SPEED</small><strong><span id="speed">0</span> <small style="display:inline">KM/H</small></strong></div><div class="hudbox"><small>MODE</small><strong id="modeHud" style="font-size:15px">READY</strong></div><div class="hudbox"><small>LEARNING</small><strong id="samples">0</strong></div></div><div class="center-msg" id="overlay"><div><h2>AI DRIVERS</h2><p>Choose a track, then press Train AI to let the driver learn.</p></div></div></div>
 <div class="bottom-bar"><div class="controls"><b>W</b> throttle　<b>S</b> brake　<b>A</b>/<b>D</b> steer　<b>SPACE</b> handbrake</div><div><button class="btn" id="resetBtn">Reset car</button> <button class="btn primary" id="driveBtn">Drive</button></div></div>
 </section>
 <aside>
@@ -32,7 +32,7 @@ aside{display:flex;flex-direction:column;gap:12px}.panel{padding:15px}.panel h2{
 <section class="panel"><h2>AI REPORT</h2><div class="statrow"><span>Learning steps</span><strong id="exampleCount">0</strong></div><div class="statrow"><span>Episodes</span><strong id="trackCount">0</strong></div><div class="statrow"><span>Best lap</span><strong id="bestLap">—</strong></div><p>The AI uses its learned driving policy on a new track. Its sensors read the road in real time.</p></section>
 </aside>
 </div>
-<div class="footer">AI DRIVERS is an experimental SMOKE browser game. Training examples stay in this browser.</div>
+<div class="footer">AI DRIVERS is an experimental SMOKE browser game. Learned driving policy stays in this browser.</div>
 </main>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -82,7 +82,7 @@ function sensorRead(){const curve=curvature(carS+10),curveFar=curvature(carS+32)
 function stateKey(s){const bin=(v,scale,offset)=>Math.max(0,Math.min(4,Math.round(v*scale+offset)));return [bin(s.curve,2,2),bin(s.curveFar,2,2),bin(s.left,0.35,0),bin(s.right,0.35,0),bin(s.speed,0.055,0),bin(s.heading,1.4,2)].join(',')}
 const actions=[];for(const st of [-1,0,1])for(const pedal of [0,1,2])actions.push({steer:st,throttle:pedal===1?1:0,brake:pedal===2?1:0});
 function qValues(key){if(!qTable[key])qTable[key]=Array(actions.length).fill(0);return qTable[key]}
-function chooseAction(state,explore){const key=stateKey(state),values=qValues(key);if(explore&&Math.random()<epsilon)return Math.floor(Math.random()*actions.length);let best=0;for(let i=1;i<values.length;i++)if(values[i]>values[best])best=i;return best}
+function chooseAction(state,explore){const key=stateKey(state),values=qValues(key);if(explore&&Math.random()<epsilon)return Math.floor(Math.random()*actions.length);const max=Math.max(...values),ties=[];for(let i=0;i<values.length;i++)if(values[i]===max)ties.push(i);return ties[Math.floor(Math.random()*ties.length)]}
 function learnTransition(nextState,reward,done){if(lastState===null||lastAction===null)return;const q=qValues(lastState),next=qValues(stateKey(nextState)),old=q[lastAction],future=done?0:Math.max(...next);q[lastAction]=old+.16*(reward+.91*future-old);learningSteps++;episodeReward+=reward;lastState=done?null:stateKey(nextState);lastAction=null;if(learningSteps%40===0)updateReport()}
 function getAIInput(){const sensors=sensorRead(),action=chooseAction(sensors,mode==='training');lastAction=action;lastState=stateKey(sensors);return actions[action]}
 function updateSensors(){const s=sensorRead(),p=car.position.clone();if(!sensorLines.length){for(let i=0;i<3;i++){const line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:i===0?0xffd66b:0x55e6b2,transparent:true,opacity:.8}));scene.add(line);sensorLines.push(line)}}const t=window.routeTangent(carS),side=new THREE.Vector3(t.z,0,-t.x);const targets=[p.clone().addScaledVector(side,-Math.max(.2,s.left)).addScaledVector(t,5),p.clone().addScaledVector(side,Math.max(.2,s.right)).addScaledVector(t,5),p.clone().addScaledVector(t,Math.max(8,Math.min(34,32-Math.abs(s.curveFar)*16)))];for(let i=0;i<3;i++){sensorLines[i].geometry.dispose();sensorLines[i].geometry=new THREE.BufferGeometry().setFromPoints([p.clone().add(new THREE.Vector3(0,1.2,0)),targets[i].add(new THREE.Vector3(0,.4,0))])}}
