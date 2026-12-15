@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI DRIVERS — SMOKE Games</title>
+<style>
+:root{color-scheme:dark;--bg:#10151b;--panel:#1b232d;--line:#354250;--muted:#a7b4c2;--blue:#4aa3ff;--green:#65d49a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#243445,#10151b 65%);color:#edf4fb;font:15px/1.5 Arial,sans-serif;min-height:100vh}
+header{height:62px;background:#171d25;border-bottom:1px solid #354250;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 1300px)/2));position:sticky;top:0;z-index:5}
+.brand{font-weight:1000;letter-spacing:3px;color:#fff;text-decoration:none;font-size:23px}.brand span{color:#4aa3ff}
+header a.back{color:#b9c9d8;text-decoration:none}main{max-width:1300px;margin:auto;padding:22px}
+.hero{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:18px}.eyebrow{color:#6cb5ff;font-size:11px;font-weight:bold;letter-spacing:2px}.hero h1{font-size:clamp(30px,5vw,52px);line-height:1;margin:5px 0}.hero p{margin:7px 0 0;color:var(--muted)}.pill{border:1px solid #45617b;border-radius:99px;padding:7px 12px;color:#9dccff;font-size:12px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}.gamebox,.panel{background:#18212b;border:1px solid var(--line);border-radius:12px;overflow:hidden}.viewport{height:min(64vh,620px);min-height:360px;position:relative;background:#8ab7c9}.viewport canvas{display:block;width:100%;height:100%}.hud{position:absolute;inset:12px 12px auto;display:flex;justify-content:space-between;pointer-events:none;gap:8px}.hudbox{background:#101820d9;border:1px solid #506171;border-radius:8px;padding:7px 11px;min-width:82px}.hudbox small{display:block;color:#aebdca;font-size:10px;letter-spacing:1px}.hudbox strong{font-size:20px;font-variant-numeric:tabular-nums}.center-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}.center-msg div{background:#111a22dd;border:1px solid #526476;border-radius:12px;padding:15px 22px;max-width:80%}.center-msg h2{margin:0 0 5px}.center-msg p{margin:0;color:#c1cfdb}.bottom-bar{padding:12px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#141c25;border-top:1px solid var(--line)}.controls{color:#aebdca;font-size:12px}.controls b{color:#fff;background:#303d4b;padding:3px 6px;border-radius:4px}
+aside{display:flex;flex-direction:column;gap:12px}.panel{padding:15px}.panel h2{font-size:15px;margin:0 0 10px;letter-spacing:.5px}.panel p{color:var(--muted);font-size:13px;margin:5px 0 10px}.button-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.btn{border:1px solid #46586a;background:#283542;color:#eaf3fb;padding:9px 10px;border-radius:7px;cursor:pointer;font-weight:700;font-size:12px}.btn:hover{filter:brightness(1.18)}.btn.primary{background:#1766ad;border-color:#398cda}.btn.green{background:#176943;border-color:#39996b}.btn:disabled{opacity:.4;cursor:not-allowed}.wide{width:100%;margin-top:7px}.tracklist{display:grid;gap:7px}.track{border:1px solid #354656;background:#202b36;border-radius:7px;padding:9px 10px;cursor:pointer;text-align:left;color:#e8f0f7}.track.active{border-color:#4aa3ff;background:#203a52}.track strong{display:block}.track small{color:#a9b9c7}.status{padding:9px 10px;border-radius:7px;background:#121a22;border:1px solid #334351;color:#b8c8d6;font-size:12px}.status.good{border-color:#397a5a;color:#8be0b2}.status.warn{border-color:#8a6b36;color:#f2ce86}.statrow{display:flex;justify-content:space-between;color:#aebdca;font-size:12px;padding:4px 0;border-bottom:1px solid #2c3946}.statrow strong{color:#f1f6fb}.maptools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.maptools .btn{padding:8px 4px}.mapseq{max-height:100px;overflow:auto;color:#aebdca;font-size:12px;margin:7px 0}.footer{color:#7f91a2;font-size:11px;text-align:center;padding:18px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.viewport{height:55vh;min-height:320px}aside{display:grid;grid-template-columns:1fr 1fr}.panel:first-child{grid-column:1/-1}}
+@media(max-width:560px){main{padding:14px}.hero{align-items:start;flex-direction:column}.pill{display:none}aside{display:flex}.viewport{height:48vh;min-height:290px}.hudbox{min-width:65px;padding:5px 7px}.hudbox strong{font-size:16px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="index.html">SMOKE<span>.</span></a><a class="back" href="index.html">← Back to Store</a></header>
+<main>
+<div class="hero"><div><div class="eyebrow">SMOKE ORIGINAL · DRIVING EXPERIMENT</div><h1>AI DRIVERS</h1><p>Teach a driver. Change the track. Find out if it actually learned.</p></div><div class="pill">3D SIMULATOR · EXPERIMENTAL AI</div></div>
+<div class="layout">
+<section class="gamebox">
+<div class="viewport" id="viewport"><div class="hud"><div class="hudbox"><small>SPEED</small><strong><span id="speed">0</span> <small style="display:inline">KM/H</small></strong></div><div class="hudbox"><small>MODE</small><strong id="modeHud" style="font-size:15px">READY</strong></div><div class="hudbox"><small>LAP DATA</small><strong id="samples">0</strong></div></div><div class="center-msg" id="overlay"><div><h2>AI DRIVERS</h2><p>Choose a track, then press Drive to begin training.</p></div></div></div>
+<div class="bottom-bar"><div class="controls"><b>W</b> throttle　<b>S</b> brake　<b>A</b>/<b>D</b> steer　<b>SPACE</b> handbrake</div><div><button class="btn" id="resetBtn">Reset car</button> <button class="btn primary" id="driveBtn">Drive</button></div></div>
+</section>
+<aside>
+<section class="panel"><h2>DRIVING MODES</h2><div class="button-grid"><button class="btn primary" id="trainBtn">Training</button><button class="btn" id="aiBtn">AI Drive</button><button class="btn" id="unseenBtn">Unseen Track</button><button class="btn" id="stopBtn">Stop</button></div><p>Drive a demonstration lap. The AI records how you react to corners and speed, then uses those examples on its own.</p><div class="status" id="status">No training data yet. Drive a lap to teach the AI.</div></section>
+<section class="panel"><h2>PRESET TRACKS</h2><div class="tracklist" id="tracks"></div></section>
+<section class="panel"><h2>TRAINING MAP CREATOR</h2><p>Build a custom route from road pieces. Select it, drive it, and add its driving examples to the AI.</p><div class="maptools"><button class="btn" data-piece="straight">Straight</button><button class="btn" data-piece="left">Left</button><button class="btn" data-piece="right">Right</button><button class="btn" data-piece="arch">Arch</button><button class="btn" data-piece="s">S-bend</button><button class="btn" data-piece="remove">Undo</button></div><div class="mapseq" id="mapseq">Your map: Straight</div><button class="btn wide green" id="useMapBtn">Use my map</button><button class="btn wide" id="clearMapBtn">Clear map</button></section>
+<section class="panel"><h2>AI REPORT</h2><div class="statrow"><span>Training examples</span><strong id="exampleCount">0</strong></div><div class="statrow"><span>Tracks trained</span><strong id="trackCount">0</strong></div><div class="statrow"><span>Best AI lap</span><strong id="bestLap">—</strong></div><p>Unseen Track gives the AI a different route without adding any training data.</p></section>
+</aside>
+</div>
+<div class="footer">AI DRIVERS is an experimental SMOKE browser game. Training examples stay in this browser.</div>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const viewport=document.getElementById('viewport');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc5d6);scene.fog=new THREE.Fog(0x9bc5d6,180,620);
+const camera=new THREE.PerspectiveCamera(58,1,.1,1200);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;viewport.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe7f6ff,0x536b42,2.0));const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-100,180,90);sun.castShadow=true;scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),new THREE.MeshStandardMaterial({color:0x557c4b,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.5;ground.receiveShadow=true;scene.add(ground);
+const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+const roadMat=mat(0x343b43),lineMat=mat(0xf4e8b8),edgeMat=mat(0xe5e9e7),treeMat=mat(0x315b39);
+let roadGroup=new THREE.Group();scene.add(roadGroup);
+const car=new THREE.Group();scene.add(car);
+const body=new THREE.Mesh(new THREE.BoxGeometry(3.1,1.05,5.1),mat(0xd94b3f,.35));body.position.y=1.05;body.castShadow=true;car.add(body);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.35,.9,2.25),mat(0x9fc9d6,.25));cabin.position.set(0,1.95,-.25);cabin.castShadow=true;car.add(cabin);
+for(const x of [-1.65,1.65])for(const z of [-1.65,1.65]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.35,16),mat(0x171b20));w.rotation.z=Math.PI/2;w.position.set(x,.65,z);car.add(w)}
+let route=[],routeLength=0,carS=0,lateral=0,speed=0,steer=0,mode='ready',recording=false,lapTime=0,bestAI=null,training=[],trainedTracks=new Set(),lastSample=0,lapCount=0;
+let keys={};let activeTrack=0;let customPieces=['straight'];let custom=false;
+const tracks=[
+{name:'01 · The Arch',desc:'A broad curved arch. Learn smooth steering and speed control.',pieces:['arch']},
+{name:'02 · Left Turn',desc:'A long straight into a left-hand corner.',pieces:['straight','left','straight']},
+{name:'03 · Side Step',desc:'A left turn followed quickly by a right turn.',pieces:['straight','left','right','straight']},
+{name:'04 · S-bend',desc:'A flowing left-right combination.',pieces:['straight','s','straight']}
+];
+function makeRoute(pieces){let x=0,z=0,angle=0,pts=[];const push=(xx,zz)=>pts.push(new THREE.Vector3(xx,0,zz));push(x,z);
+ for(const p of pieces){if(p==='straight'){for(let i=1;i<=36;i++){let d=i*2.5;push(x+Math.sin(angle)*d,z-Math.cos(angle)*d)}x+=Math.sin(angle)*90;z-=Math.cos(angle)*90}
+ else{let sign=p==='left'? -1:p==='right'?1:0;let total=p==='arch'?Math.PI:p==='s'?Math.PI/2:Math.PI/2;let steps=p==='s'?56:56;let radius=p==='arch'?42: p==='s'?48:55;
+ if(p==='s'){for(let i=1;i<=steps;i++){let t=i/steps, a=(t<.5?-1:1)*Math.PI/2*(t<.5?t*2:(t-.5)*2);let aa=angle+a;let d=radius*(1-Math.cos(Math.abs(a)));let side=(t<.5?-1:1)*radius*Math.sin(Math.abs(a));push(x+Math.sin(angle)*d+Math.cos(angle)*side,z-Math.cos(angle)*d+Math.sin(angle)*side)}angle+=0;}
+ else{let dir=p==='arch'?1:sign;for(let i=1;i<=steps;i++){let a=dir*total*i/steps;let cx=x+Math.cos(angle)*dir*radius,cz=z+Math.sin(angle)*dir*radius;let aa=angle+a;push(cx-Math.cos(aa)*dir*radius,cz-Math.sin(aa)*dir*radius)}angle+=dir*total;}
+ x=pts[pts.length-1].x;z=pts[pts.length-1].z;
+ }}
+ return pts}
+function buildTrack(pieces){while(roadGroup.children.length) {const o=roadGroup.children.pop();o.geometry?.dispose();}route=makeRoute(pieces);routeLength=0;const lengths=[0];for(let i=1;i<route.length;i++){routeLength+=route[i].distanceTo(route[i-1]);lengths.push(routeLength)}
+ const sampleAt=s=>{let i=1;while(i<lengths.length-1&&lengths[i]<s)i++;let t=(s-lengths[i-1])/(lengths[i]-lengths[i-1]);return route[i-1].clone().lerp(route[i],THREE.MathUtils.clamp(t,0,1))};
+ const tangAt=s=>{let a=sampleAt(Math.max(0,s-1)),b=sampleAt(Math.min(routeLength,s+1));return b.sub(a).normalize()};
+ let verts=[],indices=[],uv=[];const n=Math.ceil(routeLength/2);for(let i=0;i<=n;i++){let s=routeLength*i/n,p=sampleAt(s),t=tangAt(s),side=new THREE.Vector3(t.z,0,-t.x);for(let k=-1;k<=1;k++){let q=p.clone().addScaledVector(side,k*7);verts.push(q.x,.02,q.z);uv.push(k/2,s/20)}}
+ for(let i=0;i<n;i++)for(let k=0;k<2;k++){let a=i*3+k,b=a+3;indices.push(a,b,a+1,a+1,b,b+1)}
+ let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();let road=new THREE.Mesh(g,roadMat);road.receiveShadow=true;roadGroup.add(road);
+ for(let edge of [-1,1]){let ps=[];for(let s=0;s<=routeLength;s+=4){let p=sampleAt(s),t=tangAt(s),side=new THREE.Vector3(t.z,0,-t.x);p.addScaledVector(side,edge*7.15);ps.push(p)}let curve=new THREE.CatmullRomCurve3(ps);let mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(30,ps.length*2),.22,6,false),edgeMat);mesh.position.y=.13;roadGroup.add(mesh)}
+ for(let s=10;s<routeLength;s+=12){let p=sampleAt(s),t=tangAt(s),side=new THREE.Vector3(t.z,0,-t.x);let stripe=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,4),lineMat);stripe.position.set(p.x,.06,p.z);stripe.rotation.y=Math.atan2(t.x,-t.z);roadGroup.add(stripe)}
+ const start=sampleAt(0),t=tangAt(0);const gate=new THREE.Mesh(new THREE.BoxGeometry(14,.18,1),mat(0xffffff));gate.position.set(start.x,.1,start.z);gate.rotation.y=Math.atan2(t.x,-t.z);roadGroup.add(gate);
+ // Sparse roadside trees give scale without clutter.
+ for(let s=22;s<routeLength;s+=48){let p=sampleAt(s),t=tangAt(s),side=new THREE.Vector3(t.z,0,-t.x);for(let sign of [-1,1]){let q=p.clone().addScaledVector(side,sign*(19+Math.random()*7));let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.5,.7,4,7),mat(0x614832));trunk.position.set(q.x,2,q.z);let crown=new THREE.Mesh(new THREE.ConeGeometry(3.4,9,7),treeMat);crown.position.set(q.x,7,q.z);trunk.castShadow=crown.castShadow=true;roadGroup.add(trunk,crown)}}
+ window.routeSample=sampleAt;window.routeTangent=tangAt;carS=0;lateral=0;speed=0;updateCar();}
+function updateCar(){let p=window.routeSample(carS),t=window.routeTangent(carS),side=new THREE.Vector3(t.z,0,-t.x);p.addScaledVector(side,lateral);car.position.set(p.x,0,p.z);car.rotation.y=Math.atan2(t.x,-t.z)+steer*.13;}
+function curvature(s){let a=window.routeTangent(Math.max(0,s+4)),b=window.routeTangent(Math.min(routeLength,s+28));return THREE.MathUtils.clamp(a.x*b.z-a.z*b.x,-1,1)}
+function reset(){carS=0;lateral=0;speed=0;steer=0;lapTime=0;lapCount=0;updateCar();document.getElementById('speed').textContent='0';}
+function setStatus(msg,type=''){let e=document.getElementById('status');e.textContent=msg;e.className='status '+type}
+function setMode(m){mode=m;recording=m==='training';document.getElementById('modeHud').textContent=m.toUpperCase();document.getElementById('overlay').style.display=m==='training'||m==='ai'?'none':'grid';if(m==='training'){setStatus('Training lap started. Drive naturally — the AI is recording your examples.','good')}else if(m==='ai'){setStatus('AI is driving using '+training.length+' learned examples.','good')}else if(m==='unseen'){setStatus('Unseen Track: no new training data will be recorded.','warn')}else if(m==='ready')setStatus(training.length?'AI has '+training.length+' examples. Ready for a test.':'No training data yet. Drive a lap to teach the AI.')}
+function nearestLearned(curv,spd){if(!training.length)return null;let best=null,bd=Infinity;for(const d of training){let dist=(d.curv-curv)**2*6+(d.speed-spd)**2/900;if(dist<bd){bd=dist;best=d}}return best}
+function sampleTraining(dt){if(!recording||lapTime-lastSample<.14)return;lastSample=lapTime;training.push({curv:curvature(carS),speed,throttle:keys.KeyW?1:0,brake:keys.KeyS?1:0,steer:steer});if(training.length>8000)training.shift();document.getElementById('samples').textContent=training.length;document.getElementById('exampleCount').textContent=training.length;trainedTracks.add(activeTrack);document.getElementById('trackCount').textContent=trainedTracks.size}
+function aiControl(){let k=nearestLearned(curvature(carS),speed);let targetSpeed=k?Math.max(12,k.speed):62;let bend=Math.abs(curvature(carS));targetSpeed=Math.min(targetSpeed,Math.max(22,88-bend*70));let desiredSteer=THREE.MathUtils.clamp(-lateral*.11,-.75,.75);if(k)desiredSteer=THREE.MathUtils.clamp(desiredSteer+k.steer*.25,-.85,.85);let throttle=speed<targetSpeed?1:0,brake=speed>targetSpeed+8?1:0;return {steer:desiredSteer,throttle,brake}}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(mode==='training'||mode==='ai'||mode==='unseen'){lapTime+=dt;let input;if(mode==='ai'||mode==='unseen')input=aiControl();else input={steer:(keys.KeyA?-1:0)+(keys.KeyD?1:0),throttle:keys.KeyW?1:0,brake:keys.KeyS?1:0};steer=THREE.MathUtils.damp(steer,input.steer,5,dt);let bend=Math.abs(curvature(carS));let accel=input.throttle?38: -4;let braking=input.brake?85:0;speed=THREE.MathUtils.clamp(speed+(accel-braking-speed*.09)*dt,0,145);if(keys.Space)speed=Math.max(0,speed-35*dt);lateral+=steer*speed*.018*dt;lateral=THREE.MathUtils.clamp(lateral,-8.8,8.8);carS+=speed/3.6*dt;if(Math.abs(lateral)>6.2){speed=Math.max(0,speed-30*dt);setStatus('Careful! You are drifting off the road.','warn')}else if(mode==='training'&&Math.abs(lateral)<5)setStatus('Recording your driving… keep going until the lap is complete.','good');sampleTraining(dt);if(carS>=routeLength){carS=0;lapCount++;if(mode==='training'){setMode('ready');document.getElementById('overlay').style.display='grid';document.getElementById('overlay').innerHTML='<div><h2>Training lap saved!</h2><p>The AI has '+training.length+' examples. Try AI Drive or an Unseen Track.</p></div>'}else if(mode==='ai'||mode==='unseen'){bestAI=lapTime;document.getElementById('bestLap').textContent=lapTime.toFixed(1)+'s';setMode('ready');document.getElementById('overlay').style.display='grid';document.getElementById('overlay').innerHTML='<div><h2>Lap complete</h2><p>AI finished in '+lapTime.toFixed(1)+' seconds.</p></div>'}}updateCar();document.getElementById('speed').textContent=Math.round(speed)}
+ let p=car.position.clone(),t=window.routeTangent(carS);let behind=new THREE.Vector3(-t.x*17,10,-t.z*17);camera.position.lerp(new THREE.Vector3(p.x+behind.x,p.y+behind.y,p.z+behind.z),.08);camera.lookAt(p.x,p.y+1,p.z);renderer.render(scene,camera)}
+const clock=new THREE.Clock();
+function resize(){let w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(viewport);resize();
+function selectTrack(i){activeTrack=i;custom=false;buildTrack(tracks[i].pieces);reset();document.querySelectorAll('.track').forEach((e,j)=>e.classList.toggle('active',j===i));document.getElementById('overlay').style.display='grid';document.getElementById('overlay').innerHTML='<div><h2>'+tracks[i].name+'</h2><p>'+tracks[i].desc+'</p></div>';setMode('ready')}
+tracks.forEach((t,i)=>{let b=document.createElement('button');b.className='track'+(i===0?' active':'');b.innerHTML='<strong>'+t.name+'</strong><small>'+t.desc+'</small>';b.onclick=()=>selectTrack(i);document.getElementById('tracks').append(b)});
+function refreshMap(){document.getElementById('mapseq').textContent='Your map: '+customPieces.join(' → ')}
+document.querySelectorAll('[data-piece]').forEach(b=>b.onclick=()=>{let p=b.dataset.piece;if(p==='remove')customPieces.pop();else customPieces.push(p);if(!customPieces.length)customPieces=['straight'];refreshMap()});
+document.getElementById('useMapBtn').onclick=()=>{custom=true;activeTrack=100;buildTrack(customPieces);reset();document.querySelectorAll('.track').forEach(e=>e.classList.remove('active'));document.getElementById('overlay').style.display='grid';document.getElementById('overlay').innerHTML='<div><h2>Custom Training Map</h2><p>Your track is ready. Drive a lap to teach the AI.</p></div>';setMode('ready')};
+document.getElementById('clearMapBtn').onclick=()=>{customPieces=['straight'];refreshMap()};
+document.getElementById('trainBtn').onclick=()=>{if(mode!=='ready')reset();lastSample=0;setMode('training');document.getElementById('driveBtn').textContent='Training…'};
+document.getElementById('aiBtn').onclick=()=>{if(!training.length){setStatus('Drive a training lap first!','warn');return}reset();setMode('ai');document.getElementById('driveBtn').textContent='AI Driving…'};
+document.getElementById('unseenBtn').onclick=()=>{if(!training.length){setStatus('Train the AI first!','warn');return}let choices=tracks.map((t,i)=>i).filter(i=>i!==activeTrack);let next=choices[Math.floor(Math.random()*choices.length)];selectTrack(next);reset();setMode('unseen');document.getElementById('overlay').style.display='none';document.getElementById('driveBtn').textContent='AI Testing…'};
+document.getElementById('stopBtn').onclick=()=>{setMode('ready');speed=0;document.getElementById('driveBtn').textContent='Drive';document.getElementById('overlay').style.display='grid';document.getElementById('overlay').innerHTML='<div><h2>Stopped</h2><p>Choose a mode when you are ready.</p></div>'};
+document.getElementById('driveBtn').onclick=()=>{if(mode==='ready'){lastSample=0;setMode('training')}else{setStatus('The current mode is already running. Use Stop to end it.')}};
+document.getElementById('resetBtn').onclick=()=>{reset();if(mode!=='ready')setMode('ready')};
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);
+selectTrack(0);animate();
+</script>
+</body></html>
