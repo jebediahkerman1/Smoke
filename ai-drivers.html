@@ -14,10 +14,139 @@ header a.back{color:#b9c9d8;text-decoration:none}main{max-width:1300px;margin:au
 aside{display:flex;flex-direction:column;gap:12px}.panel{padding:15px}.panel h2{font-size:15px;margin:0 0 10px;letter-spacing:.5px}.panel p{color:var(--muted);font-size:13px;margin:5px 0 10px}.button-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.btn{border:1px solid #46586a;background:#283542;color:#eaf3fb;padding:9px 10px;border-radius:7px;cursor:pointer;font-weight:700;font-size:12px}.btn:hover{filter:brightness(1.18)}.btn.primary{background:#1766ad;border-color:#398cda}.btn.green{background:#176943;border-color:#39996b}.btn:disabled{opacity:.4;cursor:not-allowed}.wide{width:100%;margin-top:7px}.tracklist{display:grid;gap:7px}.track{border:1px solid #354656;background:#202b36;border-radius:7px;padding:9px 10px;cursor:pointer;text-align:left;color:#e8f0f7}.track.active{border-color:#4aa3ff;background:#203a52}.track strong{display:block}.track small{color:#a9b9c7}.status{padding:9px 10px;border-radius:7px;background:#121a22;border:1px solid #334351;color:#b8c8d6;font-size:12px}.status.good{border-color:#397a5a;color:#8be0b2}.status.warn{border-color:#8a6b36;color:#f2ce86}.statrow{display:flex;justify-content:space-between;color:#aebdca;font-size:12px;padding:4px 0;border-bottom:1px solid #2c3946}.statrow strong{color:#f1f6fb}.maptools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.maptools .btn{padding:8px 4px}.mapseq{max-height:100px;overflow:auto;color:#aebdca;font-size:12px;margin:7px 0}.footer{color:#7f91a2;font-size:11px;text-align:center;padding:18px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.viewport{height:55vh;min-height:320px}aside{display:grid;grid-template-columns:1fr 1fr}.panel:first-child{grid-column:1/-1}}
 @media(max-width:560px){main{padding:14px}.hero{align-items:start;flex-direction:column}.pill{display:none}aside{display:flex}.viewport{height:48vh;min-height:290px}.hudbox{min-width:65px;padding:5px 7px}.hudbox strong{font-size:16px}}
+
+body:not(.in-simulator) main{display:none}
+#lobby{max-width:1320px;margin:0 auto;padding:24px 22px 50px}
+.lobby-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+.lobby-brand{font-size:12px;letter-spacing:2px;color:#8fbce7;font-weight:800}
+.lobby-top h1{font-size:clamp(30px,5vw,48px);letter-spacing:1px;margin:3px 0 0;line-height:1}
+.lobby-top p{color:var(--muted);margin:7px 0 0}
+.lobby-grid{display:grid;grid-template-columns:205px minmax(0,1fr) 285px;gap:16px;align-items:start}
+.lobby-nav,.lobby-card{background:linear-gradient(150deg,#1c2733,#151e28);border:1px solid #344454;border-radius:13px;padding:15px}
+.lobby-nav{position:sticky;top:80px;display:grid;gap:7px}
+.lobby-nav button{width:100%;text-align:left;background:transparent;border:1px solid transparent;color:#b9c8d6;padding:11px;border-radius:8px;font-weight:700;cursor:pointer}
+.lobby-nav button:hover,.lobby-nav button.active{background:#203b53;border-color:#376b96;color:#fff}
+.lobby-nav .nav-caption{font-size:10px;color:#74899c;letter-spacing:1.7px;font-weight:800;margin:10px 8px 2px}
+.lobby-center{min-width:0;display:grid;gap:14px}
+.lobby-hero{min-height:220px;border:1px solid #365a78;border-radius:14px;padding:24px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 80% 15%,#28628b 0,transparent 45%),linear-gradient(115deg,#132538,#1b3850 58%,#142332)}
+.lobby-hero:after{content:"";position:absolute;width:300px;height:150px;border:2px solid #8bc8ff55;border-radius:50%;right:-15px;bottom:-85px;transform:rotate(-18deg);box-shadow:0 0 0 18px #8bc8ff0c,0 0 0 38px #8bc8ff0a}
+.lobby-hero .eyebrow{color:#9bd1ff}.lobby-hero h2{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:9px 0;max-width:530px}.lobby-hero p{color:#c1d3e2;max-width:500px;margin:0 0 18px}
+.lobby-actions{display:flex;gap:9px;flex-wrap:wrap;position:relative;z-index:1}
+.lobby-btn{border:1px solid #526a80;background:#273b4e;color:#f2f7fc;padding:10px 15px;border-radius:8px;cursor:pointer;font-weight:800}
+.lobby-btn.primary{background:#1672bd;border-color:#4aa3ff}.lobby-btn:hover{filter:brightness(1.15)}
+.lobby-section{display:none}.lobby-section.active{display:grid;gap:13px}
+.lobby-section-head{display:flex;justify-content:space-between;align-items:end;gap:12px}.lobby-section-head h2{margin:0;font-size:20px}.lobby-section-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.lobby-track-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lobby-track{min-height:130px;text-align:left;color:#edf5fc;background:linear-gradient(145deg,#202f3e,#17212c);border:1px solid #3b5063;border-radius:11px;padding:15px;cursor:pointer;position:relative;overflow:hidden}
+.lobby-track:hover{border-color:#65b7ff;transform:translateY(-1px)}.lobby-track .track-num{font-size:10px;color:#80bfff;letter-spacing:1.5px;font-weight:900}.lobby-track strong{display:block;font-size:18px;margin:7px 0 4px}.lobby-track small{color:#aebdca;line-height:1.4;display:block}
+.lobby-track .track-arrow{position:absolute;right:14px;bottom:12px;color:#82c5ff;font-size:20px}
+.lobby-side{display:grid;gap:13px}
+.profile-head{display:flex;align-items:center;gap:11px}.profile-avatar{width:44px;height:44px;border-radius:11px;background:linear-gradient(140deg,#3988c5,#173b59);display:grid;place-items:center;font-size:22px;border:1px solid #64b7f4}
+.profile-head strong{display:block}.profile-head small{color:#9db1c2}
+.lobby-stat{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #2d3c49;color:#aebdca;font-size:12px}.lobby-stat strong{color:#f2f7fb;font-variant-numeric:tabular-nums}
+.progress-track{height:8px;background:#0d151e;border-radius:10px;overflow:hidden;margin:8px 0}.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#2586d2,#68c6ff);border-radius:10px}
+.lobby-muted{font-size:12px;color:#8fa2b3;line-height:1.5}
+.lab-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:12px}
+.brain-card{min-height:220px;position:relative;overflow:hidden;background:#111d29;border:1px solid #34495b;border-radius:11px;padding:15px}
+.brain-card h3{margin:0 0 6px;font-size:14px}.brain-card p{color:#9fb0bf;font-size:12px;margin:0}
+.brain-art{height:145px;display:flex;align-items:center;justify-content:space-around;position:relative}
+.brain-art:before{content:"";position:absolute;left:18%;right:18%;height:1px;background:#3f8dcb;transform:rotate(-13deg);box-shadow:0 28px #3f8dcb77,0 -28px #3f8dcb77}
+.brain-column{display:grid;gap:12px;z-index:1}.brain-node{width:13px;height:13px;border-radius:50%;background:#66c5ff;border:2px solid #d2efff;box-shadow:0 0 12px #48aaff99}
+.sensor-list{display:grid;gap:8px}.sensor-item{padding:10px;background:#111b25;border:1px solid #2e4151;border-radius:8px;font-size:12px;color:#b7c7d5}.sensor-item b{display:block;color:#fff;margin-bottom:2px}
+.lobby-input{width:100%;margin-top:7px;background:#101923;border:1px solid #40566b;color:#fff;border-radius:7px;padding:10px}
+.lobby-note{padding:11px;border:1px solid #3c5367;background:#14212d;border-radius:9px;color:#b8c9d8;font-size:12px}
+.lobby-footer{color:#708496;font-size:11px;text-align:center;padding:18px}
+@media(max-width:1050px){.lobby-grid{grid-template-columns:175px minmax(0,1fr)}.lobby-side{grid-column:2;grid-template-columns:1fr 1fr}.lobby-side .lobby-card:first-child{grid-column:1/-1}}
+@media(max-width:700px){#lobby{padding:16px 13px 35px}.lobby-grid{grid-template-columns:1fr}.lobby-nav{position:static;display:flex;overflow:auto;gap:5px;padding:8px}.lobby-nav button{width:auto;white-space:nowrap;padding:9px}.lobby-nav .nav-caption{display:none}.lobby-side{grid-column:auto;display:grid;grid-template-columns:1fr}.lobby-side .lobby-card:first-child{grid-column:auto}.lab-grid{grid-template-columns:1fr}.lobby-track-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:430px){.lobby-track-grid{grid-template-columns:1fr}.lobby-hero{padding:18px}}
+body.in-simulator #lobby{display:none}
+
 </style>
 </head>
 <body>
 <header><a class="brand" href="index.html">SMOKE<span>.</span></a><a class="back" href="index.html">← Back to Store</a></header>
+
+<div id="lobby">
+  <div class="lobby-top">
+    <div><div class="lobby-brand">SMOKE ORIGINAL / SIMULATION LAB</div><h1>AI DRIVERS</h1><p>Train a driver. Build a track. See what it learns.</p></div>
+    <div class="pill">EXPERIMENTAL REINFORCEMENT LEARNING</div>
+  </div>
+  <div class="lobby-grid">
+    <nav class="lobby-nav" aria-label="AI Drivers menu">
+      <div class="nav-caption">MAIN MENU</div>
+      <button class="active" data-lobby-tab="home">⌂　Overview</button>
+      <button data-lobby-tab="tracks">▤　Campaign</button>
+      <button data-lobby-tab="mytracks">✎　My Tracks</button>
+      <div class="nav-caption">DRIVER</div>
+      <button data-lobby-tab="lab">◉　AI Lab</button>
+      <button data-lobby-tab="profile">▣　AI Profile</button>
+      <button data-lobby-tab="compete">⚑　Time Trials</button>
+      <button data-lobby-tab="settings">⚙　Settings</button>
+      <div class="nav-caption">SMOKE GAMES</div>
+      <a class="back" href="index.html" style="padding:10px;text-decoration:none">← Back to Store</a>
+    </nav>
+    <div class="lobby-center">
+      <section class="lobby-section active" data-lobby-section="home">
+        <div class="lobby-hero">
+          <div class="eyebrow">YOUR DRIVER IS WAITING</div>
+          <h2>FROM CLUELESS<br>TO CONTROL.</h2>
+          <p>Your AI starts with no driving knowledge. It uses road sensors, experiments with controls, and improves through repeated attempts.</p>
+          <div class="lobby-actions"><button class="lobby-btn primary" id="lobbyPlay">ENTER DRIVING LAB　→</button><button class="lobby-btn" data-open-tab="tracks">CHOOSE A TRACK</button></div>
+        </div>
+        <div class="lobby-section-head"><div><h2>CAMPAIGN TRACKS</h2><p>Four layouts to learn and test on.</p></div><button class="lobby-btn" data-open-tab="tracks">VIEW ALL　›</button></div>
+        <div class="lobby-track-grid">
+          <button class="lobby-track" data-lobby-track="0"><span class="track-num">TRACK 01</span><strong>The Arch</strong><small>A broad curved route. Learn to manage a long bend.</small><span class="track-arrow">↗</span></button>
+          <button class="lobby-track" data-lobby-track="1"><span class="track-num">TRACK 02</span><strong>Left Turn</strong><small>A straight leading into a left-hand corner.</small><span class="track-arrow">↗</span></button>
+          <button class="lobby-track" data-lobby-track="2"><span class="track-num">TRACK 03</span><strong>Side Step</strong><small>Left turn followed by a quick right turn.</small><span class="track-arrow">↗</span></button>
+          <button class="lobby-track" data-lobby-track="3"><span class="track-num">TRACK 04</span><strong>S-bend</strong><small>A flowing left-right combination.</small><span class="track-arrow">↗</span></button>
+        </div>
+      </section>
+      <section class="lobby-section" data-lobby-section="tracks">
+        <div class="lobby-section-head"><div><h2>CAMPAIGN</h2><p>Select a circuit to train on or test your learned driver.</p></div></div>
+        <div class="lobby-track-grid">
+          <button class="lobby-track" data-lobby-track="0"><span class="track-num">01 · BEGINNER</span><strong>The Arch</strong><small>One broad curve. Focus on steering stability.</small><span class="track-arrow">→</span></button>
+          <button class="lobby-track" data-lobby-track="1"><span class="track-num">02 · BEGINNER</span><strong>Left Turn</strong><small>Learn when to turn into a corner.</small><span class="track-arrow">→</span></button>
+          <button class="lobby-track" data-lobby-track="2"><span class="track-num">03 · INTERMEDIATE</span><strong>Side Step</strong><small>Two turns in quick succession.</small><span class="track-arrow">→</span></button>
+          <button class="lobby-track" data-lobby-track="3"><span class="track-num">04 · INTERMEDIATE</span><strong>S-bend</strong><small>Transition smoothly between directions.</small><span class="track-arrow">→</span></button>
+        </div>
+        <div class="lobby-note">Track selection does not reset the AI's learned policy. Training progress is stored in this browser.</div>
+      </section>
+      <section class="lobby-section" data-lobby-section="mytracks">
+        <div class="lobby-section-head"><div><h2>MY TRACKS</h2><p>Create and manage your own training routes.</p></div></div>
+        <div class="lobby-card"><h3>TRACK BUILDER</h3><p class="lobby-muted">Combine straights, left and right turns, arches, and S-bends. Save your layout locally, then train your AI on it.</p><button class="lobby-btn primary" id="openBuilder">OPEN TRACK BUILDER　→</button></div>
+        <div class="lobby-card"><h3>SAVED TRACK</h3><p class="lobby-muted" id="savedTrackSummary">Checking this browser for a saved custom track…</p><button class="lobby-btn" id="loadBuilder">LOAD SAVED TRACK IN BUILDER</button></div>
+      </section>
+      <section class="lobby-section" data-lobby-section="lab">
+        <div class="lobby-section-head"><div><h2>AI LAB</h2><p>Inspect the learning system and its sensor inputs.</p></div></div>
+        <div class="lab-grid">
+          <div class="brain-card"><h3>DRIVER POLICY · Q-LEARNING</h3><p>A compact table of action values, updated from experience.</p><div class="brain-art" aria-label="Illustration of connected learning nodes"><div class="brain-column"><i class="brain-node"></i><i class="brain-node"></i><i class="brain-node"></i></div><div class="brain-column"><i class="brain-node"></i><i class="brain-node"></i><i class="brain-node"></i><i class="brain-node"></i></div><div class="brain-column"><i class="brain-node"></i><i class="brain-node"></i><i class="brain-node"></i></div></div></div>
+          <div class="brain-card"><h3>TRAINING STATUS</h3><div class="lobby-stat"><span>Learning steps</span><strong id="labSteps">0</strong></div><div class="lobby-stat"><span>Completed episodes</span><strong id="labEpisodes">0</strong></div><div class="lobby-stat"><span>Exploration rate</span><strong id="labEpsilon">32%</strong></div><p class="lobby-muted">The driver explores actions, receives rewards, and updates its policy. This is not a neural network.</p></div>
+        </div>
+        <div class="lobby-card"><h3>SENSOR ARRAY</h3><div class="sensor-list"><div class="sensor-item"><b>LEFT / RIGHT EDGE</b>Estimates distance to each side of the road.</div><div class="sensor-item"><b>CURVE AHEAD</b>Reads upcoming track curvature at two distances.</div><div class="sensor-item"><b>SPEED + HEADING</b>Tracks current speed and alignment with the road.</div></div></div>
+      </section>
+      <section class="lobby-section" data-lobby-section="profile">
+        <div class="lobby-section-head"><div><h2>AI PROFILE</h2><p>Your local driver identity and training record.</p></div></div>
+        <div class="lobby-card"><div class="profile-head"><div class="profile-avatar">◉</div><div><strong id="profileNamePreview">DRIVER-01</strong><small>LOCAL AI DRIVER</small></div></div><label class="lobby-muted" for="profileName">Driver callsign</label><input class="lobby-input" id="profileName" maxlength="20" value="DRIVER-01"><button class="lobby-btn" id="saveProfile">SAVE CALLSIGN</button></div>
+        <div class="lobby-card"><h3>TRAINING PROGRESS</h3><div class="progress-track"><div class="progress-fill" id="profileProgress"></div></div><div class="lobby-stat"><span>Learning steps</span><strong id="profileSteps">0</strong></div><div class="lobby-stat"><span>Episodes</span><strong id="profileEpisodes">0</strong></div><div class="lobby-stat"><span>Policy states</span><strong id="profileStates">0</strong></div></div>
+      </section>
+      <section class="lobby-section" data-lobby-section="compete">
+        <div class="lobby-section-head"><div><h2>TIME TRIALS</h2><p>Test your trained policy and track your personal records.</p></div></div>
+        <div class="lobby-card"><h3>PERSONAL BESTS</h3><div class="lobby-stat"><span>Best completed lap</span><strong id="trialBest">—</strong></div><div class="lobby-stat"><span>Training attempts</span><strong id="trialEpisodes">0</strong></div><p class="lobby-muted">Local time trials are solo for now. Online leaderboards are not connected.</p><button class="lobby-btn primary" id="trialStart">START AI TIME TRIAL　→</button></div>
+      </section>
+      <section class="lobby-section" data-lobby-section="settings">
+        <div class="lobby-section-head"><div><h2>SETTINGS</h2><p>Manage local driver data.</p></div></div>
+        <div class="lobby-card"><h3>LOCAL TRAINING DATA</h3><p class="lobby-muted">Your Q-table, exploration rate, and episode counters are stored in this browser's local storage.</p><button class="lobby-btn" id="exportAI">EXPORT AI DATA</button><button class="lobby-btn" id="resetAIData" style="margin-left:7px">RESET AI DATA</button><p class="lobby-muted" id="settingsFeedback">Export a backup before resetting your driver.</p></div>
+      </section>
+    </div>
+    <aside class="lobby-side">
+      <section class="lobby-card"><div class="profile-head"><div class="profile-avatar">◉</div><div><strong id="sideProfileName">DRIVER-01</strong><small>YOUR AI DRIVER</small></div></div><div class="lobby-stat"><span>Learning steps</span><strong id="sideSteps">0</strong></div><div class="lobby-stat"><span>Episodes</span><strong id="sideEpisodes">0</strong></div><div class="lobby-stat"><span>Known states</span><strong id="sideStates">0</strong></div><div class="progress-track"><div class="progress-fill" id="sideProgress"></div></div><div class="lobby-muted">Your driver's progress is saved on this device.</div></section>
+      <section class="lobby-card"><h3>QUICK START</h3><p class="lobby-muted">New driver? Start on The Arch and let it make its first attempts.</p><button class="lobby-btn primary" id="quickTrain" style="width:100%">START TRAINING</button></section>
+      <section class="lobby-card"><h3>ABOUT THE AI</h3><p class="lobby-muted">It begins without a driving policy. It does not copy your manual driving. It learns from its own actions and rewards.</p></section>
+    </aside>
+  </div>
+  <div class="lobby-footer">AI DRIVERS · SMOKE ORIGINAL · YOUR DRIVER, YOUR TRACKS, YOUR EXPERIMENTS</div>
+</div>
+
 <main>
 <div class="hero"><div><div class="eyebrow">SMOKE ORIGINAL · DRIVING EXPERIMENT</div><h1>AI DRIVERS</h1><p>Give an inexperienced AI sensors. Let it learn by driving, failing, and trying again.</p></div><div class="pill">3D SIMULATOR · EXPERIMENTAL AI</div></div>
 <div class="layout">
@@ -53,7 +182,7 @@ let route=[],routeLength=0,carS=0,lateral=0,speed=0,steer=0,headingError=0,mode=
 let keys={};let activeTrack=0;let customPieces=['straight'];let custom=false;let sensorLines=[];
 try{const saved=JSON.parse(localStorage.getItem('smoke_ai_drivers_qtable')||'{}');if(saved&&typeof saved==='object')qTable=saved;const stats=JSON.parse(localStorage.getItem('smoke_ai_drivers_stats')||'{}');learningSteps=stats.steps||0;episodes=stats.episodes||0;epsilon=stats.epsilon??.32;}catch{}
 function saveLearning(){try{localStorage.setItem('smoke_ai_drivers_qtable',JSON.stringify(qTable));localStorage.setItem('smoke_ai_drivers_stats',JSON.stringify({steps:learningSteps,episodes,epsilon}));}catch{setStatus('Browser storage is full; learning may not persist.','warn')}}
-function updateReport(){document.getElementById('exampleCount').textContent=learningSteps;document.getElementById('samples').textContent=learningSteps;document.getElementById('trackCount').textContent=episodes}
+function updateReport(){document.getElementById('exampleCount').textContent=learningSteps;document.getElementById('samples').textContent=learningSteps;document.getElementById('trackCount').textContent=episodes;if(typeof refreshLobbyData==='function')refreshLobbyData()}
 updateReport();
 const tracks=[
 {name:'01 · The Arch',desc:'A broad curved arch. Learn smooth steering and speed control.',pieces:['arch']},
@@ -86,7 +215,7 @@ function chooseAction(state,explore){const key=stateKey(state),values=qValues(ke
 function learnTransition(nextState,reward,done){if(lastState===null||lastAction===null)return;const q=qValues(lastState),next=qValues(stateKey(nextState)),old=q[lastAction],future=done?0:Math.max(...next);q[lastAction]=old+.16*(reward+.91*future-old);learningSteps++;episodeReward+=reward;lastState=done?null:stateKey(nextState);lastAction=null;if(learningSteps%40===0)updateReport()}
 function getAIInput(){const sensors=sensorRead(),action=chooseAction(sensors,mode==='training');lastAction=action;lastState=stateKey(sensors);return actions[action]}
 function updateSensors(){const s=sensorRead(),p=car.position.clone();if(!sensorLines.length){for(let i=0;i<3;i++){const line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:i===0?0xffd66b:0x55e6b2,transparent:true,opacity:.8}));scene.add(line);sensorLines.push(line)}}const t=window.routeTangent(carS),side=new THREE.Vector3(t.z,0,-t.x);const targets=[p.clone().addScaledVector(side,-Math.max(.2,s.left)).addScaledVector(t,5),p.clone().addScaledVector(side,Math.max(.2,s.right)).addScaledVector(t,5),p.clone().addScaledVector(t,Math.max(8,Math.min(34,32-Math.abs(s.curveFar)*16)))];for(let i=0;i<3;i++){sensorLines[i].geometry.dispose();sensorLines[i].geometry=new THREE.BufferGeometry().setFromPoints([p.clone().add(new THREE.Vector3(0,1.2,0)),targets[i].add(new THREE.Vector3(0,.4,0))])}}
-function finishEpisode(success,reason){episodes++;epsilon=Math.max(.045,epsilon*.992);saveLearning();updateReport();if(success){bestAI=lapTime;document.getElementById('bestLap').textContent=lapTime.toFixed(1)+'s';setStatus('Lap completed! Reward: '+episodeReward.toFixed(1)+'. The AI will try again with updated knowledge.','good')}else setStatus(reason+' Episode reward: '+episodeReward.toFixed(1)+'. Restarting to learn from the mistake.','warn');reset();if(mode==='training'){lastState=null;lastAction=null}else{setMode('ready');document.getElementById('overlay').style.display='grid';document.getElementById('overlay').innerHTML='<div><h2>AI test finished</h2><p>'+reason+'</p></div>'}}
+function finishEpisode(success,reason){episodes++;epsilon=Math.max(.045,epsilon*.992);saveLearning();updateReport();if(success){bestAI=lapTime;document.getElementById('bestLap').textContent=lapTime.toFixed(1)+'s';try{const old=Number(localStorage.getItem('smoke_ai_best_lap'));if(!old||lapTime<old)localStorage.setItem('smoke_ai_best_lap',lapTime.toFixed(1)+'s')}catch{}setStatus('Lap completed! Reward: '+episodeReward.toFixed(1)+'. The AI will try again with updated knowledge.','good')}else setStatus(reason+' Episode reward: '+episodeReward.toFixed(1)+'. Restarting to learn from the mistake.','warn');reset();if(mode==='training'){lastState=null;lastAction=null}else{setMode('ready');document.getElementById('overlay').style.display='grid';document.getElementById('overlay').innerHTML='<div><h2>AI test finished</h2><p>'+reason+'</p></div>'}}
 function aiControl(){return getAIInput()}
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(mode==='training'||mode==='ai'||mode==='unseen'||mode==='manual'){lapTime+=dt;episodeSteps++;let input;if(mode==='ai'||mode==='unseen'||mode==='training')input=aiControl();else input={steer:(keys.KeyA?-1:0)+(keys.KeyD?1:0),throttle:keys.KeyW?1:0,brake:keys.KeyS?1:0};steer=THREE.MathUtils.damp(steer,input.steer,5,dt);let prevS=carS,prevLateral=lateral;let accel=input.throttle?34:-3.5,braking=input.brake?78:0;speed=THREE.MathUtils.clamp(speed+(accel-braking-speed*.075)*dt,0,125);if(mode==='manual'&&keys.Space)speed=Math.max(0,speed-32*dt);headingError=THREE.MathUtils.clamp(headingError+steer*1.25*dt-curvature(carS)*speed/3.6*.012*dt,-1.15,1.15);let forward=speed/3.6*Math.cos(headingError)*dt;let sideMove=speed/3.6*Math.sin(headingError)*dt;lateral+=sideMove;carS+=Math.max(-.5,forward);let s=sensorRead();let reward=(carS-prevS)*.045+Math.min(speed,90)*.0008-Math.abs(headingError)*.025-Math.max(0,2.8-Math.min(s.left,s.right))*.035;let offroad=Math.abs(lateral)>7.4;let finished=carS>=routeLength;if(mode==='training'){learnTransition(s,reward,offroad||finished);if(offroad){finishEpisode(false,'AI left the road.')}else if(finished){finishEpisode(true,'Lap completed.')}}else if(offroad){finishEpisode(false,'AI left the road.')}else if(finished){finishEpisode(true,'Lap completed.')}else if(mode==='training'&&episodeSteps%500===0){saveLearning();setStatus('Learning… episode '+(episodes+1)+', reward '+episodeReward.toFixed(1)+', exploration '+Math.round(epsilon*100)+'%.','good')}if(mode!=='ready'){updateCar();updateSensors();document.getElementById('speed').textContent=Math.round(speed)}}let p=car.position.clone(),t=window.routeTangent(carS);let behind=new THREE.Vector3(-t.x*17,10,-t.z*17);camera.position.lerp(new THREE.Vector3(p.x+behind.x,p.y+behind.y,p.z+behind.z),.08);camera.lookAt(p.x,p.y+1,p.z);renderer.render(scene,camera)}
 const clock=new THREE.Clock();
@@ -106,6 +235,34 @@ document.getElementById('stopBtn').onclick=()=>{saveLearning();setMode('ready');
 document.getElementById('driveBtn').onclick=()=>{if(mode==='ready'){reset();setMode('manual')}else{setStatus('The current mode is already running. Use Stop to end it.')}};
 document.getElementById('resetBtn').onclick=()=>{reset();if(mode!=='ready')setMode('ready')};
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);
+
+function openSimulator(){document.body.classList.add('in-simulator');requestAnimationFrame(()=>{resize();camera.aspect=viewport.clientWidth/viewport.clientHeight;camera.updateProjectionMatrix();});window.scrollTo(0,0)}
+function showLobbyTab(name){document.querySelectorAll('[data-lobby-section]').forEach(el=>el.classList.toggle('active',el.dataset.lobbySection===name));document.querySelectorAll('[data-lobby-tab]').forEach(el=>el.classList.toggle('active',el.dataset.lobbyTab===name));refreshLobbyData();window.scrollTo(0,0)}
+function refreshLobbyData(){
+ const steps=learningSteps,eps=episodes,states=Object.keys(qTable).length,percent=Math.min(100,Math.round(steps/5000*100));
+ const name=localStorage.getItem('smoke_ai_driver_name')||'DRIVER-01';
+ ['sideSteps','labSteps','profileSteps'].forEach(id=>document.getElementById(id).textContent=steps.toLocaleString());
+ ['sideEpisodes','labEpisodes','profileEpisodes','trialEpisodes'].forEach(id=>document.getElementById(id).textContent=eps.toLocaleString());
+ ['sideStates','profileStates'].forEach(id=>document.getElementById(id).textContent=states.toLocaleString());
+ document.getElementById('labEpsilon').textContent=Math.round(epsilon*100)+'%';
+ document.getElementById('sideProfileName').textContent=name;document.getElementById('profileNamePreview').textContent=name;document.getElementById('profileName').value=name;
+ document.getElementById('sideProgress').style.width=percent+'%';document.getElementById('profileProgress').style.width=percent+'%';
+ document.getElementById('trialBest').textContent=localStorage.getItem('smoke_ai_best_lap')||'—';
+ document.getElementById('savedTrackSummary').textContent=localStorage.getItem('smoke_ai_drivers_custom_map')?'A custom route is saved in this browser. Open the builder to edit or load it.':'No saved custom route yet. Create one in the track builder.';
+}
+document.querySelectorAll('[data-lobby-tab]').forEach(b=>b.addEventListener('click',()=>showLobbyTab(b.dataset.lobbyTab)));
+document.querySelectorAll('[data-open-tab]').forEach(b=>b.addEventListener('click',()=>showLobbyTab(b.dataset.openTab)));
+document.querySelectorAll('[data-lobby-track]').forEach(b=>b.addEventListener('click',()=>{selectTrack(Number(b.dataset.lobbyTrack));openSimulator()}));
+document.getElementById('lobbyPlay').onclick=()=>{selectTrack(0);openSimulator()};
+document.getElementById('quickTrain').onclick=()=>{selectTrack(0);openSimulator();reset();setMode('training');document.getElementById('driveBtn').textContent='AI Learning…'};
+document.getElementById('openBuilder').onclick=()=>{openSimulator();document.getElementById('useMapBtn').scrollIntoView({behavior:'smooth',block:'center'})};
+document.getElementById('loadBuilder').onclick=()=>{openSimulator();document.getElementById('loadMapBtn').click();document.getElementById('useMapBtn').scrollIntoView({behavior:'smooth',block:'center'})};
+document.getElementById('trialStart').onclick=()=>{selectTrack(1);openSimulator();if(learningSteps){setMode('unseen');document.getElementById('overlay').style.display='none';document.getElementById('driveBtn').textContent='AI Testing…'}else{setMode('training');document.getElementById('driveBtn').textContent='AI Learning…'}};
+document.getElementById('saveProfile').onclick=()=>{const n=document.getElementById('profileName').value.trim().slice(0,20)||'DRIVER-01';localStorage.setItem('smoke_ai_driver_name',n);refreshLobbyData()};
+document.getElementById('exportAI').onclick=()=>{const data={qTable,learningSteps,episodes,epsilon,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ai-drivers-backup.json';a.click();URL.revokeObjectURL(url);document.getElementById('settingsFeedback').textContent='AI backup exported.'};
+document.getElementById('resetAIData').onclick=()=>{if(!confirm('Reset all learned AI data on this browser? This cannot be undone unless you exported a backup.'))return;qTable={};learningSteps=0;episodes=0;epsilon=.32;saveLearning();localStorage.removeItem('smoke_ai_best_lap');refreshLobbyData();document.getElementById('settingsFeedback').textContent='AI training data reset.'};
+refreshLobbyData();
+
 selectTrack(0);animate();
 </script>
 </body></html>
