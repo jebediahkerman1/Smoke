@@ -190,6 +190,24 @@ const tracks=[
 {name:'03 · Side Step',desc:'A left turn followed quickly by a right turn.',pieces:['straight','left','right','straight']},
 {name:'04 · S-bend',desc:'A flowing left-right combination.',pieces:['straight','s','straight']}
 ];
+function makeRoute(pieces){
+ // Build a continuous centreline from track pieces. The car starts facing -Z.
+ const points=[new THREE.Vector3(0,0,0)];
+ let pos=new THREE.Vector3(0,0,0),heading=new THREE.Vector3(0,0,-1);
+ const add=(p)=>{pos=p;points.push(pos.clone())};
+ const straight=(length)=>{const steps=Math.max(2,Math.ceil(length/3));for(let i=1;i<=steps;i++)add(pos.clone().addScaledVector(heading,length/steps))};
+ const turn=(degrees,radius=42)=>{const sign=Math.sign(degrees),angle=Math.abs(degrees)*Math.PI/180;const left=new THREE.Vector3(heading.z,0,-heading.x);const center=pos.clone().addScaledVector(left,sign*radius);const radial=pos.clone().sub(center);const steps=Math.max(12,Math.ceil(angle*radius/3));for(let i=1;i<=steps;i++){const a=sign*angle*i/steps;const rotated=radial.clone().applyAxisAngle(new THREE.Vector3(0,1,0),a);add(center.clone().add(rotated))}heading.applyAxisAngle(new THREE.Vector3(0,1,0),sign*angle).normalize()};
+ for(const piece of pieces){
+  if(piece==='straight')straight(90);
+  else if(piece==='left')turn(90);
+  else if(piece==='right')turn(-90);
+  else if(piece==='arch')turn(180,48);
+  else if(piece==='s'){turn(48,42);turn(-96,42);turn(48,42)}
+ }
+ // A final straight makes the finish line and camera approach easy to see.
+ straight(65);
+ return points;
+}
 function buildTrack(pieces){while(roadGroup.children.length) {const o=roadGroup.children.pop();o.geometry?.dispose();}route=makeRoute(pieces);routeLength=0;const lengths=[0];for(let i=1;i<route.length;i++){routeLength+=route[i].distanceTo(route[i-1]);lengths.push(routeLength)}
  const sampleAt=s=>{let i=1;while(i<lengths.length-1&&lengths[i]<s)i++;let t=(s-lengths[i-1])/(lengths[i]-lengths[i-1]);return route[i-1].clone().lerp(route[i],THREE.MathUtils.clamp(t,0,1))};
  const tangAt=s=>{let a=sampleAt(Math.max(0,s-1)),b=sampleAt(Math.min(routeLength,s+1));return b.sub(a).normalize()};
