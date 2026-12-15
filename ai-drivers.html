@@ -95,7 +95,7 @@ body.in-simulator #lobby{display:none}
         </div>
         <div class="lobby-section-head"><div><h2>CAMPAIGN TRACKS</h2><p>Four layouts to learn and test on.</p></div><button class="lobby-btn" data-open-tab="tracks">VIEW ALL　›</button></div>
         <div class="lobby-track-grid">
-          <button class="lobby-track" data-lobby-track="0"><span class="track-num">TRACK 01</span><strong>The Arch</strong><small>A broad curved route. Learn to manage a long bend.</small><span class="track-arrow">↗</span></button>
+          <button type="button" class="lobby-track" data-lobby-track="0"><span class="track-num">TRACK 01</span><strong>The Arch</strong><small>A broad curved route. Learn to manage a long bend.</small><span class="track-arrow">↗</span></button>
           <button class="lobby-track" data-lobby-track="1"><span class="track-num">TRACK 02</span><strong>Left Turn</strong><small>A straight leading into a left-hand corner.</small><span class="track-arrow">↗</span></button>
           <button class="lobby-track" data-lobby-track="2"><span class="track-num">TRACK 03</span><strong>Side Step</strong><small>Left turn followed by a quick right turn.</small><span class="track-arrow">↗</span></button>
           <button class="lobby-track" data-lobby-track="3"><span class="track-num">TRACK 04</span><strong>S-bend</strong><small>A flowing left-right combination.</small><span class="track-arrow">↗</span></button>
@@ -236,7 +236,7 @@ document.getElementById('driveBtn').onclick=()=>{if(mode==='ready'){reset();setM
 document.getElementById('resetBtn').onclick=()=>{reset();if(mode!=='ready')setMode('ready')};
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);
 
-function openSimulator(){document.body.classList.add('in-simulator');requestAnimationFrame(()=>{resize();camera.aspect=viewport.clientWidth/viewport.clientHeight;camera.updateProjectionMatrix();});window.scrollTo(0,0)}
+function openSimulator(){document.body.classList.add('in-simulator');document.getElementById('overlay').style.display='grid';requestAnimationFrame(()=>{resize();camera.aspect=viewport.clientWidth/viewport.clientHeight;camera.updateProjectionMatrix();});window.scrollTo(0,0)}
 function showLobbyTab(name){document.querySelectorAll('[data-lobby-section]').forEach(el=>el.classList.toggle('active',el.dataset.lobbySection===name));document.querySelectorAll('[data-lobby-tab]').forEach(el=>el.classList.toggle('active',el.dataset.lobbyTab===name));refreshLobbyData();window.scrollTo(0,0)}
 function refreshLobbyData(){
  const steps=learningSteps,eps=episodes,states=Object.keys(qTable).length,percent=Math.min(100,Math.round(steps/5000*100));
@@ -252,7 +252,7 @@ function refreshLobbyData(){
 }
 document.querySelectorAll('[data-lobby-tab]').forEach(b=>b.addEventListener('click',()=>showLobbyTab(b.dataset.lobbyTab)));
 document.querySelectorAll('[data-open-tab]').forEach(b=>b.addEventListener('click',()=>showLobbyTab(b.dataset.openTab)));
-document.querySelectorAll('[data-lobby-track]').forEach(b=>b.addEventListener('click',()=>{selectTrack(Number(b.dataset.lobbyTrack));openSimulator()}));
+document.addEventListener('click',e=>{const card=e.target.closest('[data-lobby-track]');if(!card)return;e.preventDefault();e.stopPropagation();const index=Number(card.getAttribute('data-lobby-track'));if(!Number.isInteger(index)||!tracks[index])return;selectTrack(index);openSimulator();},{capture:true});
 document.getElementById('lobbyPlay').onclick=()=>{selectTrack(0);openSimulator()};
 document.getElementById('quickTrain').onclick=()=>{selectTrack(0);openSimulator();reset();setMode('training');document.getElementById('driveBtn').textContent='AI Learning…'};
 document.getElementById('openBuilder').onclick=()=>{openSimulator();document.getElementById('useMapBtn').scrollIntoView({behavior:'smooth',block:'center'})};
