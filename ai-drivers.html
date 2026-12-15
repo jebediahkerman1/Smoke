@@ -305,11 +305,12 @@ headingError=THREE.MathUtils.clamp(headingError+(yawRate-curvature(carS)*v)*dt,-
 const forward=v*Math.cos(headingError)*dt,sideMove=v*Math.sin(headingError)*dt;
 lateral+=sideMove;carS+=Math.max(-.5,forward);wheelSpin-=v*dt/.57;let hitWall=Math.abs(lateral)>9.6;let hitObstacle=obstacleMeshes.some(h=>Math.abs(carS-h.s)<3.1&&Math.abs(lateral-h.lateral)<2.25);if(hitObstacle)speed=Math.min(speed,Math.max(5,speed*.22));if(hitWall){
  const wallSide=Math.sign(lateral)||1;
- // Stop lateral penetration and cancel only motion into the barrier.
- // Keep the car facing along the track; never reverse its heading or steering.
- lateral=wallSide*9.35;
- speed*=.94;
- if(headingError*wallSide>0)headingError=0;
+ // Resolve the car fully back inside the track in the same physics step.
+ // Remove sideways impact velocity by straightening the chassis and steering.
+ lateral=wallSide*9.15;
+ speed*=.78;
+ headingError=0;
+ steer=0;
 }let reward=(carS-prevS)*.12+Math.max(0,speed)*.002-Math.abs(lateral)*.004-(hitObstacle?4:0)-(hitWall?7:0);episodeReward+=reward;if(mode==='training'){episodeFitness+=reward;learningSteps++}let offroad=Math.abs(lateral)>10.5;let finished=carS>=routeLength;if(offroad){finishEpisode(false,'AI left the road.')}else if(finished){finishEpisode(true,'Lap completed.')}else if(mode==='training'&&episodeSteps%500===0){saveLearning();setStatus('Neural training · generation '+generation+' · best fitness '+Math.round(bestFitness),'good')}if(mode!=='ready'){updateCar();document.getElementById('speed').textContent=Math.round(speed)}}sensorRefreshTimer+=dt;if(sensorRefreshTimer>=.05||!latestSensorData){sensorRefreshTimer=0;latestSensorData=sensorRead();if(mode!=='ready')updateSensors(latestSensorData)}let p=car.position.clone(),t=window.routeTangent(carS);let behind=new THREE.Vector3(-t.x*17,10,-t.z*17);camera.position.lerp(new THREE.Vector3(p.x+behind.x,p.y+behind.y,p.z+behind.z),.08);camera.lookAt(p.x,p.y+1,p.z);renderer.render(scene,camera);renderVision(latestSensorData||sensorRead())}
 const clock=new THREE.Clock();
 function resize(){let w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(viewport);resize();
