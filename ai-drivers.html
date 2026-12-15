@@ -93,11 +93,11 @@ body.in-simulator #lobby{display:none}
           <p>Your AI starts with no driving knowledge. It uses road sensors, experiments with controls, and improves through repeated attempts.</p>
           <div class="lobby-actions"><button class="lobby-btn primary" id="lobbyPlay">ENTER DRIVING LAB　→</button><button class="lobby-btn" data-open-tab="tracks">CHOOSE A TRACK</button></div>
         </div>
-        <div class="lobby-section-head"><div><h2>CAMPAIGN TRACKS</h2><p>Four layouts to learn and test on.</p></div><button class="lobby-btn" data-open-tab="tracks">VIEW ALL　›</button></div>
+        <div class="lobby-section-head"><div><h2>CAMPAIGN TRACKS</h2><p>20 purpose-built circuits, from beginner ovals to expert hairpins.</p></div><button class="lobby-btn" data-open-tab="tracks">VIEW ALL　›</button></div>
         <div class="lobby-track-grid" id="featuredTrackGrid"></div>
       </section>
       <section class="lobby-section" data-lobby-section="tracks">
-        <div class="lobby-section-head"><div><h2>CAMPAIGN</h2><p>Select a circuit to train on or test your learned driver.</p></div></div>
+        <div class="lobby-section-head"><div><h2>CAMPAIGN · 20 CIRCUITS</h2><p>Select a racing circuit to train on or test your learned driver.</p></div></div>
         <div class="lobby-track-grid" id="campaignTrackGrid"></div>
         <div class="lobby-note">Track selection does not reset the AI's learned policy. Training progress is stored in this browser.</div>
       </section>
@@ -195,22 +195,22 @@ const tracks=[
 {name:'02 · The Hairpin',level:'ROOKIE',desc:'Two tight 180° hairpins linked by long acceleration zones.',pieces:['long','hairpinL','long','hairpinL']},
 {name:'03 · Wide U Circuit',level:'ROOKIE',desc:'Huge-radius U-turns. Carry speed through sweeping arcs.',pieces:['long','wideU','long','wideU']},
 {name:'04 · Monaco Streets',level:'INTERMEDIATE',desc:'A compact technical circuit with tight 90° corners.',pieces:['medium','tightL','short','tightL','medium','tightL','short','tightL']},
-{name:'05 · Chicane GP',level:'INTERMEDIATE',desc:'Fast corners interrupted by a sharp left-right chicane.',pieces:['long','cornerL','medium','chicane','medium','cornerL','long','cornerL','medium','cornerL']},
-{name:'06 · Esses Park',level:'INTERMEDIATE',desc:'A fast S-section flows into a series of sweeping corners.',pieces:['long','cornerL','medium','esses','medium','cornerL','long','cornerL','medium','cornerL']},
+{name:'05 · Chicane GP',level:'INTERMEDIATE',desc:'Fast corners interrupted by a sharp left-right chicane.',pieces:['long','cornerL','chicane','short','cornerL','long','cornerL','short','cornerL']},
+{name:'06 · Esses Park',level:'INTERMEDIATE',desc:'A fast S-section flows into a series of sweeping corners.',pieces:['long','cornerL','esses','short','cornerL','long','cornerL','short','cornerL']},
 {name:'07 · Double Hairpin',level:'ADVANCED',desc:'Two hairpins demand heavy braking and precise exits.',pieces:['long','hairpinL','short','hairpinL']},
-{name:'08 · Grand Sweeper',level:'ROOKIE',desc:'Four wide-radius bends and long full-throttle sections.',pieces:['long','wideL','long','wideL','long','wideL','long','wideL']},
+{name:'08 · Grand Sweeper',level:'ROOKIE',desc:'Four wide-radius bends and long full-throttle sections.',pieces:['long','wideL','long','cornerL','long','wideL','long','cornerL']},
 {name:'09 · Stadium Circuit',level:'INTERMEDIATE',desc:'A compact stadium layout with alternating corner speeds.',pieces:['medium','cornerL','short','tightL','medium','cornerL','short','tightL']},
-{name:'10 · Corkscrew',level:'ADVANCED',desc:'A quick chicane feeds into a tight, technical sequence.',pieces:['long','cornerL','medium','chicane','short','cornerL','long','cornerL','medium','cornerL']},
+{name:'10 · Corkscrew',level:'ADVANCED',desc:'A quick chicane feeds into a tight, technical sequence.',pieces:['long','cornerL','chicane','short','cornerL','long','cornerL','short','cornerL']},
 {name:'11 · High-Speed Ring',level:'ROOKIE',desc:'A high-speed oval with broad corners and long straights.',pieces:['long','wideL','long','wideL','long','wideL','long','wideL']},
-{name:'12 · Technical 90s',level:'ADVANCED',desc:'Four tight corners with short approaches and exits.',pieces:['short','tightL','short','tightL','medium','tightL','short','tightL']},
-{name:'13 · Double Chicane',level:'ADVANCED',desc:'Two rapid direction changes split up a flowing lap.',pieces:['long','cornerL','medium','doubleChicane','medium','cornerL','long','cornerL','medium','cornerL']},
+{name:'12 · Technical 90s',level:'ADVANCED',desc:'Four tight corners with short approaches and exits.',pieces:['short','tightL','medium','tightL','short','tightL','medium','tightL']},
+{name:'13 · Double Chicane',level:'ADVANCED',desc:'Two rapid direction changes split up a flowing lap.',pieces:['long','cornerL','doubleChicane','short','cornerL','long','cornerL','short','cornerL']},
 {name:'14 · U-Turn Speedway',level:'INTERMEDIATE',desc:'A long straight, a wide U-turn, and a return straight.',pieces:['long','wideU','long','wideU']},
-{name:'15 · Grand Prix',level:'INTERMEDIATE',desc:'A classic GP rhythm with a flowing esses section.',pieces:['long','cornerL','medium','esses','medium','cornerL','long','cornerL','medium','cornerL']},
-{name:'16 · Club Circuit',level:'INTERMEDIATE',desc:'Short straights, a chicane, and a mix of corner radii.',pieces:['medium','tightL','short','chicane','short','cornerL','medium','cornerL','short','cornerL']},
+{name:'15 · Grand Prix',level:'INTERMEDIATE',desc:'A classic GP rhythm with a flowing esses section.',pieces:['long','cornerL','esses','short','cornerL','long','cornerL','short','cornerL']},
+{name:'16 · Club Circuit',level:'INTERMEDIATE',desc:'Short straights, a chicane, and a mix of corner radii.',pieces:['medium','tightL','chicane','short','cornerL','medium','tightL','short','cornerL']},
 {name:'17 · Desert Ring',level:'ROOKIE',desc:'An open circuit mixing wide sweepers with medium-speed bends.',pieces:['long','wideL','medium','cornerL','long','wideL','medium','cornerL']},
-{name:'18 · Mountain Pass',level:'ADVANCED',desc:'A demanding sequence of bends and a flowing S-section.',pieces:['medium','cornerL','short','esses','short','cornerL','medium','cornerL','short','cornerL']},
+{name:'18 · Mountain Pass',level:'ADVANCED',desc:'A demanding sequence of bends and a flowing S-section.',pieces:['medium','cornerL','esses','short','cornerL','medium','cornerL','short','cornerL']},
 {name:'19 · Endurance GP',level:'INTERMEDIATE',desc:'A longer lap with four varied corners for consistent pace.',pieces:['long','wideL','medium','cornerL','long','wideL','medium','cornerL']},
-{name:'20 · Champions Circuit',level:'EXPERT',desc:'A long sweeper, chicane, hairpin, and final fast corner.',pieces:['long','wideL','medium','chicane','short','hairpinL','long','cornerL','medium']}
+{name:'20 · Champions Circuit',level:'EXPERT',desc:'A long sweeper, chicane, hairpin, and final fast corner.',pieces:['long','wideL','medium','chicane','medium','cornerL','long','wideL','medium','cornerL']}
 ];
 function makeRoute(pieces){
  // Build a continuous centreline from track pieces. The car starts facing -Z.
@@ -250,8 +250,8 @@ function buildTrack(pieces){while(roadGroup.children.length) {const o=roadGroup.
  // Bright road hazards: hitting one causes a strong temporary speed loss.
  const hazardMat=mat(0xffa52f,.65),hazardDark=mat(0x26313a);for(let j=0;j<3;j++){let d=routeLength*(.22+j*.25),p=sampleAt(d),t=tangAt(d),side=new THREE.Vector3(t.z,0,-t.x),offset=(j%2===0?-2.25:2.25);p.addScaledVector(side,offset);let hazard=new THREE.Group();let base=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.15,1.5,6),hazardMat);base.position.y=.75;base.castShadow=true;hazard.add(base);let band=new THREE.Mesh(new THREE.CylinderGeometry(.83,.98,.28,6),hazardDark);band.position.y=.72;hazard.add(band);hazard.position.set(p.x,0,p.z);obstacleGroup.add(hazard);obstacleMeshes.push({s:d,lateral:offset,mesh:hazard})}
  for(let s=10;s<routeLength;s+=12){let p=sampleAt(s),t=tangAt(s),side=new THREE.Vector3(t.z,0,-t.x);let stripe=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,4),lineMat);stripe.position.set(p.x,.06,p.z);stripe.rotation.y=Math.atan2(t.x,-t.z);roadGroup.add(stripe)}
- const start=sampleAt(0),t=tangAt(0);const gate=new THREE.Mesh(new THREE.BoxGeometry(14,.18,1),mat(0xffffff));gate.position.set(start.x,.1,start.z);gate.rotation.y=Math.atan2(t.x,-t.z);roadGroup.add(gate);
- // Sparse roadside trees give scale without clutter.
+ const start=sampleAt(0),t=tangAt(0);const gate=new THREE.Mesh(new THREE.BoxGeometry(18,.12,1.4),mat(0xffffff));gate.position.set(start.x,.1,start.z);gate.rotation.y=Math.atan2(t.x,-t.z);roadGroup.add(gate);const checkerDark=mat(0x18212a),checkerLight=mat(0xf7f7f2);for(let x=0;x<12;x++)for(let z=0;z<2;z++){const tile=new THREE.Mesh(new THREE.BoxGeometry(1.48,.035,.68),(x+z)%2?checkerDark:checkerLight);tile.position.set(start.x+(x-5.5)*1.5,.18,start.z+(z-.5)*.7);tile.rotation.y=Math.atan2(t.x,-t.z);roadGroup.add(tile)}
+ // Trackside sponsor boards and circuit signage.
  for(let d=0;d<routeLength;d+=75){let p=sampleAt(d),t=tangAt(d),side=new THREE.Vector3(t.z,0,-t.x);let q=p.clone().addScaledVector(side,-16);let board=new THREE.Mesh(new THREE.BoxGeometry(12,1.8,.35),barrierDark);board.position.set(q.x,2.2,q.z);board.rotation.y=Math.atan2(t.x,-t.z);roadGroup.add(board)}
  window.routeSample=sampleAt;window.routeTangent=tangAt;carS=0;lateral=0;speed=0;updateCar();}
 function updateCar(){let p=window.routeSample(carS),t=window.routeTangent(carS),side=new THREE.Vector3(t.z,0,-t.x);p.addScaledVector(side,lateral);car.position.set(p.x,0,p.z);car.rotation.y=Math.atan2(t.x,-t.z)+headingError;for(const w of wheelMeshes){w.pivot.rotation.y=w.front?steer*.34:0;w.tire.rotation.x=wheelSpin;}}
