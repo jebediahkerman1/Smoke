@@ -36,7 +36,7 @@ body:not(.in-simulator) main{display:none}
 .lobby-btn.primary{background:#1672bd;border-color:#4aa3ff}.lobby-btn:hover{filter:brightness(1.15)}
 .lobby-section{display:none}.lobby-section.active{display:grid;gap:13px}
 .lobby-section-head{display:flex;justify-content:space-between;align-items:end;gap:12px}.lobby-section-head h2{margin:0;font-size:20px}.lobby-section-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
-.lobby-track-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lobby-track-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lobby-section[data-lobby-section="tracks"] .lobby-track-grid{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:1100px){.lobby-section[data-lobby-section="tracks"] .lobby-track-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .lobby-track{min-height:130px;text-align:left;color:#edf5fc;background:linear-gradient(145deg,#202f3e,#17212c);border:1px solid #3b5063;border-radius:11px;padding:15px;cursor:pointer;position:relative;overflow:hidden}
 .lobby-track:hover{border-color:#65b7ff;transform:translateY(-1px)}.lobby-track .track-num{font-size:10px;color:#80bfff;letter-spacing:1.5px;font-weight:900}.lobby-track strong{display:block;font-size:18px;margin:7px 0 4px}.lobby-track small{color:#aebdca;line-height:1.4;display:block}
 .lobby-track .track-arrow{position:absolute;right:14px;bottom:12px;color:#82c5ff;font-size:20px}
@@ -76,7 +76,7 @@ body.in-simulator #lobby{display:none}
       <div class="nav-caption">MAIN MENU</div>
       <button class="active" data-lobby-tab="home">⌂　Overview</button>
       <button data-lobby-tab="tracks">▤　Campaign</button>
-      <button data-lobby-tab="mytracks">✎　My Tracks</button>
+      
       <div class="nav-caption">DRIVER</div>
       <button data-lobby-tab="lab">◉　AI Lab</button>
       <button data-lobby-tab="profile">▣　AI Profile</button>
@@ -94,27 +94,12 @@ body.in-simulator #lobby{display:none}
           <div class="lobby-actions"><button class="lobby-btn primary" id="lobbyPlay">ENTER DRIVING LAB　→</button><button class="lobby-btn" data-open-tab="tracks">CHOOSE A TRACK</button></div>
         </div>
         <div class="lobby-section-head"><div><h2>CAMPAIGN TRACKS</h2><p>Four layouts to learn and test on.</p></div><button class="lobby-btn" data-open-tab="tracks">VIEW ALL　›</button></div>
-        <div class="lobby-track-grid">
-          <button type="button" class="lobby-track" data-lobby-track="0"><span class="track-num">TRACK 01</span><strong>The Arch</strong><small>A broad curved route. Learn to manage a long bend.</small><span class="track-arrow">↗</span></button>
-          <button class="lobby-track" data-lobby-track="1"><span class="track-num">TRACK 02</span><strong>Left Turn</strong><small>A straight leading into a left-hand corner.</small><span class="track-arrow">↗</span></button>
-          <button class="lobby-track" data-lobby-track="2"><span class="track-num">TRACK 03</span><strong>Side Step</strong><small>Left turn followed by a quick right turn.</small><span class="track-arrow">↗</span></button>
-          <button class="lobby-track" data-lobby-track="3"><span class="track-num">TRACK 04</span><strong>S-bend</strong><small>A flowing left-right combination.</small><span class="track-arrow">↗</span></button>
-        </div>
+        <div class="lobby-track-grid" id="featuredTrackGrid"></div>
       </section>
       <section class="lobby-section" data-lobby-section="tracks">
         <div class="lobby-section-head"><div><h2>CAMPAIGN</h2><p>Select a circuit to train on or test your learned driver.</p></div></div>
-        <div class="lobby-track-grid">
-          <button class="lobby-track" data-lobby-track="0"><span class="track-num">01 · BEGINNER</span><strong>The Arch</strong><small>One broad curve. Focus on steering stability.</small><span class="track-arrow">→</span></button>
-          <button class="lobby-track" data-lobby-track="1"><span class="track-num">02 · BEGINNER</span><strong>Left Turn</strong><small>Learn when to turn into a corner.</small><span class="track-arrow">→</span></button>
-          <button class="lobby-track" data-lobby-track="2"><span class="track-num">03 · INTERMEDIATE</span><strong>Side Step</strong><small>Two turns in quick succession.</small><span class="track-arrow">→</span></button>
-          <button class="lobby-track" data-lobby-track="3"><span class="track-num">04 · INTERMEDIATE</span><strong>S-bend</strong><small>Transition smoothly between directions.</small><span class="track-arrow">→</span></button>
-        </div>
+        <div class="lobby-track-grid" id="campaignTrackGrid"></div>
         <div class="lobby-note">Track selection does not reset the AI's learned policy. Training progress is stored in this browser.</div>
-      </section>
-      <section class="lobby-section" data-lobby-section="mytracks">
-        <div class="lobby-section-head"><div><h2>MY TRACKS</h2><p>Create and manage your own training routes.</p></div></div>
-        <div class="lobby-card"><h3>TRACK BUILDER</h3><p class="lobby-muted">Combine straights, left and right turns, arches, and S-bends. Save your layout locally, then train your AI on it.</p><button class="lobby-btn primary" id="openBuilder">OPEN TRACK BUILDER　→</button></div>
-        <div class="lobby-card"><h3>SAVED TRACK</h3><p class="lobby-muted" id="savedTrackSummary">Checking this browser for a saved custom track…</p><button class="lobby-btn" id="loadBuilder">LOAD SAVED TRACK IN BUILDER</button></div>
       </section>
       <section class="lobby-section" data-lobby-section="lab">
         <div class="lobby-section-head"><div><h2>AI LAB</h2><p>Inspect the learning system and its sensor inputs.</p></div></div>
@@ -157,7 +142,6 @@ body.in-simulator #lobby{display:none}
 <aside>
 <section class="panel"><h2>DRIVING MODES</h2><div class="button-grid"><button class="btn primary" id="trainBtn">Train AI</button><button class="btn" id="aiBtn">AI Drive</button><button class="btn" id="unseenBtn">Unseen Track</button><button class="btn" id="stopBtn">Stop</button></div><p>The AI drives by itself. Sensors detect road edges and upcoming curves. It learns through rewards, mistakes, and repeated attempts — it never copies your driving.</p><div class="status" id="status">No training data yet. Drive a lap to teach the AI.</div></section>
 <section class="panel"><h2>PRESET TRACKS</h2><div class="tracklist" id="tracks"></div></section>
-<section class="panel"><h2>TRAINING MAP CREATOR</h2><p>Build a custom route from road pieces. Select it, drive it, and add its driving examples to the AI.</p><div class="maptools"><button class="btn" data-piece="straight">Straight</button><button class="btn" data-piece="left">Left</button><button class="btn" data-piece="right">Right</button><button class="btn" data-piece="arch">Arch</button><button class="btn" data-piece="s">S-bend</button><button class="btn" data-piece="remove">Undo</button></div><div class="mapseq" id="mapseq">Your map: Straight</div><button class="btn wide green" id="useMapBtn">Use my map</button><button class="btn wide" id="saveMapBtn">Save map</button><button class="btn wide" id="loadMapBtn">Load saved map</button><button class="btn wide" id="clearMapBtn">Clear map</button></section>
 <section class="panel"><h2>AI REPORT</h2><div class="statrow"><span>Learning steps</span><strong id="exampleCount">0</strong></div><div class="statrow"><span>Episodes</span><strong id="trackCount">0</strong></div><div class="statrow"><span>Best lap</span><strong id="bestLap">—</strong></div><p>The AI uses its learned driving policy on a new track. Its sensors read the road in real time.</p></section>
 </aside>
 </div>
@@ -201,16 +185,32 @@ for(const x of [-.48,.48])carPart(new THREE.BoxGeometry(.09,.08,2.0),white,x,1.1
 carPart(new THREE.BoxGeometry(.12,.12,.9),white,0,.96,-3.65);
 let wheelSpin=0;
 let route=[],routeLength=0,carS=0,lateral=0,speed=0,steer=0,headingError=0,mode='ready',lapTime=0,bestAI=null,learningSteps=0,episodes=0,episodeReward=0,episodeSteps=0,lapCount=0;
-let keys={};let activeTrack=0;let customPieces=['straight'];let custom=false;let sensorLines=[],wallMeshes=[];const SENSOR_ANGLES=[-1.31,-.94,-.56,-.19,.19,.56,.94,1.31],SENSOR_RANGE=42;let champion=null,activeBrain=null,bestFitness=-Infinity,episodeFitness=0,generation=0;const raycaster=new THREE.Raycaster();function newBrain(){const r=()=>Math.random()*1.4-.7;return {w1:Array.from({length:16},()=>Array.from({length:10},r)),b1:Array.from({length:16},r),w2:Array.from({length:12},()=>Array.from({length:16},r)),b2:Array.from({length:12},r),w3:Array.from({length:3},()=>Array.from({length:12},r)),b3:Array.from({length:3},r)}}function cloneBrain(b){return JSON.parse(JSON.stringify(b))}function mutateBrain(p){const b=cloneBrain(p);for(const layer of [b.w1,b.b1,b.w2,b.b2,b.w3,b.b3])for(let i=0;i<layer.length;i++){if(Array.isArray(layer[i])){for(let j=0;j<layer[i].length;j++)if(Math.random()<.22)layer[i][j]+=(Math.random()*2-1)*.22}else if(Math.random()<.22)layer[i]+=(Math.random()*2-1)*.22}return b}function brainThink(x){if(!activeBrain)activeBrain=newBrain();const run=(v,w,b)=>w.map((row,i)=>Math.tanh(row.reduce((sum,k,j)=>sum+k*v[j],b[i])));return run(run(run(x,activeBrain.w1,activeBrain.b1),activeBrain.w2,activeBrain.b2),activeBrain.w3,activeBrain.b3)}try{const saved=JSON.parse(localStorage.getItem('smoke_ai_drivers_brain')||'null');if(saved?.champion){champion=saved.champion;bestFitness=saved.bestFitness??-Infinity;generation=saved.generation||0;activeBrain=cloneBrain(champion)}}catch{}
+let keys={};let activeTrack=0;let sensorLines=[],wallMeshes=[];const SENSOR_ANGLES=[-1.31,-.94,-.56,-.19,.19,.56,.94,1.31],SENSOR_RANGE=42;let champion=null,activeBrain=null,bestFitness=-Infinity,episodeFitness=0,generation=0;const raycaster=new THREE.Raycaster();function newBrain(){const r=()=>Math.random()*1.4-.7;return {w1:Array.from({length:16},()=>Array.from({length:10},r)),b1:Array.from({length:16},r),w2:Array.from({length:12},()=>Array.from({length:16},r)),b2:Array.from({length:12},r),w3:Array.from({length:3},()=>Array.from({length:12},r)),b3:Array.from({length:3},r)}}function cloneBrain(b){return JSON.parse(JSON.stringify(b))}function mutateBrain(p){const b=cloneBrain(p);for(const layer of [b.w1,b.b1,b.w2,b.b2,b.w3,b.b3])for(let i=0;i<layer.length;i++){if(Array.isArray(layer[i])){for(let j=0;j<layer[i].length;j++)if(Math.random()<.22)layer[i][j]+=(Math.random()*2-1)*.22}else if(Math.random()<.22)layer[i]+=(Math.random()*2-1)*.22}return b}function brainThink(x){if(!activeBrain)activeBrain=newBrain();const run=(v,w,b)=>w.map((row,i)=>Math.tanh(row.reduce((sum,k,j)=>sum+k*v[j],b[i])));return run(run(run(x,activeBrain.w1,activeBrain.b1),activeBrain.w2,activeBrain.b2),activeBrain.w3,activeBrain.b3)}try{const saved=JSON.parse(localStorage.getItem('smoke_ai_drivers_brain')||'null');if(saved?.champion){champion=saved.champion;bestFitness=saved.bestFitness??-Infinity;generation=saved.generation||0;activeBrain=cloneBrain(champion)}}catch{}
 try{const stats=JSON.parse(localStorage.getItem('smoke_ai_drivers_stats')||'{}');learningSteps=stats.steps||0;episodes=stats.episodes||0;if(!champion)learningSteps=0;}catch{}localStorage.removeItem('smoke_ai_drivers_qtable');
 function saveLearning(){try{localStorage.setItem('smoke_ai_drivers_stats',JSON.stringify({steps:learningSteps,episodes}));localStorage.setItem('smoke_ai_drivers_brain',JSON.stringify({champion,bestFitness,generation}))}catch{setStatus('Browser storage is full; brain may not persist.','warn')}}
 function updateReport(){document.getElementById('exampleCount').textContent=learningSteps;document.getElementById('samples').textContent=learningSteps;document.getElementById('trackCount').textContent=episodes;if(typeof refreshLobbyData==='function')refreshLobbyData()}
 updateReport();
 const tracks=[
-{name:'01 · The Arch',desc:'A broad curved arch. Learn smooth steering and speed control.',pieces:['arch']},
-{name:'02 · Left Turn',desc:'A long straight into a left-hand corner.',pieces:['straight','left','straight']},
-{name:'03 · Side Step',desc:'A left turn followed quickly by a right turn.',pieces:['straight','left','right','straight']},
-{name:'04 · S-bend',desc:'A flowing left-right combination.',pieces:['straight','s','straight']}
+{name:'01 · Rookie Oval',level:'ROOKIE',desc:'A flowing oval with four broad corners. Learn the racing line.',pieces:['long','wideL','short','wideL','long','wideL','short','wideL']},
+{name:'02 · The Hairpin',level:'ROOKIE',desc:'Two tight 180° hairpins linked by long acceleration zones.',pieces:['long','hairpinL','long','hairpinL']},
+{name:'03 · Wide U Circuit',level:'ROOKIE',desc:'Huge-radius U-turns. Carry speed through sweeping arcs.',pieces:['long','wideU','long','wideU']},
+{name:'04 · Monaco Streets',level:'INTERMEDIATE',desc:'A compact technical circuit with tight 90° corners.',pieces:['medium','tightL','short','tightL','medium','tightL','short','tightL']},
+{name:'05 · Chicane GP',level:'INTERMEDIATE',desc:'Fast corners interrupted by a sharp left-right chicane.',pieces:['long','cornerL','medium','chicane','medium','cornerL','long','cornerL','medium','cornerL']},
+{name:'06 · Esses Park',level:'INTERMEDIATE',desc:'A fast S-section flows into a series of sweeping corners.',pieces:['long','cornerL','medium','esses','medium','cornerL','long','cornerL','medium','cornerL']},
+{name:'07 · Double Hairpin',level:'ADVANCED',desc:'Two hairpins demand heavy braking and precise exits.',pieces:['long','hairpinL','short','hairpinL']},
+{name:'08 · Grand Sweeper',level:'ROOKIE',desc:'Four wide-radius bends and long full-throttle sections.',pieces:['long','wideL','long','wideL','long','wideL','long','wideL']},
+{name:'09 · Stadium Circuit',level:'INTERMEDIATE',desc:'A compact stadium layout with alternating corner speeds.',pieces:['medium','cornerL','short','tightL','medium','cornerL','short','tightL']},
+{name:'10 · Corkscrew',level:'ADVANCED',desc:'A quick chicane feeds into a tight, technical sequence.',pieces:['long','cornerL','medium','chicane','short','cornerL','long','cornerL','medium','cornerL']},
+{name:'11 · High-Speed Ring',level:'ROOKIE',desc:'A high-speed oval with broad corners and long straights.',pieces:['long','wideL','long','wideL','long','wideL','long','wideL']},
+{name:'12 · Technical 90s',level:'ADVANCED',desc:'Four tight corners with short approaches and exits.',pieces:['short','tightL','short','tightL','medium','tightL','short','tightL']},
+{name:'13 · Double Chicane',level:'ADVANCED',desc:'Two rapid direction changes split up a flowing lap.',pieces:['long','cornerL','medium','doubleChicane','medium','cornerL','long','cornerL','medium','cornerL']},
+{name:'14 · U-Turn Speedway',level:'INTERMEDIATE',desc:'A long straight, a wide U-turn, and a return straight.',pieces:['long','wideU','long','wideU']},
+{name:'15 · Grand Prix',level:'INTERMEDIATE',desc:'A classic GP rhythm with a flowing esses section.',pieces:['long','cornerL','medium','esses','medium','cornerL','long','cornerL','medium','cornerL']},
+{name:'16 · Club Circuit',level:'INTERMEDIATE',desc:'Short straights, a chicane, and a mix of corner radii.',pieces:['medium','tightL','short','chicane','short','cornerL','medium','cornerL','short','cornerL']},
+{name:'17 · Desert Ring',level:'ROOKIE',desc:'An open circuit mixing wide sweepers with medium-speed bends.',pieces:['long','wideL','medium','cornerL','long','wideL','medium','cornerL']},
+{name:'18 · Mountain Pass',level:'ADVANCED',desc:'A demanding sequence of bends and a flowing S-section.',pieces:['medium','cornerL','short','esses','short','cornerL','medium','cornerL','short','cornerL']},
+{name:'19 · Endurance GP',level:'INTERMEDIATE',desc:'A longer lap with four varied corners for consistent pace.',pieces:['long','wideL','medium','cornerL','long','wideL','medium','cornerL']},
+{name:'20 · Champions Circuit',level:'EXPERT',desc:'A long sweeper, chicane, hairpin, and final fast corner.',pieces:['long','wideL','medium','chicane','short','hairpinL','long','cornerL','medium']}
 ];
 function makeRoute(pieces){
  // Build a continuous centreline from track pieces. The car starts facing -Z.
@@ -221,30 +221,38 @@ function makeRoute(pieces){
  const turn=(degrees,radius=42)=>{const sign=Math.sign(degrees),angle=Math.abs(degrees)*Math.PI/180;const left=new THREE.Vector3(heading.z,0,-heading.x);const center=pos.clone().addScaledVector(left,sign*radius);const radial=pos.clone().sub(center);const steps=Math.max(12,Math.ceil(angle*radius/3));for(let i=1;i<=steps;i++){const a=sign*angle*i/steps;const rotated=radial.clone().applyAxisAngle(new THREE.Vector3(0,1,0),a);add(center.clone().add(rotated))}heading.applyAxisAngle(new THREE.Vector3(0,1,0),sign*angle).normalize()};
  for(const piece of pieces){
   if(piece==='straight')straight(90);
-  else if(piece==='left')turn(90);
-  else if(piece==='right')turn(-90);
-  else if(piece==='arch')turn(180,48);
+  else if(piece==='short')straight(55);
+  else if(piece==='medium')straight(105);
+  else if(piece==='long')straight(160);
+  else if(piece==='cornerL')turn(90,38);
+  else if(piece==='wideL')turn(90,72);
+  else if(piece==='tightL')turn(90,20);
+  else if(piece==='hairpinL')turn(180,24);
+  else if(piece==='wideU')turn(180,76);
+  else if(piece==='chicane'){turn(45,30);turn(-90,30);turn(45,30)}
+  else if(piece==='doubleChicane'){turn(35,32);turn(-70,32);turn(70,32);turn(-35,32)}
+  else if(piece==='esses'){turn(60,42);turn(-120,42);turn(60,42)}
   else if(piece==='s'){turn(48,42);turn(-96,42);turn(48,42)}
  }
- // A final straight makes the finish line and camera approach easy to see.
- straight(65);
+ // Preset layouts are closed racing circuits: no artificial forest-road tail.
  return points;
 }
 function buildTrack(pieces){while(roadGroup.children.length) {const o=roadGroup.children.pop();o.geometry?.dispose();}while(obstacleGroup.children.length){const o=obstacleGroup.children.pop();o.geometry?.dispose();}obstacleMeshes=[];route=makeRoute(pieces);routeLength=0;const lengths=[0];for(let i=1;i<route.length;i++){routeLength+=route[i].distanceTo(route[i-1]);lengths.push(routeLength)}
  const sampleAt=s=>{let i=1;while(i<lengths.length-1&&lengths[i]<s)i++;let t=(s-lengths[i-1])/(lengths[i]-lengths[i-1]);return route[i-1].clone().lerp(route[i],THREE.MathUtils.clamp(t,0,1))};
  const tangAt=s=>{let a=sampleAt(Math.max(0,s-1)),b=sampleAt(Math.min(routeLength,s+1));return b.sub(a).normalize()};
- let verts=[],indices=[],uv=[];const n=Math.ceil(routeLength/2);for(let i=0;i<=n;i++){let s=routeLength*i/n,p=sampleAt(s),t=tangAt(s),side=new THREE.Vector3(t.z,0,-t.x);for(let k=-1;k<=1;k++){let q=p.clone().addScaledVector(side,k*7);verts.push(q.x,.02,q.z);uv.push(k/2,s/20)}}
+ let verts=[],indices=[],uv=[];const n=Math.ceil(routeLength/2);for(let i=0;i<=n;i++){let s=routeLength*i/n,p=sampleAt(s),t=tangAt(s),side=new THREE.Vector3(t.z,0,-t.x);for(let k=-1;k<=1;k++){let q=p.clone().addScaledVector(side,k*9);verts.push(q.x,.02,q.z);uv.push(k/2,s/20)}}
  for(let i=0;i<n;i++)for(let k=0;k<2;k++){let a=i*3+k,b=a+3;indices.push(a,b,a+1,a+1,b,b+1)}
  let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();let road=new THREE.Mesh(g,roadMat);road.receiveShadow=true;roadGroup.add(road);
- for(let edge of [-1,1]){let ps=[];for(let s=0;s<=routeLength;s+=4){let p=sampleAt(s),t=tangAt(s),side=new THREE.Vector3(t.z,0,-t.x);p.addScaledVector(side,edge*7.15);ps.push(p)}let curve=new THREE.CatmullRomCurve3(ps);let mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(30,ps.length*2),.22,6,false),edgeMat);mesh.position.y=.13;roadGroup.add(mesh)}
- // Solid, visible guard walls that the side sensors measure.
- wallMeshes=[];const wallMat=mat(0xd4e0e8,.55);for(let edge of [-1,1]){let ps=[];for(let d=0;d<=routeLength;d+=3){let p=sampleAt(d),t=tangAt(d),side=new THREE.Vector3(t.z,0,-t.x);p.addScaledVector(side,edge*7.9);p.y=.75;ps.push(p)}let wall=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ps),Math.max(40,ps.length*2),.48,8,false),wallMat);wall.castShadow=true;wall.receiveShadow=true;roadGroup.add(wall);wallMeshes.push(wall)}
+ const curbRed=mat(0xd52b31),curbWhite=mat(0xf4f1e8),barrierMat=mat(0xb7c1ca),barrierDark=mat(0x343d48),standMat=mat(0x526273);for(let edge of [-1,1]){let ps=[];for(let d=0;d<=routeLength;d+=3){let p=sampleAt(d),t=tangAt(d),side=new THREE.Vector3(t.z,0,-t.x);p.addScaledVector(side,edge*8.75);ps.push(p)}let curve=new THREE.CatmullRomCurve3(ps);let mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(30,ps.length*2),.16,6,false),curbWhite);mesh.position.y=.14;roadGroup.add(mesh);for(let d=0;d<routeLength;d+=8){let p=sampleAt(d),t=tangAt(d),side=new THREE.Vector3(t.z,0,-t.x);p.addScaledVector(side,edge*8.65);let curb=new THREE.Mesh(new THREE.BoxGeometry(1.9,.16,1.05),Math.floor(d/8)%2?curbRed:curbWhite);curb.position.set(p.x,.12,p.z);curb.rotation.y=Math.atan2(t.x,-t.z);roadGroup.add(curb)}}
+ // Real circuit furniture: distant safety barriers, spectator stands and trackside boards.
+ wallMeshes=[];for(let edge of [-1,1]){let ps=[];for(let d=0;d<=routeLength;d+=3){let p=sampleAt(d),t=tangAt(d),side=new THREE.Vector3(t.z,0,-t.x);p.addScaledVector(side,edge*13.2);p.y=1.1;ps.push(p)}let barrier=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ps),Math.max(40,ps.length*2),.72,8,false),barrierMat);barrier.castShadow=true;roadGroup.add(barrier);wallMeshes.push(barrier);for(let d=25;d<routeLength;d+=95){let p=sampleAt(d),t=tangAt(d),side=new THREE.Vector3(t.z,0,-t.x);p.addScaledVector(side,edge*23);let stand=new THREE.Group();for(let row=0;row<4;row++){let bench=new THREE.Mesh(new THREE.BoxGeometry(24,.65,2.4),row%2?barrierDark:standMat);bench.position.set(0,1+row*.9,-row*1.8);stand.add(bench)}let roof=new THREE.Mesh(new THREE.BoxGeometry(25,.45,10),barrierDark);roof.position.set(0,5.1,-2.6);stand.add(roof);stand.position.set(p.x,0,p.z);stand.rotation.y=Math.atan2(t.x,-t.z)+edge*Math.PI/2;roadGroup.add(stand)}}
+// Barriers are placed outside the kerbs and runoff area.
  // Bright road hazards: hitting one causes a strong temporary speed loss.
  const hazardMat=mat(0xffa52f,.65),hazardDark=mat(0x26313a);for(let j=0;j<3;j++){let d=routeLength*(.22+j*.25),p=sampleAt(d),t=tangAt(d),side=new THREE.Vector3(t.z,0,-t.x),offset=(j%2===0?-2.25:2.25);p.addScaledVector(side,offset);let hazard=new THREE.Group();let base=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.15,1.5,6),hazardMat);base.position.y=.75;base.castShadow=true;hazard.add(base);let band=new THREE.Mesh(new THREE.CylinderGeometry(.83,.98,.28,6),hazardDark);band.position.y=.72;hazard.add(band);hazard.position.set(p.x,0,p.z);obstacleGroup.add(hazard);obstacleMeshes.push({s:d,lateral:offset,mesh:hazard})}
  for(let s=10;s<routeLength;s+=12){let p=sampleAt(s),t=tangAt(s),side=new THREE.Vector3(t.z,0,-t.x);let stripe=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,4),lineMat);stripe.position.set(p.x,.06,p.z);stripe.rotation.y=Math.atan2(t.x,-t.z);roadGroup.add(stripe)}
  const start=sampleAt(0),t=tangAt(0);const gate=new THREE.Mesh(new THREE.BoxGeometry(14,.18,1),mat(0xffffff));gate.position.set(start.x,.1,start.z);gate.rotation.y=Math.atan2(t.x,-t.z);roadGroup.add(gate);
  // Sparse roadside trees give scale without clutter.
- for(let s=22;s<routeLength;s+=48){let p=sampleAt(s),t=tangAt(s),side=new THREE.Vector3(t.z,0,-t.x);for(let sign of [-1,1]){let q=p.clone().addScaledVector(side,sign*(19+Math.random()*7));let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.5,.7,4,7),mat(0x614832));trunk.position.set(q.x,2,q.z);let crown=new THREE.Mesh(new THREE.ConeGeometry(3.4,9,7),treeMat);crown.position.set(q.x,7,q.z);trunk.castShadow=crown.castShadow=true;roadGroup.add(trunk,crown)}}
+ for(let d=0;d<routeLength;d+=75){let p=sampleAt(d),t=tangAt(d),side=new THREE.Vector3(t.z,0,-t.x);let q=p.clone().addScaledVector(side,-16);let board=new THREE.Mesh(new THREE.BoxGeometry(12,1.8,.35),barrierDark);board.position.set(q.x,2.2,q.z);board.rotation.y=Math.atan2(t.x,-t.z);roadGroup.add(board)}
  window.routeSample=sampleAt;window.routeTangent=tangAt;carS=0;lateral=0;speed=0;updateCar();}
 function updateCar(){let p=window.routeSample(carS),t=window.routeTangent(carS),side=new THREE.Vector3(t.z,0,-t.x);p.addScaledVector(side,lateral);car.position.set(p.x,0,p.z);car.rotation.y=Math.atan2(t.x,-t.z)+headingError;for(const w of wheelMeshes){w.pivot.rotation.y=w.front?steer*.34:0;w.tire.rotation.x=wheelSpin;}}
 function curvature(s){let a=window.routeTangent(Math.max(0,s+5)),b=window.routeTangent(Math.min(routeLength,s+30));return THREE.MathUtils.clamp(a.x*b.z-a.z*b.x,-1,1)}
@@ -265,24 +273,19 @@ const v=speed/3.6,wheelbase=3.15,maxSteer=.48;
 const yawRate=v/wheelbase*Math.tan(steer*maxSteer);
 headingError=THREE.MathUtils.clamp(headingError+(yawRate-curvature(carS)*v)*dt,-1.25,1.25);
 const forward=v*Math.cos(headingError)*dt,sideMove=v*Math.sin(headingError)*dt;
-lateral+=sideMove;carS+=Math.max(-.5,forward);wheelSpin-=v*dt/.57;let s=sensorRead();let hitWall=Math.abs(lateral)>6.15;let hitObstacle=obstacleMeshes.some(h=>Math.abs(carS-h.s)<3.1&&Math.abs(lateral-h.lateral)<2.25);if(hitObstacle)speed=Math.min(speed,Math.max(5,speed*.22));if(hitWall){
+lateral+=sideMove;carS+=Math.max(-.5,forward);wheelSpin-=v*dt/.57;let s=sensorRead();let hitWall=Math.abs(lateral)>9.6;let hitObstacle=obstacleMeshes.some(h=>Math.abs(carS-h.s)<3.1&&Math.abs(lateral-h.lateral)<2.25);if(hitObstacle)speed=Math.min(speed,Math.max(5,speed*.22));if(hitWall){
  const wallSide=Math.sign(lateral)||1;
  // Resolve the overlap, then kick the car back toward the road instead of pinning it to the barrier.
- lateral=wallSide*5.55;
+ lateral=wallSide*8.9;
  speed=Math.max(7,speed*.68);
  headingError=-wallSide*Math.max(.42,Math.abs(headingError)*.72);
  steer=-wallSide*.65;
-}let reward=(carS-prevS)*.12+Math.max(0,speed)*.002-Math.abs(lateral)*.004-(hitObstacle?4:0)-(hitWall?7:0);episodeReward+=reward;if(mode==='training'){episodeFitness+=reward;learningSteps++}let offroad=Math.abs(lateral)>7.4;let finished=carS>=routeLength;if(offroad){finishEpisode(false,'AI left the road.')}else if(finished){finishEpisode(true,'Lap completed.')}else if(mode==='training'&&episodeSteps%500===0){saveLearning();setStatus('Neural training · generation '+generation+' · best fitness '+Math.round(bestFitness),'good')}if(mode!=='ready'){updateCar();updateSensors();document.getElementById('speed').textContent=Math.round(speed)}}let p=car.position.clone(),t=window.routeTangent(carS);let behind=new THREE.Vector3(-t.x*17,10,-t.z*17);camera.position.lerp(new THREE.Vector3(p.x+behind.x,p.y+behind.y,p.z+behind.z),.08);camera.lookAt(p.x,p.y+1,p.z);renderer.render(scene,camera)}
+}let reward=(carS-prevS)*.12+Math.max(0,speed)*.002-Math.abs(lateral)*.004-(hitObstacle?4:0)-(hitWall?7:0);episodeReward+=reward;if(mode==='training'){episodeFitness+=reward;learningSteps++}let offroad=Math.abs(lateral)>10.5;let finished=carS>=routeLength;if(offroad){finishEpisode(false,'AI left the road.')}else if(finished){finishEpisode(true,'Lap completed.')}else if(mode==='training'&&episodeSteps%500===0){saveLearning();setStatus('Neural training · generation '+generation+' · best fitness '+Math.round(bestFitness),'good')}if(mode!=='ready'){updateCar();updateSensors();document.getElementById('speed').textContent=Math.round(speed)}}let p=car.position.clone(),t=window.routeTangent(carS);let behind=new THREE.Vector3(-t.x*17,10,-t.z*17);camera.position.lerp(new THREE.Vector3(p.x+behind.x,p.y+behind.y,p.z+behind.z),.08);camera.lookAt(p.x,p.y+1,p.z);renderer.render(scene,camera)}
 const clock=new THREE.Clock();
 function resize(){let w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(viewport);resize();
-function selectTrack(i){activeTrack=i;custom=false;buildTrack(tracks[i].pieces);reset();document.querySelectorAll('.track').forEach((e,j)=>e.classList.toggle('active',j===i));document.getElementById('overlay').style.display='grid';document.getElementById('overlay').innerHTML='<div><h2>'+tracks[i].name+'</h2><p>'+tracks[i].desc+'</p></div>';setMode('ready')}
+function selectTrack(i){activeTrack=i;buildTrack(tracks[i].pieces);reset();document.querySelectorAll('.track').forEach((e,j)=>e.classList.toggle('active',j===i));document.getElementById('overlay').style.display='grid';document.getElementById('overlay').innerHTML='<div><h2>'+tracks[i].name+'</h2><p>'+tracks[i].desc+'</p></div>';setMode('ready')}
 tracks.forEach((t,i)=>{let b=document.createElement('button');b.className='track'+(i===0?' active':'');b.innerHTML='<strong>'+t.name+'</strong><small>'+t.desc+'</small>';b.onclick=()=>selectTrack(i);document.getElementById('tracks').append(b)});
-function refreshMap(){document.getElementById('mapseq').textContent='Your map: '+customPieces.join(' → ')}
-document.querySelectorAll('[data-piece]').forEach(b=>b.onclick=()=>{let p=b.dataset.piece;if(p==='remove')customPieces.pop();else customPieces.push(p);if(!customPieces.length)customPieces=['straight'];refreshMap()});
-document.getElementById('useMapBtn').onclick=()=>{custom=true;activeTrack=100;buildTrack(customPieces);reset();document.querySelectorAll('.track').forEach(e=>e.classList.remove('active'));document.getElementById('overlay').style.display='grid';document.getElementById('overlay').innerHTML='<div><h2>Custom Training Map</h2><p>Your track is ready. Drive a lap to teach the AI.</p></div>';setMode('ready')};
-document.getElementById('clearMapBtn').onclick=()=>{customPieces=['straight'];refreshMap()};
-document.getElementById('saveMapBtn').onclick=()=>{try{localStorage.setItem('smoke_ai_drivers_custom_map',JSON.stringify(customPieces));setStatus('Custom map saved in this browser.','good')}catch{setStatus('Could not save this map.','warn')}};
-document.getElementById('loadMapBtn').onclick=()=>{try{let saved=JSON.parse(localStorage.getItem('smoke_ai_drivers_custom_map')||'null');if(Array.isArray(saved)&&saved.length){customPieces=saved;refreshMap();setStatus('Saved custom map loaded.','good')}else setStatus('No saved custom map found yet.','warn')}catch{setStatus('Could not load the saved map.','warn')}};
+function renderTrackCards(){const make=(t,i)=>{const b=document.createElement('button');b.type='button';b.className='lobby-track';b.innerHTML='<span class="track-num">TRACK '+String(i+1).padStart(2,'0')+' · '+t.level+'</span><strong>'+t.name.replace(/^\\d+ · /,'')+'</strong><small>'+t.desc+'</small><span class="track-arrow">↗</span>';b.onclick=()=>{selectTrack(i);openSimulator()};return b};const home=document.getElementById('featuredTrackGrid'),campaign=document.getElementById('campaignTrackGrid');tracks.slice(0,4).forEach((t,i)=>home.append(make(t,i)));tracks.forEach((t,i)=>campaign.append(make(t,i)))}renderTrackCards();
 document.getElementById('trainBtn').onclick=()=>{reset();setMode('training');document.getElementById('driveBtn').textContent='AI Learning…'};
 document.getElementById('aiBtn').onclick=()=>{if(!learningSteps){setStatus('Let the AI train first!','warn');return}reset();setMode('ai');document.getElementById('driveBtn').textContent='AI Driving…'};
 document.getElementById('unseenBtn').onclick=()=>{if(!learningSteps){setStatus('Let the AI train first!','warn');return}let choices=tracks.map((t,i)=>i).filter(i=>i!==activeTrack);let next=choices[Math.floor(Math.random()*choices.length)];selectTrack(next);reset();setMode('unseen');document.getElementById('overlay').style.display='none';document.getElementById('driveBtn').textContent='AI Testing…'};
@@ -303,15 +306,12 @@ function refreshLobbyData(){
  document.getElementById('sideProfileName').textContent=name;document.getElementById('profileNamePreview').textContent=name;document.getElementById('profileName').value=name;
  document.getElementById('sideProgress').style.width=percent+'%';document.getElementById('profileProgress').style.width=percent+'%';
  document.getElementById('trialBest').textContent=localStorage.getItem('smoke_ai_best_lap')||'—';
- document.getElementById('savedTrackSummary').textContent=localStorage.getItem('smoke_ai_drivers_custom_map')?'A custom route is saved in this browser. Open the builder to edit or load it.':'No saved custom route yet. Create one in the track builder.';
 }
 document.querySelectorAll('[data-lobby-tab]').forEach(b=>b.addEventListener('click',()=>showLobbyTab(b.dataset.lobbyTab)));
 document.querySelectorAll('[data-open-tab]').forEach(b=>b.addEventListener('click',()=>showLobbyTab(b.dataset.openTab)));
 document.addEventListener('click',e=>{const card=e.target.closest('[data-lobby-track]');if(!card)return;e.preventDefault();e.stopPropagation();const index=Number(card.getAttribute('data-lobby-track'));if(!Number.isInteger(index)||!tracks[index])return;selectTrack(index);openSimulator();},{capture:true});
 document.getElementById('lobbyPlay').onclick=()=>{selectTrack(0);openSimulator()};
 document.getElementById('quickTrain').onclick=()=>{selectTrack(0);openSimulator();reset();setMode('training');document.getElementById('driveBtn').textContent='AI Learning…'};
-document.getElementById('openBuilder').onclick=()=>{openSimulator();document.getElementById('useMapBtn').scrollIntoView({behavior:'smooth',block:'center'})};
-document.getElementById('loadBuilder').onclick=()=>{openSimulator();document.getElementById('loadMapBtn').click();document.getElementById('useMapBtn').scrollIntoView({behavior:'smooth',block:'center'})};
 document.getElementById('trialStart').onclick=()=>{selectTrack(1);openSimulator();if(champion){setMode('unseen');document.getElementById('overlay').style.display='none';document.getElementById('driveBtn').textContent='AI Testing…'}else{setMode('training');document.getElementById('driveBtn').textContent='AI Learning…'}};
 document.getElementById('saveProfile').onclick=()=>{const n=document.getElementById('profileName').value.trim().slice(0,20)||'DRIVER-01';localStorage.setItem('smoke_ai_driver_name',n);refreshLobbyData()};
 document.getElementById('exportAI').onclick=()=>{const data={champion,bestFitness,generation,learningSteps,episodes,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ai-drivers-backup.json';a.click();URL.revokeObjectURL(url);document.getElementById('settingsFeedback').textContent='AI backup exported.'};
