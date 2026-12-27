@@ -685,12 +685,12 @@ function* generateChunk(cx,cz,worldVersion=worldGenerationVersion){
   const iceLake=!seaWater&&!lake&&biome==='taiga'&&flat&&smoothNoise(x+worldSeed*.013+420,z-worldSeed*.017-260,16)>.79;
   const pondDepth=2+Math.floor((smoothNoise(x+worldSeed*.019,z-worldSeed*.023,11)+seededNoise(x+worldSeed%137,z-worldSeed%251))*.5*8);
   const waterBed=(ocean||river)?h:(lake||iceLake)?h-pondDepth:h;
-  for(let y=h-361;y<=h;y++){
+  for(let y=h-128;y<=h;y++){
    if((seaWater||lake||iceLake)&&y>waterBed)continue;
    const shaftFloor=mineshaftFloorAt(x,z,rawH);
-   if(y!==h-361&&(isCavernAt(x,y,z,rawH)||isMineshaftSpaceAt(x,y,z,rawH)))continue;
+   if(y!==h-128&&(isCavernAt(x,y,z,rawH)||isMineshaftSpaceAt(x,y,z,rawH)))continue;
    const depthBelowSurface=h-y;
-   const type=hellDimension?(y===h-361?'BlockiaStone':y===h?top:depthBelowSurface>=64?'Deepslate':'Hell Block'):y===h-361?'BlockiaStone':(seaWater||lake||iceLake)&&y===waterBed?'Sand':shaftFloor!==null&&y===shaftFloor?'Oak Planks':y===h?(iceLake?'Ice':top):y>=h-3?'Dirt':biome==='desert'&&y>=h-6?'Sandstone':depthBelowSurface>=64?'Deepslate':'Stone';
+   const type=hellDimension?(y===h-128?'BlockiaStone':y===h?top:depthBelowSurface>=64?'Deepslate':'Hell Block'):y===h-128?'BlockiaStone':(seaWater||lake||iceLake)&&y===waterBed?'Sand':shaftFloor!==null&&y===shaftFloor?'Oak Planks':y===h?(iceLake?'Ice':top):y>=h-3?'Dirt':biome==='desert'&&y>=h-6?'Sandstone':depthBelowSurface>=64?'Deepslate':'Stone';
    addBlock(x,y,z,type);
   }
   if(iceLake)addBlock(x,h,z,'Ice');
