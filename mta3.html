@@ -834,7 +834,73 @@ function updateVehicleDamage(dt){
  for(let i=vehicleSmoke.length-1;i>=0;i--){const p=vehicleSmoke[i];p.life-=dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.scale.multiplyScalar(1+dt*1.4);p.mesh.material.opacity=Math.max(0,p.life/p.maxLife)*.42;if(p.life<=0){world.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();vehicleSmoke.splice(i,1);}}
  if(inCar&&!inHelicopter&&car&&car.userData.health<70&&Math.random()<dt*(car.userData.health<30?10:4)){const smoke=new THREE.Mesh(new THREE.SphereGeometry(.22,7,6),new THREE.MeshBasicMaterial({color:0x59605e,transparent:true,opacity:.4,depthWrite:false}));smoke.position.set(car.position.x+(Math.random()-.5)*.5,1.7,car.position.z+(Math.random()-.5)*.5);world.add(smoke);vehicleSmoke.push({mesh:smoke,velocity:new THREE.Vector3((Math.random()-.5)*.35,.65+Math.random()*.45,(Math.random()-.5)*.35),life:1.1,maxLife:1.1});}
 }
-const bullets=[],weaponEffects=[];let shootCooldown=0,shotSerial=0;
+const bullets=[],weaponEffects=[],npcRagdolls=[];let shootCooldown=0,shotSerial=0;
+function createNPCRagdoll(npc,impactDirection=new THREE.Vector3(0,0,1),force=5){
+ if(npc.ragdolled||!npc.mesh)return;
+ npc.ragdolled=true;npc.alive=false;
+ if(npc.mixer){npc.mixer.stopAllAction();npc.mixer=null;}
+ if(npc.healthBar?.sprite)npc.healthBar.sprite.visible=false;
+ if(npc.bubble?.sprite)npc.bubble.sprite.visible=false;
+ const model=npc.mesh.children.find(child=>child.type==="Group"||child.isSkinnedMesh);
+ if(!model){npc.mesh.visible=false;return;}
+ world.attach(model);
+ model.updateMatrixWorld(true);
+ const bones=[];model.traverse(node=>{if(node.isBone)bones.push(node);});
+ const boneSet=new Set(bones);
+ const particles=new Map();
+ for(const bone of bones){
+  bone.updateWorldMatrix(true,false);
+  const pos=bone.getWorldPosition(new THREE.Vector3());
+  particles.set(bone,{position:pos,previous:pos.clone().add(new THREE.Vector3((Math.random()-.5)*.025,0,(Math.random()-.5)*.025)),originalQuaternion:bone.quaternion.clone(),originalDirection:null});
+ }
+ const joints=[];
+ for(const bone of bones){
+  let parent=bone.parent;while(parent&&!boneSet.has(parent))parent=parent.parent;
+  if(!parent)continue;
+  const a=particles.get(parent),b=particles.get(bone),length=a.position.distanceTo(b.position);
+  if(length>.015&&length<1.2)joints.push({a,b,length});
+  const child=bones.find(candidate=>candidate.parent===bone);
+  if(child){const childPos=particles.get(child).position;particles.get(bone).originalDirection=bone.worldToLocal?bone.parent.worldToLocal(childPos.clone()).sub(bone.position).normalize():child.position.clone().sub(bone.position).normalize();}
+ }
+ const impulse=impactDirection.clone();if(impulse.lengthSq()<.001)impulse.set(0,0,1);impulse.normalize();
+ for(const p of particles.values()){
+  p.previous.addScaledVector(impulse,-force*.055);
+  p.previous.y-=force*.025;
+ }
+ npc.mesh.visible=false;
+ npcRagdolls.push({model,particles,joints,bones,life:14});
+}
+function updateNPCRagdolls(dt){
+ for(let i=npcRagdolls.length-1;i>=0;i--){
+  const rag=npcRagdolls[i];rag.life-=dt;
+  for(const p of rag.particles.values()){
+   const velocity=p.position.clone().sub(p.previous).multiplyScalar(.985);
+   p.previous.copy(p.position);p.position.add(velocity);p.position.y=Math.max(.09,p.position.y-18*dt*dt);
+   if(p.position.y<=.091){p.position.y=.091;p.previous.y=Math.max(p.previous.y,p.position.y);p.previous.x=p.position.x-velocity.x*.72;p.previous.z=p.position.z-velocity.z*.72;}
+  }
+  for(let pass=0;pass<5;pass++)for(const joint of rag.joints){
+   const delta=joint.b.position.clone().sub(joint.a.position),length=delta.length();if(length<.0001)continue;
+   const correction=delta.multiplyScalar((length-joint.length)/length*.5);
+   joint.a.position.add(correction);joint.b.position.sub(correction);
+  }
+  for(const bone of rag.bones){
+   const particle=rag.particles.get(bone);if(!particle||!bone.parent)continue;
+   bone.parent.updateWorldMatrix(true,false);
+   const local=bone.parent.worldToLocal(particle.position.clone());bone.position.copy(local);
+   const child=rag.bones.find(candidate=>candidate.parent===bone);
+   if(child&&particle.originalDirection){
+    bone.parent.updateWorldMatrix(true,false);
+    const target=rag.particles.get(child).position.clone().sub(particle.position).normalize();
+    const parentQ=new THREE.Quaternion();bone.parent.getWorldQuaternion(parentQ);
+    target.applyQuaternion(parentQ.invert());
+    const deltaQ=new THREE.Quaternion().setFromUnitVectors(particle.originalDirection,target);
+    bone.quaternion.copy(deltaQ.multiply(particle.originalQuaternion));
+   }
+  }
+  rag.model.updateMatrixWorld(true);
+  if(rag.life<=0){world.remove(rag.model);rag.model.traverse(node=>{if(node.isSkinnedMesh&&node.skeleton)node.skeleton.dispose?.();});npcRagdolls.splice(i,1);}
+ }
+}
 function spawnWeaponFlash(position,dir,color=0xffb34d){
  const flash=new THREE.Group();
  const core=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({color:0xfff0a6}));
@@ -869,7 +935,7 @@ function spawnExplosion(position){
   npc.health=Math.max(0,npc.health-damage);npc.healthBar.value=npc.health;npc.healthBar.redraw();
   makeNPCFlee(npc,position.x,position.z);
   if(npc.health<=0){
-   npc.alive=false;npc.mesh.visible=false;cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;
+   createNPCRagdoll(npc,center.clone().sub(position).normalize().add(new THREE.Vector3(0,.45,0)),10);cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;
    setWantedLevel(wantedLevel+2,"Police alerted by an explosion!");
   }
  }
@@ -1061,7 +1127,7 @@ function drawMini(pos){
  // Player stays centered; arrow points in the direction of travel.
  ctx.save();ctx.translate(cx,cy);ctx.rotate(heading);ctx.fillStyle=inCar?'#f4d45e':'#62dcff';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,8);ctx.lineTo(0,5);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
-function update(dt){updateDayNight(dt);updateVehicleDamage(dt);
+function update(dt){updateDayNight(dt);updateVehicleDamage(dt);updateNPCRagdolls(dt);
  if(wantedLevel>0){wantedDecay-=dt;if(wantedDecay<=0){wantedLevel=Math.max(0,wantedLevel-1);wantedDecay=wantedLevel>0?18:0;renderWantedStars();}}
  for(const model of Object.values(weaponModels)){if(model.userData.mixer)model.userData.mixer.update(dt);if(model.userData.recoil>0){const k=Math.min(1,dt*18);model.position.z=(model.userData.baseZ||0)+(model.userData.recoil||0);model.rotation.x=(model.userData.baseRotX||0)+(model.userData.recoilRotation||0);model.userData.recoil=Math.max(0,(model.userData.recoil||0)-dt*.95);model.userData.recoilRotation=Math.max(0,(model.userData.recoilRotation||0)-dt*1.1);}}
  for(let i=weaponEffects.length-1;i>=0;i--){
@@ -1177,7 +1243,7 @@ for(let i=bullets.length-1;i>=0;i--){
    if(b.explosive){spawnExplosion(b.mesh.position.clone());hit=true;break;}
    spawnImpactSpark(hitCenter);makeNPCFlee(npc,playerPos.x,playerPos.z);npc.health=Math.max(0,npc.health-10);
    raiseWanted(1);npc.healthBar.value=npc.health;npc.healthBar.redraw();
-   if(npc.health<=0){npc.alive=false;npc.mesh.visible=false;setWantedLevel(wantedLevel+2,"Police alerted by violent crime!");cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;say("Pedestrian down. +$100");}
+   if(npc.health<=0){createNPCRagdoll(npc,b.dir.clone(),7);setWantedLevel(wantedLevel+2,"Police alerted by violent crime!");cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;say("Pedestrian down. +$100");}
    else say("Hit! "+npc.health+" HP remaining.");
    hit=true;break;
   }
