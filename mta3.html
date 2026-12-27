@@ -90,13 +90,38 @@ function makeStreetLamp(x,z){
 for(let p=-240;p<=240;p+=80){makeStreetLamp(-7,p);makeStreetLamp(p,7);}
 
 function block(w,h,d,material,x,y,z,parent=world){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-// Expanded 720 x 720 city with a connected street grid.
+// Expanded coastal city with a varied street network.
 block(720,.5,720,grass,0,-.5,0);
-block(700,.3,58,water,0,-.22,-310);
 const roads=[];
 function roadX(x,z,width=13,length=720){block(length,.08,width,road,x,.02,z);roads.push({x,z,w:length,h:width});for(let i=-length/2+4;i<length/2;i+=9)block(3,.035,.18,line,x+i,.08,z);}
 function roadZ(x,z,width=13,length=720){block(width,.08,length,road,x,.02,z);roads.push({x,z,w:width,h:length});for(let i=-length/2+4;i<length/2;i+=9)block(.18,.035,3,line,x,.08,z+i);}
-for(let p=-336;p<=336;p+=48){roadX(0,p);roadZ(p,0);}
+function curvedRoad(points,width=13,material=road,y=.08){
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],y,p[1])));
+ const verts=[],indices=[],segments= Math.max(48,points.length*18);
+ for(let i=0;i<=segments;i++){const t=i/segments,p=curve.getPoint(t),tan=curve.getTangent(t);const nx=-tan.z,nz=tan.x;verts.push(p.x+nx*width/2,p.y,p.z+nz*width/2,p.x-nx*width/2,p.y,p.z-nz*width/2);}
+ for(let i=0;i<segments;i++){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,material);mesh.receiveShadow=true;world.add(mesh);
+ // Broken centre markings follow the curve.
+ const dashMat=mat(0xe7dca9);
+ for(let i=5;i<segments-3;i+=12){const t=i/segments,p=curve.getPoint(t);const dash=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,3.2),dashMat);dash.position.set(p.x,.14,p.z);dash.rotation.y=-Math.atan2(curve.getTangent(t).x,curve.getTangent(t).z);world.add(dash);}
+ return curve;
+}
+// Main downtown grid is deliberately interrupted to make room for bends and junctions.
+for(const p of [-288,-192,-96,0,96,192,288]){roadX(0,p,13,720);roadZ(p,0,13,720);}
+curvedRoad([[-336,205],[-270,200],[-215,170],[-175,115],[-125,85],[-65,95],[0,125],[70,155],[145,150],[215,110],[285,85],[340,105]],16);
+curvedRoad([[-330,-165],[-275,-205],[-215,-225],[-160,-205],[-115,-165],[-65,-145],[0,-155],[70,-190],[145,-215],[220,-205],[290,-170],[345,-145]],14);
+curvedRoad([[210,-330],[235,-280],[225,-230],[190,-185],[185,-130],[220,-75],[260,-25],[275,35],[250,95],[215,155],[225,225],[265,300]],18);
+// Coast: broad ocean, sandy beach, shallow turquoise surf and a curved coastal road.
+const oceanMat=new THREE.MeshStandardMaterial({color:0x176d91,roughness:.32,metalness:.12});
+const ocean=new THREE.Mesh(new THREE.PlaneGeometry(1200,420),oceanMat);ocean.rotation.x=-Math.PI/2;ocean.position.set(0,-.28,-535);world.add(ocean);
+const beachMat=mat(0xd8c18c),surfMat=new THREE.MeshStandardMaterial({color:0x62c6c4,roughness:.28});
+block(720,.12,92,beachMat,0,-.12,-318);
+const surf=new THREE.Mesh(new THREE.PlaneGeometry(720,15),surfMat);surf.rotation.x=-Math.PI/2;surf.position.set(0,-.08,-365);world.add(surf);
+curvedRoad([[-355,-270],[-285,-260],[-210,-275],[-140,-290],[-60,-282],[20,-265],[100,-270],[180,-290],[260,-280],[355,-250]],15);
+// Elevated coastal expressway and bridge over the water.
+const bridgePath=curvedRoad([[-300,-390],[-220,-395],[-130,-385],[-40,-370],[50,-365],[140,-375],[230,-395],[310,-400]],20,mat(0x343b40),5.5);
+const railMat=mat(0x9ba8aa),pillarMat=mat(0x737b7c);
+for(let i=0;i<=8;i++){const p=bridgePath.getPoint(i/8);const pier=new THREE.Mesh(new THREE.BoxGeometry(1.5,5.5,1.5),pillarMat);pier.position.set(p.x,2.75,p.z);world.add(pier);for(const side of [-1,1]){const rail=block(3.5,1.15,.35,railMat,p.x,6.05,p.z+side*9.7);rail.rotation.y=0;}}
 const cityColors=[0xd5b68b,0xb9c7c6,0xd1d0c0,0xc68b6a,0x9eb6a1,0xb6a6a0,0x8cabb5];
 for(let x=-336;x<=336;x+=48){
  for(let z=-288;z<=288;z+=48){
