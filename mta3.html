@@ -48,8 +48,30 @@ const overlay=document.getElementById('startOverlay');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ccbd0);scene.fog=new THREE.Fog(0x9ccbd0,180,620);
 const camera=new THREE.PerspectiveCamera(48,1,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;mount.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdaf6ff,0x66764c,2.0));
+const hemi=new THREE.HemisphereLight(0xdaf6ff,0x66764c,2.0);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2d5,2.4);sun.position.set(-55,90,35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+const daySky=new THREE.Color(0x9ccbd0),nightSky=new THREE.Color(0x101a35),dawnSky=new THREE.Color(0xd98b68);
+const dayFog=new THREE.Color(0x9ccbd0),nightFog=new THREE.Color(0x18243b),dawnFog=new THREE.Color(0x9d655c);
+const daySun=new THREE.Color(0xfff2d5),nightSun=new THREE.Color(0x526b9b),dawnSun=new THREE.Color(0xffa66b);
+const dayGround=new THREE.Color(0x66764c),nightGround=new THREE.Color(0x202b45);
+let dayClock=0;
+const DAY_LENGTH=240; // Four real-world minutes for a full day/night cycle.
+function updateDayNight(dt){
+ dayClock=(dayClock+dt/DAY_LENGTH)%1;
+ const angle=dayClock*Math.PI*2-Math.PI/2;
+ const daylight=Math.max(0,Math.sin(angle));
+ const twilight=Math.max(0,1-Math.abs(daylight)*2.2);
+ const sky=nightSky.clone().lerp(daySky,daylight).lerp(dawnSky,twilight*.48);
+ const fog=nightFog.clone().lerp(dayFog,daylight).lerp(dawnFog,twilight*.42);
+ const sunColor=nightSun.clone().lerp(daySun,daylight).lerp(dawnSun,twilight*.65);
+ scene.background.copy(sky);scene.fog.color.copy(fog);
+ hemi.intensity=.32+daylight*1.68;
+ hemi.color.set(daylight>.08?0xdaf6ff:0x52658f);
+ hemi.groundColor.copy(nightGround).lerp(dayGround,daylight);
+ sun.color.copy(sunColor);sun.intensity=.08+daylight*2.32+twilight*.32;
+ sun.position.set(Math.cos(angle)*85,Math.max(-8,Math.sin(angle)*115),35);
+ renderer.toneMappingExposure=.72+daylight*.46;
+}
 const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness,flatShading:true});
 const grass=mat(0x75a65c),road=mat(0x424c50),sidewalk=mat(0xc1bca7),line=mat(0xe4d9a2),water=mat(0x4cabb8),white=mat(0xf0eee0),black=mat(0x202b30),windowMat=mat(0x82c9d2,.65);
 const world=new THREE.Group();scene.add(world);
@@ -288,7 +310,7 @@ document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;co
 function resize(){const w=mount.clientWidth,h=mount.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(mount);resize();
 const mini=document.getElementById('minimap'),ctx=mini.getContext('2d');
 function drawMini(pos){const w=mini.width;ctx.clearRect(0,0,w,w);ctx.fillStyle='#203a2a';ctx.fillRect(0,0,w,w);ctx.fillStyle='#65736c';for(let x=12;x<w;x+=24)ctx.fillRect(x,0,8,w);for(let y=12;y<w;y+=24)ctx.fillRect(0,y,w,8);ctx.fillStyle=inCar?'#e8ca56':'#66e3ff';ctx.beginPath();ctx.arc(w/2+(pos.x/720)*w,w/2+(pos.z/720)*w,6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w/2+(pos.x/360)*w,w/2+(pos.z/360)*w);ctx.lineTo(w/2+(pos.x/360)*w+Math.sin(heading)*12,w/2+(pos.z/360)*w+Math.cos(heading)*12);ctx.stroke();}
-function update(dt){if(inCar){const accel=(keys.w||keys.arrowup)?21:0,brake=(keys.s||keys.arrowdown)?25:0;speed+=accel*dt;speed-=brake*dt;if(!accel&&!brake)speed*=Math.pow(.965,dt*60);speed=Math.max(-10,Math.min(48,speed));const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);if(steer)heading-=steer*dt*(1.45+Math.min(Math.abs(speed)/25,1.2))*(speed<0?-1:1)*(keys[' ']?1.6:1);car.rotation.y=heading;car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;car.position.x=Math.max(-340,Math.min(340,car.position.x));car.position.z=Math.max(-340,Math.min(340,car.position.z));}else{
+function update(dt){updateDayNight(dt);if(inCar){const accel=(keys.w||keys.arrowup)?21:0,brake=(keys.s||keys.arrowdown)?25:0;speed+=accel*dt;speed-=brake*dt;if(!accel&&!brake)speed*=Math.pow(.965,dt*60);speed=Math.max(-10,Math.min(48,speed));const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);if(steer)heading-=steer*dt*(1.45+Math.min(Math.abs(speed)/25,1.2))*(speed<0?-1:1)*(keys[' ']?1.6:1);car.rotation.y=heading;car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;car.position.x=Math.max(-340,Math.min(340,car.position.x));car.position.z=Math.max(-340,Math.min(340,car.position.z));}else{
  speed=0;
  const walk=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
  playerMoving=walk!==0;
