@@ -323,18 +323,24 @@ function installPlayerModel(type){
   const times=[0,.12,.28,.48,.68],tracks=[];
   const add=(part,poses)=>{
    const bone=findBone(part);if(!bone)return;
-   const values=[];
-   for(const pose of poses){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(...pose));values.push(q.x,q.y,q.z,q.w);}
+   const rest=bone.quaternion.clone(),values=[];
+   for(const pose of poses){
+    const offset=new THREE.Quaternion().setFromEuler(new THREE.Euler(...pose));
+    const q=rest.clone().multiply(offset);
+    values.push(q.x,q.y,q.z,q.w);
+   }
    tracks.push(new THREE.QuaternionKeyframeTrack(bone.name+".quaternion",times,values));
   };
-  add("leftupleg",[[0,0,0],[.72,0,0],[.92,0,0],[.25,0,0],[0,0,0]]);
-  add("rightupleg",[[0,0,0],[.72,0,0],[.92,0,0],[.25,0,0],[0,0,0]]);
-  add("leftleg",[[0,0,0],[-.65,0,0],[-.95,0,0],[-.35,0,0],[0,0,0]]);
-  add("rightleg",[[0,0,0],[-.65,0,0],[-.95,0,0],[-.35,0,0],[0,0,0]]);
-  add("leftarm",[[0,0,0],[-.35,0,.65],[-.55,0,.8],[-.25,0,.35],[0,0,0]]);
-  add("rightarm",[[0,0,0],[-.35,0,-.65],[-.55,0,-.8],[-.25,0,-.35],[0,0,0]]);
-  add("leftforearm",[[0,0,0],[-.45,0,0],[-.7,0,0],[-.3,0,0],[0,0,0]]);
-  add("rightforearm",[[0,0,0],[-.45,0,0],[-.7,0,0],[-.3,0,0],[0,0,0]]);
+  // A compact, staggered jump: one knee leads while the other leg trails.
+  // Modest bends keep the feet away from the character's head.
+  add("leftupleg",[[0,0,0],[-.28,0,0],[-.48,0,0],[-.2,0,0],[0,0,0]]);
+  add("rightupleg",[[0,0,0],[.12,0,0],[.24,0,0],[.08,0,0],[0,0,0]]);
+  add("leftleg",[[0,0,0],[.42,0,0],[.62,0,0],[.25,0,0],[0,0,0]]);
+  add("rightleg",[[0,0,0],[-.12,0,0],[-.2,0,0],[-.08,0,0],[0,0,0]]);
+  add("leftarm",[[0,0,0],[-.3,0,.38],[-.42,0,.52],[-.2,0,.25],[0,0,0]]);
+  add("rightarm",[[0,0,0],[-.3,0,-.38],[-.42,0,-.52],[-.2,0,-.25],[0,0,0]]);
+  add("leftforearm",[[0,0,0],[-.22,0,0],[-.32,0,0],[-.12,0,0],[0,0,0]]);
+  add("rightforearm",[[0,0,0],[-.22,0,0],[-.32,0,0],[-.12,0,0],[0,0,0]]);
   jumpClip=new THREE.AnimationClip("ProceduralJump",.68,tracks);
  }
  if(jumpClip&&jumpClip.tracks.length)playerActions.Jumping=playerMixer.clipAction(jumpClip);
