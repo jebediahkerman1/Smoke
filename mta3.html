@@ -970,6 +970,23 @@ for(let i=0;i<45;i++){
 const keys={};let started=false,inCar=false,inHelicopter=false,activeHelicopter=null,vehicleTransition=null,speed=0,heading=0,cash=250,rep=0,lastTime=0,cameraMode=3;const seen=new Set();
 let phoneOpen=false;const phoneOverlay=document.getElementById("phoneOverlay");
 function say(s){toastEl.textContent=s;window.__mta3ToastTimer=3.4;}
+let wantedLevel=0,wantedDecay=0;
+const wantedStarDisplays=[...document.querySelectorAll("#wantedStars")];
+function renderWantedStars(){
+ const stars="★".repeat(wantedLevel)+"☆".repeat(5-wantedLevel);
+ for(const display of wantedStarDisplays){display.textContent=stars;display.setAttribute("aria-label","Wanted level: "+wantedLevel+" stars");display.querySelectorAll(".lit").forEach(node=>node.classList.remove("lit"));}
+ const huds=[...document.querySelectorAll("#wantedHud")];
+ for(const hud of huds){hud.classList.toggle("wanted-active",wantedLevel>0);}
+}
+function setWantedLevel(level,message){
+ wantedLevel=Math.max(0,Math.min(5,Math.floor(Number(level)||0)));
+ wantedDecay=wantedLevel>0?18:0;
+ renderWantedStars();
+ if(message)say(message);
+}
+function raiseWanted(amount=1,message){
+ setWantedLevel(wantedLevel+amount,message||"Police alerted! Wanted level increased.");
+}
 setWeapon(selectedWeapon);
 function enter(){
  if(!started){started=true;overlay.hidden=true;}
@@ -1045,6 +1062,7 @@ function drawMini(pos){
  ctx.save();ctx.translate(cx,cy);ctx.rotate(heading);ctx.fillStyle=inCar?'#f4d45e':'#62dcff';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,8);ctx.lineTo(0,5);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
 function update(dt){updateDayNight(dt);updateVehicleDamage(dt);
+ if(wantedLevel>0){wantedDecay-=dt;if(wantedDecay<=0){wantedLevel=Math.max(0,wantedLevel-1);wantedDecay=wantedLevel>0?18:0;renderWantedStars();}}
  for(const model of Object.values(weaponModels)){if(model.userData.mixer)model.userData.mixer.update(dt);if(model.userData.recoil>0){const k=Math.min(1,dt*18);model.position.z=(model.userData.baseZ||0)+(model.userData.recoil||0);model.rotation.x=(model.userData.baseRotX||0)+(model.userData.recoilRotation||0);model.userData.recoil=Math.max(0,(model.userData.recoil||0)-dt*.95);model.userData.recoilRotation=Math.max(0,(model.userData.recoilRotation||0)-dt*1.1);}}
  for(let i=weaponEffects.length-1;i>=0;i--){
  const fx=weaponEffects[i];fx.life-=dt;const ratio=Math.max(0,fx.life/fx.maxLife);
