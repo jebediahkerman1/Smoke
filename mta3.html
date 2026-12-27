@@ -36,6 +36,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
 import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
 (() => {
 const mount=document.getElementById('game');
@@ -343,31 +344,38 @@ const ambientLines=[
  "I can't believe the price of rent.","Maybe I'll take the coast road.","What a day...",
  "You new around here?","I miss the old neighbourhood."
 ];
-function makeNPC(){
- const npc=new THREE.Group(),rig={};
- const skin=mat([0xe0ad88,0x9b6748,0xf0c6a0,0x704b38,0xc98765,0xefd0ad][Math.floor(Math.random()*6)]);
- const shirt=mat([0xb84b42,0x326d9b,0x55764b,0xc28a35,0x67517e,0xddddcf,0x263b48,0x8b5540][Math.floor(Math.random()*8)]);
- const pants=mat([0x303b4c,0x4b4b4b,0x293b32,0x77716a,0x283b59][Math.floor(Math.random()*5)]);
- const shoes=mat(0x202328),hair=mat([0x30251f,0x5b3b27,0x17191c,0x9a794d,0x282b30][Math.floor(Math.random()*5)]);
- const add=(geo,material,parent,x,y,z)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
- const torso=add(new THREE.CapsuleGeometry(.34,.62,4,9),shirt,npc,0,1.25,0);torso.scale.set(1,.95,.72);
- add(new THREE.CylinderGeometry(.105,.12,.22,9),skin,npc,0,1.77,0);
- const head=add(new THREE.SphereGeometry(.29,14,12),skin,npc,0,2.02,0);head.scale.set(.88,1.08,.86);
- const hairStyle=Math.floor(Math.random()*5);
- if(hairStyle===0){const cap=add(new THREE.SphereGeometry(.3,12,8,0,Math.PI*2,0,Math.PI*.58),hair,npc,0,2.13,-.015);cap.scale.set(1,.9,1);}
- else if(hairStyle===1){add(new THREE.BoxGeometry(.55,.16,.55),hair,npc,0,2.27,0);add(new THREE.BoxGeometry(.5,.22,.5),hair,npc,0,2.14,-.12);}
- else if(hairStyle===2){add(new THREE.SphereGeometry(.31,10,8),hair,npc,0,2.12,-.05);}
- else if(hairStyle===3){add(new THREE.SphereGeometry(.31,10,8),hair,npc,0,2.1,-.04);add(new THREE.BoxGeometry(.56,.12,.2),hair,npc,0,1.99,.18);}
- const eye=mat(0x17191c),white=mat(0xf5eee1);
- for(const side of [-1,1]){add(new THREE.SphereGeometry(.052,8,6),white,npc,side*.105,2.04,.235);add(new THREE.SphereGeometry(.027,7,6),eye,npc,side*.105,2.04,.278);}
- add(new THREE.SphereGeometry(.045,7,6),skin,npc,0,1.98,.27);
- const limb=(x,y,arm)=>{const pivot=new THREE.Group();pivot.position.set(x,y,0);npc.add(pivot);const len=arm?.66:.72,rad=arm?.115:.14;add(new THREE.CapsuleGeometry(rad,len,3,8),arm?shirt:pants,pivot,0,-len*.43,0);if(arm)add(new THREE.SphereGeometry(.12,8,6),skin,pivot,0,-len*.91,.01);else add(new THREE.BoxGeometry(.3,.16,.43),shoes,pivot,0,-len*.88,.09);return pivot;};
- rig.leftArm=limb(-.43,1.57,true);rig.rightArm=limb(.43,1.57,true);rig.leftLeg=limb(-.19,.91,false);rig.rightLeg=limb(.19,.91,false);
- if(Math.random()<.24)add(new THREE.BoxGeometry(.42,.58,.2),mat(0x394b50),npc,0,1.28,-.29);
- if(Math.random()<.2){add(new THREE.CylinderGeometry(.29,.29,.055,12),mat(0x303b45),npc,0,2.3,0);add(new THREE.SphereGeometry(.19,10,7),mat(0x303b45),npc,0,2.34,-.02);}
- if(Math.random()<.2){const glasses=mat(0x252a30);for(const side of [-1,1])add(new THREE.BoxGeometry(.16,.07,.035),glasses,npc,side*.105,2.055,.29);}
- if(Math.random()<.13){const scarf=add(new THREE.TorusGeometry(.2,.065,6,12),mat(0x9d493c),npc,0,1.78,0);scarf.rotation.x=Math.PI/2;}
- npc.userData.rig=rig;return npc;
+const CROWD_MODEL_FILES=[
+ "crowd_spectator_man_blue_tshirt","crowd_spectator_man_gray_jacket",
+ "crowd_spectator_man_green_jacket_jeans","crowd_spectator_man_navy_suit_tie",
+ "crowd_spectator_man_red_shirt_cap","crowd_spectator_man_white_polo",
+ "crowd_spectator_man_white_tshirt_beard","crowd_spectator_old_man_blue_polo",
+ "crowd_spectator_old_woman_headscarf","crowd_spectator_old_woman_navy_blazer",
+ "crowd_spectator_woman_green_polo","crowd_spectator_woman_pink_tshirt",
+ "crowd_spectator_woman_purple_jacket","crowd_worker_man_light_blue_shirt",
+ "crowd_marshal_man_orange_vest","crowd_mechanic_woman_orange_overalls"
+];
+const crowdLoader=new GLTFLoader();
+function attachNPCModel(npc,gltf){
+ const model=cloneSkinnedModel(gltf.scene);
+ model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+ const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.01,bounds.max.y-bounds.min.y),scale=1.9/height;
+ model.scale.setScalar(scale);model.position.y=-bounds.min.y*scale;npc.add(model);
+ const mixer=new THREE.AnimationMixer(model),clips=gltf.animations||[];
+ const findClip=key=>clips.find(c=>c.name.toLowerCase().includes(key));
+ const walkClip=findClip("walk"),idleClip=findClip("idle");
+ npc.userData.mixer=mixer;npc.userData.walkAction=walkClip?mixer.clipAction(walkClip):null;
+ npc.userData.idleAction=idleClip?mixer.clipAction(idleClip):null;
+ npc.userData.activeAction=npc.userData.idleAction||npc.userData.walkAction;
+ if(npc.userData.activeAction)npc.userData.activeAction.play();
+}
+function makeNPC(){const npc=new THREE.Group();npc.userData.modelIndex=Math.floor(Math.random()*CROWD_MODEL_FILES.length);return npc;}
+function loadCrowdModels(){
+ CROWD_MODEL_FILES.forEach((file,index)=>{
+  const url="https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/"+file+".glb";
+  crowdLoader.load(url,gltf=>{
+   for(const npc of targets)if(npc.mesh.userData.modelIndex===index&&!npc.mesh.userData.mixer)attachNPCModel(npc.mesh,gltf);
+  },undefined,error=>console.warn("Crowd model failed to load:",file,error));
+ });
 }
 function makeSpeechBubble(){
  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=160;
@@ -396,6 +404,7 @@ for(let i=0;i<30;i++){
   heading:Math.random()*Math.PI*2,destination:new THREE.Vector3(x+(Math.random()-.5)*28,0,z+(Math.random()-.5)*28),
   think:1+Math.random()*5,nextTalk:4+Math.random()*12,walkPhase:Math.random()*Math.PI*2});
 }
+loadCrowdModels();
 // Enterable interiors: compact shop and apartment, with actual walk-in rooms.
 const buildings=[];
 let nextInteriorZone=0;
@@ -590,9 +599,8 @@ function update(dt){updateDayNight(dt);
   }
   if(npc.mixer){
    const next=moving?npc.walkAction:npc.idleAction;
-   if(next&&npc.activeAction!==next){npc.activeAction.fadeOut(.22);next.reset().fadeIn(.22).play();npc.activeAction=next;}
-  }else if(moving){npc.mesh.position.y=Math.abs(Math.sin(performance.now()*.009+npc.walkPhase))*.035;}
-  if(npc.mesh.userData.rig){const rig=npc.mesh.userData.rig,swing=moving?Math.sin(performance.now()*.009+npc.walkPhase):Math.sin(performance.now()*.002+npc.walkPhase)*.035;rig.leftArm.rotation.x=swing*.62;rig.rightArm.rotation.x=-swing*.62;rig.leftLeg.rotation.x=-swing*.7;rig.rightLeg.rotation.x=swing*.7;}
+   if(next&&npc.activeAction!==next){if(npc.activeAction)npc.activeAction.fadeOut(.22);next.reset().fadeIn(.22).play();npc.activeAction=next;}
+  }
   npc.nextTalk-=dt;
   if(npc.nextTalk<=0&&!inCar&&npc.mesh.position.distanceTo(playerPos)<17&&Math.random()<.018){
    showNPCLine(npc,ambientLines[Math.floor(Math.random()*ambientLines.length)]);
