@@ -53,9 +53,9 @@ const hemi=new THREE.HemisphereLight(0xdaf6ff,0x66764c,2.0);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2d5,2.4);sun.position.set(-55,90,35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
 const sunVisual=new THREE.Mesh(new THREE.SphereGeometry(13,24,16),new THREE.MeshBasicMaterial({color:0xffd477,fog:false}));sunVisual.visible=false;scene.add(sunVisual);
 const nightLights=[];
-const daySky=new THREE.Color(0x9ccbd0),nightSky=new THREE.Color(0x101a35),dawnSky=new THREE.Color(0xd98b68);
-const dayFog=new THREE.Color(0x9ccbd0),nightFog=new THREE.Color(0x18243b),dawnFog=new THREE.Color(0x9d655c);
-const daySun=new THREE.Color(0xfff2d5),nightSun=new THREE.Color(0x526b9b),dawnSun=new THREE.Color(0xffa66b);
+const daySky=new THREE.Color(0x9ccbd0),nightSky=new THREE.Color(0x101a35),dawnSky=new THREE.Color(0x8499a8);
+const dayFog=new THREE.Color(0x9ccbd0),nightFog=new THREE.Color(0x18243b),dawnFog=new THREE.Color(0x687e8b);
+const daySun=new THREE.Color(0xfff2d5),nightSun=new THREE.Color(0x526b9b),dawnSun=new THREE.Color(0xffd09a);
 const dayGround=new THREE.Color(0x66764c),nightGround=new THREE.Color(0x202b45);
 let dayClock=.5; // Start at midday so the sun is high when the player enters the city.
 const DAY_LENGTH=240; // Four real-world minutes for a full day/night cycle.
@@ -93,11 +93,11 @@ for(let p=-240;p<=240;p+=80){makeStreetLamp(-7,p);makeStreetLamp(p,7);}
 function block(w,h,d,material,x,y,z,parent=world){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 // Expanded coastal city with a varied street network.
 block(720,.5,720,grass,0,-.5,0);
-const roads=[];
+const roads=[],curvedRoads=[];
 function roadX(x,z,width=13,length=720){block(length,.08,width,road,x,.02,z);roads.push({x,z,w:length,h:width});for(let i=-length/2+4;i<length/2;i+=9)block(3,.035,.18,line,x+i,.08,z);}
 function roadZ(x,z,width=13,length=720){block(width,.08,length,road,x,.02,z);roads.push({x,z,w:width,h:length});for(let i=-length/2+4;i<length/2;i+=9)block(.18,.035,3,line,x,.08,z+i);}
 function curvedRoad(points,width=13,material=road,y=.08){
- const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],y,p[1])));
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],y,p[1])));curvedRoads.push({curve,width});
  const verts=[],indices=[],segments= Math.max(48,points.length*18);
  for(let i=0;i<=segments;i++){const t=i/segments,p=curve.getPoint(t),tan=curve.getTangent(t);const nx=-tan.z,nz=tan.x;verts.push(p.x+nx*width/2,p.y,p.z+nz*width/2,p.x-nx*width/2,p.y,p.z-nz*width/2);}
  for(let i=0;i<segments;i++){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
@@ -106,6 +106,11 @@ function curvedRoad(points,width=13,material=road,y=.08){
  const dashMat=mat(0xe7dca9);
  for(let i=5;i<segments-3;i+=12){const t=i/segments,p=curve.getPoint(t);const dash=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,3.2),dashMat);dash.position.set(p.x,.14,p.z);dash.rotation.y=-Math.atan2(curve.getTangent(t).x,curve.getTangent(t).z);world.add(dash);}
  return curve;
+}
+function isRoadClear(x,z,clearance=20){
+ for(const r of roads){if(Math.abs(x-r.x)<r.w/2+clearance&&Math.abs(z-r.z)<r.h/2+clearance)return false;}
+ for(const r of curvedRoads){for(let i=0;i<=64;i++){const p=r.curve.getPoint(i/64);if(Math.hypot(x-p.x,z-p.z)<clearance+r.width/2)return false;}}
+ return true;
 }
 // Main downtown grid is deliberately interrupted to make room for bends and junctions.
 for(const p of [-288,-192,-96,0,96,192,288]){roadX(0,p,13,720);roadZ(p,0,13,720);}
@@ -127,6 +132,7 @@ const cityColors=[0xd5b68b,0xb9c7c6,0xd1d0c0,0xc68b6a,0x9eb6a1,0xb6a6a0,0x8cabb5
 for(let x=-336;x<=336;x+=48){
  for(let z=-288;z<=288;z+=48){
   if(Math.abs(x)<15&&Math.abs(z)<15)continue;
+  if(!isRoadClear(x,z,22))continue;
   const inPark=(x>-270&&x<-150&&z>35&&z<155)||(x>145&&x<265&&z>175&&z<275);if(inPark)continue;
   block(35,.12,35,sidewalk,x,.05,z);
   if(z < -264){block(30,.12,32,mat(0xd8c9a3),x,.17,z);continue;}
@@ -154,7 +160,7 @@ for(let x=-336;x<=336;x+=48){
 }
 // Neighborhoods: detached houses with yards and fences.
 function makeHouse(x,z,c=0xc9b99b){const g=new THREE.Group();world.add(g);block(12,5.5,10,mat(c),x,.2,z,g);const roof=new THREE.Mesh(new THREE.ConeGeometry(9,4,4),mat(0x754b3a));roof.rotation.y=Math.PI/4;roof.position.set(x,7.1,z);roof.castShadow=true;g.add(roof);block(2.2,3.1,.18,mat(0x6c4937),x,.35,z+5.12,g);for(const wx of [-3.7,3.7])block(2.1,1.8,.16,mat(0x8bc8d1,.45),x+wx,2.7,z+5.12,g);block(2,.25,3,mat(0x9b8c75),x,.32,z+7,g);for(const side of [-1,1]){block(.18,.8,7,mat(0xe5dfc9),x+side*8,.45,z+1,g);block(5,.8,.18,mat(0xe5dfc9),x+side*5,.45,z+4.5,g);}}
-for(const [cx,cz] of [[-220,205],[225,215],[-220,-95],[230,-95]])for(let i=0;i<5;i++)for(let j=0;j<3;j++)makeHouse(cx+(i-2)*17,cz+(j-1)*19,[0xc9b99b,0xb7c9c4,0xd3a78b,0xd2cfb8][(i+j)%4]);
+for(const [cx,cz] of [[-220,205],[225,215],[-220,-95],[230,-95]])for(let i=0;i<5;i++)for(let j=0;j<3;j++){const hx=cx+(i-2)*17,hz=cz+(j-1)*19;if(isRoadClear(hx,hz,12))makeHouse(hx,hz,[0xc9b99b,0xb7c9c4,0xd3a78b,0xd2cfb8][(i+j)%4]);}
 // Parks include footpaths, ponds, benches and planted trees.
 function makePark(cx,cz,w=112,d=104){block(w,.16,d,mat(0x477c49),cx,.08,cz);for(const off of [-w*.34,w*.34])block(3,.08,d*.82,mat(0xc7b994),cx+off,.2,cz);for(const off of [-d*.34,d*.34])block(w*.82,.08,3,mat(0xc7b994),cx,.2,cz+off);const pond=new THREE.Mesh(new THREE.CircleGeometry(13,24),new THREE.MeshStandardMaterial({color:0x3e9ca9,roughness:.25}));pond.rotation.x=-Math.PI/2;pond.position.set(cx,.22,cz);world.add(pond);for(let i=0;i<12;i++){const x=cx+(Math.random()-.5)*w*.78,z=cz+(Math.random()-.5)*d*.78;if(Math.hypot(x-cx,z-cz)>19)makeTree(x,.2,z);}for(let i=0;i<4;i++){const bench=block(4,.35,.65,mat(0x795438),cx-25+i*17,.25,cz+22);bench.rotation.y=Math.PI/2;}}
 makePark(-210,95,112,112);makePark(205,225,112,92);
@@ -167,13 +173,13 @@ for(let i=0;i<150;i++){const x=(Math.random()-.5)*680,z=(Math.random()-.5)*620;i
 
 // LIBERTY CITY-INSPIRED SKYLINE: dense financial district and varied tower silhouettes.
 const towerColors=[0x687b83,0x8d9692,0x6b747d,0xb0a28d,0x536773];
-for(let i=0;i<22;i++){const x=70+(i%6)*25+(Math.random()-.5)*7,z=-40+Math.floor(i/6)*27+(Math.random()-.5)*8,w=12+Math.random()*9,d=12+Math.random()*9,h=48+Math.random()*95;block(w,h,d,mat(towerColors[i%towerColors.length],.78),x,.2,z);if(i%4===0){const spire=new THREE.Mesh(new THREE.CylinderGeometry(.18,.5,13,6),mat(0x9ba9ac));spire.position.set(x,.2+h+7,z);world.add(spire);}for(let floor=5;floor<h-3;floor+=6)for(let side=-1;side<=1;side+=2)block(w*.23,2.3,.12,mat(0x8bbbc3,.4),x+side*w*.27,.2+floor,z+d/2+.08);}
+for(let i=0;i<22;i++){const x=70+(i%6)*25+(Math.random()-.5)*7,z=-40+Math.floor(i/6)*27+(Math.random()-.5)*8,w=12+Math.random()*9,d=12+Math.random()*9,h=48+Math.random()*95;if(!isRoadClear(x,z,Math.max(w,d)*.72))continue;block(w,h,d,mat(towerColors[i%towerColors.length],.78),x,.2,z);if(i%4===0){const spire=new THREE.Mesh(new THREE.CylinderGeometry(.18,.5,13,6),mat(0x9ba9ac));spire.position.set(x,.2+h+7,z);world.add(spire);}for(let floor=5;floor<h-3;floor+=6)for(let side=-1;side<=1;side+=2)block(w*.23,2.3,.12,mat(0x8bbbc3,.4),x+side*w*.27,.2+floor,z+d/2+.08);}
 // Old-city brownstones in the residential borough.
-for(let i=0;i<12;i++){const x=-290+(i%4)*24,z=-70+Math.floor(i/4)*24;block(17,13,15,mat([0x985f4f,0x9d7864,0x776b68,0xb18c72][i%4]),x,.2,z);for(const floor of [3,7,11])for(const side of [-1,1])block(2,2,.12,mat(0x8cc3ca,.4),x+side*4,.2+floor,z+7.58);block(3,3,.18,mat(0x453b38),x,.35,z+7.65);}
+for(let i=0;i<12;i++){const x=-290+(i%4)*24,z=-70+Math.floor(i/4)*24;if(!isRoadClear(x,z,13))continue;block(17,13,15,mat([0x985f4f,0x9d7864,0x776b68,0xb18c72][i%4]),x,.2,z);for(const floor of [3,7,11])for(const side of [-1,1])block(2,2,.12,mat(0x8cc3ca,.4),x+side*4,.2+floor,z+7.58);block(3,3,.18,mat(0x453b38),x,.35,z+7.65);}
 // Industrial waterfront: warehouses, loading bays, container stacks and dock cranes.
-for(let i=0;i<5;i++){const x=-285+i*36,z=-305;block(29,12,25,mat(i%2?0x7b8583:0x9b8d78),x,.2,z);block(25,1,22,mat(0x454f53),x,12.2,z);for(let bay=-1;bay<=1;bay++)block(5,5,.2,mat(0x39464b),x+bay*8,.5,z+12.7);for(let c=0;c<3;c++)block(10,3,7,mat([0x9c4938,0x3f6577,0xb58a42][(i+c)%3]),x-7+c*7,15,z-4);}
+for(let i=0;i<5;i++){const x=-285+i*36,z=-305;if(!isRoadClear(x,z,18))continue;block(29,12,25,mat(i%2?0x7b8583:0x9b8d78),x,.2,z);block(25,1,22,mat(0x454f53),x,12.2,z);for(let bay=-1;bay<=1;bay++)block(5,5,.2,mat(0x39464b),x+bay*8,.5,z+12.7);for(let c=0;c<3;c++)block(10,3,7,mat([0x9c4938,0x3f6577,0xb58a42][(i+c)%3]),x-7+c*7,15,z-4);}
 const craneMat=mat(0xdaa94d);
-for(let i=0;i<3;i++){const x=-255+i*75,z=-350;block(1,27,1,craneMat,x,0,z);block(23,1,1,craneMat,x+10,26,z);block(1,.8,1,craneMat,x+19,13,z);block(1,12,1,craneMat,x+19,19,z);}
+for(let i=0;i<3;i++){const x=-255+i*75,z=-350;if(!isRoadClear(x,z,12))continue;block(1,27,1,craneMat,x,0,z);block(23,1,1,craneMat,x+10,26,z);block(1,.8,1,craneMat,x+19,13,z);block(1,12,1,craneMat,x+19,19,z);}
 // Suspension bridge towers and hanging cable details.
 for(const x of [-125,125]){block(4,42,5,mat(0x68777b),x,5,-390);block(5,2,7,mat(0x68777b),x,46,-390);for(let cable=-1;cable<=1;cable++){const wire=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,105,5),mat(0xadb9b7));wire.position.set(x+cable*2,28,-390);wire.rotation.z=.08*cable;world.add(wire);}}
 
