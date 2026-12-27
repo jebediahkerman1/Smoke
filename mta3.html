@@ -42,11 +42,20 @@ import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
 const mount=document.getElementById('game');
 const fullscreenBtn=document.getElementById("fullscreenBtn");
 const gameFrame=document.querySelector(".game-frame");
-fullscreenBtn.addEventListener("click",async()=>{
+async function setGameFullscreen(enabled){
  try{
-  if(!document.fullscreenElement)await gameFrame.requestFullscreen();
-  else await document.exitFullscreen();
+  if(enabled&&!document.fullscreenElement)await gameFrame.requestFullscreen();
+  else if(!enabled&&document.fullscreenElement)await document.exitFullscreen();
  }catch(error){say("Fullscreen is unavailable in this browser.");}
+}
+fullscreenBtn.addEventListener("click",()=>setGameFullscreen(!document.fullscreenElement));
+window.addEventListener("keydown",e=>{
+ const tag=e.target&&e.target.tagName;
+ if(tag==="INPUT"||tag==="TEXTAREA"||e.target?.isContentEditable)return;
+ if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+ const key=e.key.toLowerCase();
+ if(key==="i"){e.preventDefault();setGameFullscreen(true);}
+ if(key==="o"){e.preventDefault();setGameFullscreen(false);}
 });
 document.addEventListener("fullscreenchange",()=>{
  fullscreenBtn.textContent=document.fullscreenElement?"⛶ EXIT FULLSCREEN":"⛶ FULLSCREEN";
