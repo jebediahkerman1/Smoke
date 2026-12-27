@@ -678,6 +678,16 @@ block(13,2,.5,mat(0xd9e0df),205,10,-189.35,policeStation);
 block(10,5,.35,mat(0x6f9eaa,.4),205,3,-189.2,policeStation);
 block(8,1.4,.35,mat(0x263d4b),205,15,-189.1,policeStation);
 const stationLamp=new THREE.PointLight(0x8dbde8,1.1,38);stationLamp.position.set(205,8,-184);policeStation.add(stationLamp);
+const stationCanvas=document.createElement("canvas");stationCanvas.width=512;stationCanvas.height=128;
+const stationCtx=stationCanvas.getContext("2d");stationCtx.fillStyle="#173b59";stationCtx.fillRect(0,0,512,128);
+stationCtx.strokeStyle="#e7edf0";stationCtx.lineWidth=8;stationCtx.strokeRect(5,5,502,118);
+stationCtx.fillStyle="#ffffff";stationCtx.font="900 66px system-ui";stationCtx.textAlign="center";stationCtx.textBaseline="middle";stationCtx.fillText("POLICE DEPARTMENT",256,66);
+const stationTexture=new THREE.CanvasTexture(stationCanvas);stationTexture.colorSpace=THREE.SRGBColorSpace;
+const stationBoard=new THREE.Mesh(new THREE.PlaneGeometry(13,3.25),new THREE.MeshBasicMaterial({map:stationTexture}));
+stationBoard.position.set(205,10.1,-189.12);policeStation.add(stationBoard);
+for(const [px,pz,angle] of [[190,-174,Math.PI],[220,-174,Math.PI]]){
+ const cruiser=makeCar(0xe8e8e2,px,pz,angle);setVehicleType(cruiser,"police",0xe8e8e2);vehicles.push(cruiser);
+}
 for(let i=0;i<3;i++)block(5,.16,10,mat(0xe7e4d9),190+i*15,.08,-180,policeStation);
 let currentBuilding=null;
 const buildingTag=document.getElementById("buildingTag");
