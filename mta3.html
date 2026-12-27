@@ -40,6 +40,9 @@ import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
 import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
 (() => {
+const dracoLoader=new DRACOLoader();dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
+const carLoader=new GLTFLoader();carLoader.setDRACOLoader(dracoLoader);
+
 const mount=document.getElementById('game');
 const fullscreenBtn=document.getElementById("fullscreenBtn");
 const gameFrame=document.querySelector(".game-frame");
