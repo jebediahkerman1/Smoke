@@ -989,7 +989,7 @@ function finishInitialLoading(){
 let worldGenerationVersion=0;
 const activeChunkTasks=[];
 function processChunkQueue(dt){
- const MAX_PARALLEL_CHUNKS=1;
+ const MAX_PARALLEL_CHUNKS=2;
  if(!chunkQueue.length&&initialLoading&&initialChunkPending.size&&activeChunkTasks.length===0){for(const key of initialChunkPending){const [cx,cz]=key.split(',').map(Number);enqueueChunk(cx,cz,true)}}
  const pcx=Math.floor(player.x/CHUNK_SIZE),pcz=Math.floor(player.z/CHUNK_SIZE);
  while(activeChunkTasks.length<MAX_PARALLEL_CHUNKS&&chunkQueue.length){
@@ -998,7 +998,7 @@ function processChunkQueue(dt){
   try{activeChunkTasks.push({item,key,task:generateChunk(item.cx,item.cz)})}
   catch(error){console.error('SMOKEBLOCKS chunk generation failed:',key,error);worldGeneratingChunk=false;unloadChunk(key);if(item.attempts<2){item.attempts++;queuedChunks.add(key);chunkQueue.push(item)}else{initialChunkPending.delete(key);toast('A chunk failed after 3 attempts. Check the browser console')}}
  }
- const frameStart=performance.now(),frameBudget=performanceMode?3:6;
+ const frameStart=performance.now(),frameBudget=performanceMode?5:9;
  for(let i=activeChunkTasks.length-1;i>=0;i--){
   const current=activeChunkTasks[i],{item,key}=current;
   try{
@@ -1056,7 +1056,7 @@ function generateWorld(seedValue,restorePosition=null){
  yaw=Math.PI;pitch=-0.32;
  camera.position.set(player.x,player.y+(crouching?0.95:1.5),player.z);
  camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);
- initialLoading=true;initialChunkDone=0;initialChunkPending.clear();initialChunkTotal=0;const startupRadius=Math.min(2,renderDistance);for(let dz=-startupRadius;dz<=startupRadius;dz++)for(let dx=-startupRadius;dx<=startupRadius;dx++)if(dx*dx+dz*dz<=startupRadius*startupRadius)initialChunkTotal++;chunkLoadClock=0;
+ initialLoading=true;initialChunkDone=0;initialChunkPending.clear();initialChunkTotal=0;const startupRadius=0; // Only the spawn chunk is blocking; nearby terrain streams in immediately afterward.for(let dz=-startupRadius;dz<=startupRadius;dz++)for(let dx=-startupRadius;dx<=startupRadius;dx++)if(dx*dx+dz*dz<=startupRadius*startupRadius)initialChunkTotal++;chunkLoadClock=0;
  $('loadingScreen').style.display='grid';updateLoadingScreen();
  // Build the player's immediate surroundings first so the world is never an empty sky.
  try{
