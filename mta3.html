@@ -682,9 +682,7 @@ function makeEnterableBuilding(name,x,z,kind){
 }
 makeEnterableBuilding("24/7 MARKET",-120,72,"SHOP");
 makeEnterableBuilding("CITY APARTMENTS",120,120,"HOME");
-makeEnterableBuilding("LIBERTY POLICE DEPARTMENT",-240,120,"POLICE");
-block(25,.18,18,mat(0x454d50),-240,.08,145);block(17,1.8,.45,mat(0x173b55),-240,10.1,130);block(14,.16,.12,mat(0xe8edf0),-240,11.2,130);
-for(let i=0;i<3;i++){block(2.8,.08,7,mat(0xd9e2e5),-248+i*8,.2,145);const cruiser=makeCar(0xe5e8e9,-248+i*8,.5,Math.PI);setVehicleType(cruiser,"police",0xe5e8e9);vehicles.push(cruiser);cruiser.userData.policeStationParked=true;}
+
 // LIBERTY CITY POLICE DEPARTMENT: a marked headquarters and patrol parking.
 const policeStation=new THREE.Group();world.add(policeStation);
 addBuildingSolid(205,-205,19,15);
@@ -797,7 +795,7 @@ function shoot(){
  if(!started||inCar||wheelOpen||phoneOpen||selectedWeapon==="unarmed"||shootCooldown>0)return;
  const config={pistol:{cooldown:.32,speed:75,count:1,spread:.025,color:0xffef9a},rifle:{cooldown:.13,speed:92,count:1,spread:.055,color:0xffe7a0},smg:{cooldown:.095,speed:82,count:1,spread:.09,color:0xffe7a0},sniper:{cooldown:1.05,speed:145,count:1,spread:.003,color:0xb9eaff},shotgun:{cooldown:.72,speed:58,count:7,spread:.28,color:0xffc36b},launcher:{cooldown:1.15,speed:42,count:1,spread:.015,color:0xff9b42},revolver:{cooldown:.48,speed:88,count:1,spread:.012,color:0xffe4a0}}[selectedWeapon];
  shootCooldown=config.cooldown;
- if(wantedCooldown<=0){raiseWanted(1);wantedCooldown=1.15;}
+ if(wantedDecay<=0)setWantedLevel(wantedLevel+1,"Police alerted by gunfire!");
  const shotId=++shotSerial;
  const origin=playerPos.clone();origin.y=1.35;
  for(let i=0;i<config.count;i++){
@@ -814,11 +812,6 @@ function shoot(){
 const streetVehicleTypes=["sedan","hatchback","suv","pickup","van","rally","sports","race","police"];
 for(let i=0;i<30;i++){const x=(Math.random()-.5)*620,z=(Math.random()-.5)*560;if(Math.hypot(x-4,z-5)<14)continue;const color=[0xc55b49,0x477d9b,0xd8dedb,0x4b6e53,0x30363b,0x8d68a8][i%6],vehicle=makeCar(color,x,z,Math.random()*Math.PI*2);setVehicleType(vehicle,streetVehicleTypes[i%streetVehicleTypes.length],color);vehicles.push(vehicle);}
 // Moving ambient traffic follows a continuous circuit along the downtown road grid.
-const policeUnits=[];let wantedLevel=0,wantedHeat=0,wantedCooldown=0,policeSpawnTimer=0;const wantedStarsEl=document.getElementById("wantedStars");
-function drawWanted(){wantedStarsEl.innerHTML=Array.from({length:5},(_,i)=>`<span class="${i<wantedLevel?"lit":""}">${i<wantedLevel?"★":"☆"}</span>`).join("");}
-function raiseWanted(amount=1){wantedHeat=Math.min(30,wantedHeat+amount);const next=wantedHeat>=25?5:wantedHeat>=18?4:wantedHeat>=12?3:wantedHeat>=7?2:wantedHeat>=3?1:0;if(next>wantedLevel){wantedLevel=next;say("WANTED LEVEL "+wantedLevel+" STAR"+(wantedLevel===1?"":"S")+"!");drawWanted();}}
-function spawnPoliceUnit(){const target=inCar?car.position:playerPos,angle=Math.random()*Math.PI*2,dist=65+Math.random()*35;const mesh=makeCar(0xe5e8e9,target.x+Math.cos(angle)*dist,target.z+Math.sin(angle)*dist,0);setVehicleType(mesh,"police",0xe5e8e9);vehicles.push(mesh);policeUnits.push({mesh,speed:13+wantedLevel*3,flash:0});}
-function updatePolice(dt,target){if(wantedLevel<=0)return;policeSpawnTimer-=dt;if(policeUnits.length<Math.min(1+wantedLevel,5)&&policeSpawnTimer<=0){spawnPoliceUnit();policeSpawnTimer=Math.max(1.5,5-wantedLevel*.6);}for(const unit of policeUnits){const p=unit.mesh.position,dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz);if(d>1){const step=Math.min(d,unit.speed*dt);p.x+=dx/d*step;p.z+=dz/d*step;unit.mesh.rotation.y=Math.atan2(dx,dz);}unit.flash+=dt*12;}}
 const trafficCars=[],trafficRoute=[[-288,-192],[-288,192],[288,192],[288,-192]];
 function applyDetailedTrafficModel(source,traffic){
  while(traffic.mesh.children.length)traffic.mesh.remove(traffic.mesh.children[0]);
@@ -924,7 +917,7 @@ function drawMini(pos){
  // Player stays centered; arrow points in the direction of travel.
  ctx.save();ctx.translate(cx,cy);ctx.rotate(heading);ctx.fillStyle=inCar?'#f4d45e':'#62dcff';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,8);ctx.lineTo(0,5);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
-function update(dt){updateDayNight(dt);wantedCooldown=Math.max(0,wantedCooldown-dt);if(wantedLevel>0){wantedHeat=Math.max(0,wantedHeat-dt*.12);const next=wantedHeat>=25?5:wantedHeat>=18?4:wantedHeat>=12?3:wantedHeat>=7?2:wantedHeat>=3?1:0;if(next<wantedLevel&&policeUnits.every(u=>u.mesh.position.distanceTo(inCar?car.position:playerPos)>48)){wantedLevel=next;drawWanted();if(!wantedLevel){for(const u of policeUnits){world.remove(u.mesh);const vi=vehicles.indexOf(u.mesh);if(vi>=0)vehicles.splice(vi,1);}policeUnits.length=0;say("You escaped the police.");}}}updatePolice(dt,inCar?car.position:playerPos);
+function update(dt){updateDayNight(dt);
  for(let i=weaponEffects.length-1;i>=0;i--){const fx=weaponEffects[i];fx.life-=dt;const ratio=Math.max(0,fx.life/fx.maxLife);fx.mesh.scale.setScalar(.45+1.8*(1-ratio));if(fx.mesh.material.transparent)fx.mesh.material.opacity=ratio;if(fx.light)fx.light.intensity=3.5*ratio;if(fx.life<=0){world.remove(fx.mesh);if(fx.light)world.remove(fx.light);fx.mesh.geometry.dispose();fx.mesh.material.dispose();weaponEffects.splice(i,1);}}
  // Wanted level: dispatch patrol cars in escalating waves and pursue the player.
  const suspectPos=inCar?(inHelicopter&&activeHelicopter?activeHelicopter.mesh.position:car.position):playerPos;
@@ -1054,7 +1047,7 @@ for(let i=bullets.length-1;i>=0;i--){
    npc.lastShotId=b.shotId;spawnImpactSpark(hitCenter);makeNPCFlee(npc,playerPos.x,playerPos.z);npc.health=Math.max(0,npc.health-10);
    setWantedLevel(wantedLevel+1,"Pedestrian attacked — wanted level increased!");npc.healthBar.value=npc.health;npc.healthBar.redraw();
    if(npc.health<=0){
-    npc.alive=false;npc.mesh.visible=false;raiseWanted(2);cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;say("Pedestrian down. +$100");
+    npc.alive=false;npc.mesh.visible=false;setWantedLevel(wantedLevel+2,"Police alerted by violent crime!");cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;say("Pedestrian down. +$100");
    }else say("Hit! "+npc.health+" HP remaining.");
    hit=true;break;
   }
