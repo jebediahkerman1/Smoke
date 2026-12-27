@@ -926,7 +926,7 @@ function shoot(){
  raiseWanted(1);
  say(weaponNames[selectedWeapon].toUpperCase()+" FIRED.");
 }
-const streetVehicleTypes=["sedan","hatchback","suv","pickup","van","rally","sports","race","police"];
+const streetVehicleTypes=["sports","sedan","taxi","hatchback","rally","suv","pickup","van","boxTruck","bus","police","race"];
 for(let i=0;i<30;i++){const x=(Math.random()-.5)*620,z=(Math.random()-.5)*560;if(Math.hypot(x-4,z-5)<14)continue;const color=[0xc55b49,0x477d9b,0xd8dedb,0x4b6e53,0x30363b,0x8d68a8][i%6],vehicle=makeCar(color,x,z,Math.random()*Math.PI*2);setVehicleType(vehicle,streetVehicleTypes[i%streetVehicleTypes.length],color);vehicles.push(vehicle);}
 // Moving ambient traffic follows a continuous circuit along the downtown road grid.
 const trafficCars=[],trafficRoute=[[-288,-192],[-288,192],[288,192],[288,-192]];
@@ -950,7 +950,7 @@ for(let i=0;i<12;i++){
  const phase=i/12*trafficRouteLength,point=trafficPoint(phase);
  const color=[0xc55b49,0x477d9b,0xd8dedb,0x4b6e53,0x30363b,0x8d68a8][i%6];
  const mesh=makeCar(color,point.x,point.z,point.heading);
- const trafficTypes=["sedan","hatchback","suv","sports","rally","pickup","van","police","race"];
+ const trafficTypes=["sedan","hatchback","suv","sports","rally","pickup","van","police","race","taxi","boxTruck","bus"];
  const type=trafficTypes[i%trafficTypes.length];setVehicleType(mesh,type,color);
  trafficCars.push({mesh,distance:phase,speed:13+(i%4)*1.8,paintIndex:i,modelType:type});
 }
