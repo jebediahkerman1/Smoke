@@ -498,12 +498,14 @@ function update(dt){updateDayNight(dt);
  if(inCar){const accel=(keys.w||keys.arrowup)?21:0,brake=(keys.s||keys.arrowdown)?25:0;speed+=accel*dt;speed-=brake*dt;if(!accel&&!brake)speed*=Math.pow(.965,dt*60);speed=Math.max(-10,Math.min(48,speed));const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);if(steer)heading-=steer*dt*(1.45+Math.min(Math.abs(speed)/25,1.2))*(speed<0?-1:1)*(keys[' ']?1.6:1);car.rotation.y=heading;car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;car.position.x=Math.max(-340,Math.min(340,car.position.x));car.position.z=Math.max(-340,Math.min(340,car.position.z));}else{
  speed=0;
  const walk=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
+ const sprinting=!!keys.shift&&walk!==0;
  playerMoving=walk!==0;
- if(player.userData.chooseAction)player.userData.chooseAction(playerMoving?(Math.abs(walk)>0.8?'Running':'Walking'):'Idle');
+ if(player.userData.chooseAction)player.userData.chooseAction(playerMoving?(sprinting?'Running':'Walking'):'Idle');
  const turn=(keys.a||keys.arrowleft?1:0)+(keys.d||keys.arrowright?-1:0);
  heading+=turn*dt*2.2;
- playerPos.x+=Math.sin(heading)*walk*dt*8;
- playerPos.z+=Math.cos(heading)*walk*dt*8;
+ const footSpeed=sprinting?14:8;
+ playerPos.x+=Math.sin(heading)*walk*dt*footSpeed;
+ playerPos.z+=Math.cos(heading)*walk*dt*footSpeed;
  playerPos.x=Math.max(-340,Math.min(340,playerPos.x));playerPos.z=Math.max(-340,Math.min(340,playerPos.z));
  if(!grounded||jumpVelocity>0){playerY+=jumpVelocity*dt;jumpVelocity-=22*dt;if(playerY<=0){playerY=0;jumpVelocity=0;grounded=true;}}
  player.position.set(playerPos.x,playerY,playerPos.z);player.rotation.y=heading;
