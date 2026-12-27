@@ -506,7 +506,7 @@ for(let i=0;i<30;i++){
  const npc=makeNPC();npc.position.set(x,0,z);world.add(npc);
  const bubble=makeSpeechBubble();npc.add(bubble.sprite);
  const healthBar=createNPCHealthBar(npc);
- targets.push({mesh:npc,alive:true,health:100,healthBar,lastShotId:0,mixer:null,action:null,bubble,speed:1.15+Math.random()*.25,
+ targets.push({mesh:npc,alive:true,health:100,healthBar,lastShotId:0,mixer:null,action:null,bubble,speed:1.15+Math.random()*.25,baseSpeed:1.15+Math.random()*.25,panicTimer:0,
   heading:Math.random()*Math.PI*2,destination:new THREE.Vector3(x+(Math.random()-.5)*28,0,z+(Math.random()-.5)*28),
   think:1+Math.random()*5,nextTalk:4+Math.random()*12,walkPhase:Math.random()*Math.PI*2});
 }
@@ -652,6 +652,27 @@ function spawnImpactSpark(position){
  const spark=new THREE.Mesh(new THREE.SphereGeometry(.16,6,5),new THREE.MeshBasicMaterial({color:0xffd27a}));
  spark.position.copy(position);world.add(spark);weaponEffects.push({mesh:spark,life:.12,maxLife:.12});
 }
+function makeNPCFlee(npc,threatX,threatZ){
+ if(!npc.alive)return;
+ let dx=npc.mesh.position.x-threatX,dz=npc.mesh.position.z-threatZ,length=Math.hypot(dx,dz);
+ if(length<.01){dx=Math.sin(npc.heading+Math.PI);dz=Math.cos(npc.heading+Math.PI);length=1;}
+ dx/=length;dz/=length;const distance=32+Math.random()*24;
+ npc.destination.set(Math.max(-330,Math.min(330,npc.mesh.position.x+dx*distance+(Math.random()-.5)*12)),0,
+  Math.max(-330,Math.min(330,npc.mesh.position.z+dz*distance+(Math.random()-.5)*12)));
+ npc.panicTimer=6+Math.random()*4;npc.speed=4.1+Math.random()*.8;npc.think=npc.panicTimer;npc.nextTalk=999;
+}
+function alertNPCsToGunfire(origin){
+ if(inCar)return;
+ const facing=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
+ for(const npc of targets){
+  if(!npc.alive)continue;
+  const dx=npc.mesh.position.x-origin.x,dz=npc.mesh.position.z-origin.z,distance=Math.hypot(dx,dz);
+  if(distance>46)continue;
+  const toward=new THREE.Vector3(dx,0,dz).normalize();
+  if(distance>12&&facing.dot(toward)<.15)continue;
+  makeNPCFlee(npc,origin.x,origin.z);
+ }
+}
 function shoot(){
  if(!started||inCar||wheelOpen||phoneOpen||selectedWeapon==="unarmed"||shootCooldown>0)return;
  const config={pistol:{cooldown:.32,speed:75,count:1,spread:.025,color:0xffef9a},rifle:{cooldown:.13,speed:92,count:1,spread:.055,color:0xffe7a0},smg:{cooldown:.095,speed:82,count:1,spread:.09,color:0xffe7a0},sniper:{cooldown:1.05,speed:145,count:1,spread:.003,color:0xb9eaff},shotgun:{cooldown:.72,speed:58,count:7,spread:.28,color:0xffc36b},launcher:{cooldown:1.15,speed:42,count:1,spread:.015,color:0xff9b42},revolver:{cooldown:.48,speed:88,count:1,spread:.012,color:0xffe4a0}}[selectedWeapon];
@@ -665,6 +686,7 @@ function shoot(){
   mesh.position.copy(origin);world.add(mesh);const trailGeometry=new THREE.BufferGeometry().setFromPoints([origin.clone(),origin.clone().addScaledVector(dir,-2.2)]);const trail=new THREE.Line(trailGeometry,new THREE.LineBasicMaterial({color:config.color,transparent:true,opacity:.62}));world.add(trail);bullets.push({mesh,trail,dir,life:selectedWeapon==="sniper"?1.5:1.25,speed:config.speed,shotId});
  }
  spawnWeaponFlash(origin,new THREE.Vector3(Math.sin(heading),0,Math.cos(heading)),config.color);
+ alertNPCsToGunfire(origin);
  say(weaponNames[selectedWeapon].toUpperCase()+" FIRED.");
 }
 for(let i=0;i<30;i++){const x=(Math.random()-.5)*620,z=(Math.random()-.5)*560;if(Math.hypot(x-4,z-5)<14)continue;vehicles.push(makeCar([0xc55b49,0x477d9b,0xd8dedb,0x4b6e53,0x30363b][i%5],x,z,Math.random()*Math.PI*2));}
@@ -781,7 +803,11 @@ function update(dt){updateDayNight(dt);
   if(!npc.alive)continue;
   if(npc.mixer)npc.mixer.update(dt);
   npc.think-=dt;
-  const dx=npc.destination.x-npc.mesh.position.x,dz=npc.destination.z-npc.mesh.position.z,dist=Math.hypot(dx,dz);
+  if(npc.panicTimer>0){
+   npc.panicTimer=Math.max(0,npc.panicTimer-dt);
+   if(npc.panicTimer===0){npc.speed=npc.baseSpeed;npc.think=0;}
+  }
+  let dx=npc.destination.x-npc.mesh.position.x,dz=npc.destination.z-npc.mesh.position.z,dist=Math.hypot(dx,dz);
   if(npc.think<=0||dist<2){
    npc.think=3+Math.random()*7;
    npc.destination.set(npc.mesh.position.x+(Math.random()-.5)*34,0,npc.mesh.position.z+(Math.random()-.5)*34);
@@ -859,7 +885,7 @@ for(let i=bullets.length-1;i>=0;i--){
   if(!npc.alive||npc.lastShotId===b.shotId)continue;
   const hitCenter=npc.mesh.position.clone().add(new THREE.Vector3(0,1,0));
   if(b.mesh.position.distanceTo(hitCenter)<1.35){
-   npc.lastShotId=b.shotId;spawnImpactSpark(hitCenter);npc.health=Math.max(0,npc.health-10);npc.healthBar.value=npc.health;npc.healthBar.redraw();
+   npc.lastShotId=b.shotId;spawnImpactSpark(hitCenter);makeNPCFlee(npc,playerPos.x,playerPos.z);npc.health=Math.max(0,npc.health-10);npc.healthBar.value=npc.health;npc.healthBar.redraw();
    if(npc.health<=0){
     npc.alive=false;npc.mesh.visible=false;cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;say("Pedestrian down. +$100");
    }else say("Hit! "+npc.health+" HP remaining.");
