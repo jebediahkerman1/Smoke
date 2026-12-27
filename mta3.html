@@ -125,6 +125,24 @@ const beachMat=mat(0xd8c18c),surfMat=new THREE.MeshStandardMaterial({color:0x62c
 block(720,.12,92,beachMat,0,-.12,-318);
 const surf=new THREE.Mesh(new THREE.PlaneGeometry(720,15),surfMat);surf.rotation.x=-Math.PI/2;surf.position.set(0,-.08,-365);world.add(surf);
 curvedRoad([[-355,-270],[-285,-260],[-210,-275],[-140,-290],[-60,-282],[20,-265],[100,-270],[180,-290],[260,-280],[355,-250]],15);
+// Low-poly grassy bluffs frame the inland edge of the beach.
+// Each bluff has a rocky face, a turf cap, and scattered tufts of grass.
+const cliffRock=mat(0x786b58),cliffShadow=mat(0x554d43),cliffGrass=mat(0x648f4d),cliffBright=mat(0x82ad5d);
+for(let i=0;i<12;i++){
+ const x=-330+i*60,top=4+Math.random()*3.5,width=48+Math.random()*8;
+ const face=new THREE.Mesh(new THREE.BoxGeometry(width,top,13),cliffRock);
+ face.position.set(x,top/2,-242);face.castShadow=true;face.receiveShadow=true;world.add(face);
+ const lower=new THREE.Mesh(new THREE.BoxGeometry(width+1,1.1,13.8),cliffShadow);
+ lower.position.set(x,.55,-242);world.add(lower);
+ const cap=new THREE.Mesh(new THREE.BoxGeometry(width+2,.8,16),cliffGrass);
+ cap.position.set(x,top+.15,-242);cap.castShadow=true;cap.receiveShadow=true;world.add(cap);
+ // Uneven grass patches make the cliff edge less like a straight wall.
+ for(let g=0;g<9;g++){
+  const tuft=new THREE.Mesh(new THREE.ConeGeometry(.45+Math.random()*.45,.8+Math.random()*.8,5),g%3===0?cliffBright:cliffGrass);
+  tuft.position.set(x+(Math.random()-.5)*(width-5),top+.75,-242+(Math.random()-.5)*10);
+  tuft.rotation.z=(Math.random()-.5)*.35;tuft.castShadow=true;world.add(tuft);
+ }
+}
 // Elevated coastal expressway and bridge over the water.
 const bridgePath=curvedRoad([[-300,-390],[-220,-395],[-130,-385],[-40,-370],[50,-365],[140,-375],[230,-395],[310,-400]],20,mat(0x343b40),5.5);
 const railMat=mat(0x9ba8aa),pillarMat=mat(0x737b7c);
