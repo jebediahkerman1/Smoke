@@ -363,10 +363,13 @@ function attachNPCModel(npc,gltf){
  const mixer=new THREE.AnimationMixer(model),clips=gltf.animations||[];
  const findClip=key=>clips.find(c=>c.name.toLowerCase().includes(key));
  const walkClip=findClip("walk"),idleClip=findClip("idle");
- npc.userData.mixer=mixer;npc.userData.walkAction=walkClip?mixer.clipAction(walkClip):null;
- npc.userData.idleAction=idleClip?mixer.clipAction(idleClip):null;
- npc.userData.activeAction=npc.userData.idleAction||npc.userData.walkAction;
- if(npc.userData.activeAction)npc.userData.activeAction.play();
+ const actor=targets.find(item=>item.mesh===npc);
+ if(actor){
+  actor.mixer=mixer;actor.walkAction=walkClip?mixer.clipAction(walkClip):null;
+  actor.idleAction=idleClip?mixer.clipAction(idleClip):null;
+  actor.activeAction=actor.idleAction||actor.walkAction;
+  if(actor.activeAction)actor.activeAction.play();
+ }
 }
 function makeNPC(){const npc=new THREE.Group();npc.userData.modelIndex=Math.floor(Math.random()*CROWD_MODEL_FILES.length);return npc;}
 function loadCrowdModels(){
