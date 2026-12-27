@@ -786,12 +786,25 @@ function setWeapon(name){selectedWeapon=name;weaponSlots.forEach(el=>el.classLis
 function openWheel(){if(!started||inCar||wheelOpen||phoneOpen)return;wheelOpen=true;wheelChoice=selectedWeapon;weaponWheel.classList.add("open");weaponSlots.forEach(el=>el.classList.toggle("selected",el.dataset.weapon===wheelChoice));}
 function updateWheelPointer(e){
  if(!wheelOpen)return;
- const rect=weaponWheel.querySelector(".weapon-ring").getBoundingClientRect();
- const dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2);
- if(Math.hypot(dx,dy)<28)return;
- const a=(Math.atan2(dy,dx)*180/Math.PI+360)%360;
- const index=Math.round((a+90)/45)%8;wheelChoice=weapons[index];
- weaponSlots.forEach(el=>el.classList.toggle("selected",el.dataset.weapon===wheelChoice));
+ // Select by the actual visible slot under the pointer, not by guessed angles.
+ const hovered=document.elementFromPoint(e.clientX,e.clientY)?.closest?.(".weapon-slot[data-weapon]");
+ if(hovered&&weaponWheel.contains(hovered)){
+  wheelChoice=hovered.dataset.weapon;
+  weaponSlots.forEach(el=>el.classList.toggle("selected",el.dataset.weapon===wheelChoice));
+  return;
+ }
+ // If the pointer is just outside a slot, choose the nearest slot only when close.
+ let nearest=null,nearestDistance=Infinity;
+ for(const slot of weaponSlots){
+  const r=slot.getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  const d=Math.hypot(e.clientX-cx,e.clientY-cy);
+  if(d<nearestDistance){nearestDistance=d;nearest=slot;}
+ }
+ if(nearest&&nearestDistance<Math.max(54,nearest.getBoundingClientRect().width*.8)){
+  wheelChoice=nearest.dataset.weapon;
+  weaponSlots.forEach(el=>el.classList.toggle("selected",el.dataset.weapon===wheelChoice));
+ }
 }
 function closeWheel(){if(!wheelOpen)return;wheelOpen=false;weaponWheel.classList.remove("open");setWeapon(wheelChoice);}
 window.addEventListener("pointermove",updateWheelPointer);
