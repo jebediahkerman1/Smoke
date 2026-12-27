@@ -261,21 +261,6 @@ function makeHelicopter(x,z,color=0x344b55){
 }
 helicopters.push(makeHelicopter(-125,-105,0x354d59),makeHelicopter(135,115,0x59634a));
 let car=makeCar(0xf2c94c,4,5,Math.PI);car.userData.modelType="sports";const vehicles=[car];
-let wantedLevel=0,wantedDecay=0,policeSpawnTimer=0;
-const policeUnits=[];
-const wantedStarsEl=document.getElementById("wantedStars"),wantedHudEl=document.getElementById("wantedHud");
-function setWantedLevel(value,reason){
- const next=Math.max(0,Math.min(5,Math.floor(value)));
- if(next===wantedLevel)return;
- wantedLevel=next;wantedDecay=24;
- wantedStarsEl.innerHTML=Array.from({length:5},(_,i)=>'<span class="'+(i<wantedLevel?'lit':'')+'">'+(i<wantedLevel?'★':'☆')+'</span>').join('');
- wantedHudEl.setAttribute("aria-label","Wanted level: "+wantedLevel+" stars");
- if(reason)say(reason);else say(wantedLevel?"WANTED LEVEL "+wantedLevel+" — POLICE ALERTED!":"You lost the police.");
-}
-const carLoader=new GLTFLoader();
-const dracoLoader=new DRACOLoader();
-dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
-carLoader.setDRACOLoader(dracoLoader);
 const playerLoader=new GLTFLoader();playerLoader.setDRACOLoader(dracoLoader);
 const vehicleModelUrls={
  sports:"https://models.vinish.dev/low-poly-cars/sports-car-01.glb",
@@ -806,7 +791,7 @@ function shoot(){
  }
  spawnWeaponFlash(origin,new THREE.Vector3(Math.sin(heading),0,Math.cos(heading)),config.color);
  alertNPCsToGunfire(origin);
- setWantedLevel(wantedLevel+1,"Shots fired — police alerted!");
+ raiseWanted(1);
  say(weaponNames[selectedWeapon].toUpperCase()+" FIRED.");
 }
 const streetVehicleTypes=["sedan","hatchback","suv","pickup","van","rally","sports","race","police"];
@@ -868,6 +853,7 @@ function enter(){
   let nearest=null,nearestDistance=Infinity;for(const vehicle of vehicles){const distance=playerPos.distanceTo(vehicle.position);if(distance<nearestDistance){nearest=vehicle;nearestDistance=distance;}}
   if(nearestHeli&&heliDistance<7&&heliDistance<nearestDistance){activeHelicopter=nearestHeli;inHelicopter=true;inCar=true;heading=activeHelicopter.heading;speed=0;player.visible=false;say('Helicopter ready! W/S move, A/D steer, SPACE climb, CTRL descend. Press E to land and exit.');return;}
   if(!nearest||nearestDistance>7){say('Get close to a car or helicopter to enter it.');return;}
+  if(nearest!==car&&nearest!==taxiCar)raiseWanted(3);
   car=nearest;inHelicopter=false;activeHelicopter=null;heading=car.rotation.y;speed=0;
   const door=new THREE.Vector3(car.position.x+Math.cos(heading)*1.9,0,car.position.z-Math.sin(heading)*1.9);
   vehicleTransition={kind:'enter',elapsed:0,duration:.72,start:playerPos.clone(),door,vehicle:car};
@@ -919,33 +905,6 @@ function drawMini(pos){
 }
 function update(dt){updateDayNight(dt);
  for(let i=weaponEffects.length-1;i>=0;i--){const fx=weaponEffects[i];fx.life-=dt;const ratio=Math.max(0,fx.life/fx.maxLife);fx.mesh.scale.setScalar(.45+1.8*(1-ratio));if(fx.mesh.material.transparent)fx.mesh.material.opacity=ratio;if(fx.light)fx.light.intensity=3.5*ratio;if(fx.life<=0){world.remove(fx.mesh);if(fx.light)world.remove(fx.light);fx.mesh.geometry.dispose();fx.mesh.material.dispose();weaponEffects.splice(i,1);}}
- // Wanted level: dispatch patrol cars in escalating waves and pursue the player.
- const suspectPos=inCar?(inHelicopter&&activeHelicopter?activeHelicopter.mesh.position:car.position):playerPos;
- if(wantedLevel>0){wantedDecay-=dt;if(wantedDecay<=0){wantedDecay=12;setWantedLevel(wantedLevel-1,"The police are losing your trail...");}}
- policeSpawnTimer-=dt;
- const desiredPolice=wantedLevel;
- while(policeUnits.length<desiredPolice&&policeSpawnTimer<=0){
-  const angle=Math.random()*Math.PI*2;
-  const spawnX=Math.max(-325,Math.min(325,suspectPos.x+Math.cos(angle)*85));
-  const spawnZ=Math.max(-325,Math.min(325,suspectPos.z+Math.sin(angle)*85));
-  const cruiser=makeCar(0xe8e8e2,spawnX,spawnZ,Math.atan2(suspectPos.x-spawnX,suspectPos.z-spawnZ));
-  setVehicleType(cruiser,"police",0xe8e8e2);
-  policeUnits.push({mesh:cruiser,flash:Math.random()*6});
-  policeSpawnTimer=2.2;
- }
- for(let i=policeUnits.length-1;i>=0;i--){
-  const unit=policeUnits[i];
-  if(i>=desiredPolice){world.remove(unit.mesh);policeUnits.splice(i,1);continue;}
-  const dx=suspectPos.x-unit.mesh.position.x,dz=suspectPos.z-unit.mesh.position.z,dist=Math.hypot(dx,dz);
-  if(dist>2){
-   const targetHeading=Math.atan2(dx,dz);
-   let delta=((targetHeading-unit.mesh.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
-   unit.mesh.rotation.y+=Math.max(-dt*1.7,Math.min(dt*1.7,delta));
-   const step=Math.min(dist,(12+wantedLevel*3)*dt);
-   moveWithBuildingCollision(unit.mesh.position,Math.sin(unit.mesh.rotation.y)*step,Math.cos(unit.mesh.rotation.y)*step,1.9);
-  }
- }
- // Keep traffic moving continuously around the connected city street circuit.
  for(const t of trafficCars){if(!t.mesh.userData.loadedModelType&&vehicleModels[t.modelType]&&vehicleModels[t.modelType]!=="loading")applyVehicleModel(vehicleModels[t.modelType],t.mesh,t.modelType);else if(vehicleModels[t.modelType]===undefined)requestVehicleModel(t.modelType);const nextDistance=t.distance+t.speed*dt,p=trafficPoint(nextDistance);if(!circleHitsBuilding(p.x,p.z,1.7))t.distance=nextDistance;const q=trafficPoint(t.distance);t.mesh.position.set(q.x,0,q.z);t.mesh.rotation.y=q.heading;}
  for(const npc of targets){
   if(!npc.alive)continue;
@@ -1045,7 +1004,7 @@ for(let i=bullets.length-1;i>=0;i--){
   const hitCenter=npc.mesh.position.clone().add(new THREE.Vector3(0,1,0));
   if(b.mesh.position.distanceTo(hitCenter)<1.35){
    npc.lastShotId=b.shotId;spawnImpactSpark(hitCenter);makeNPCFlee(npc,playerPos.x,playerPos.z);npc.health=Math.max(0,npc.health-10);
-   setWantedLevel(wantedLevel+1,"Pedestrian attacked — wanted level increased!");npc.healthBar.value=npc.health;npc.healthBar.redraw();
+   raiseWanted(1);npc.healthBar.value=npc.health;npc.healthBar.redraw();
    if(npc.health<=0){
     npc.alive=false;npc.mesh.visible=false;setWantedLevel(wantedLevel+2,"Police alerted by violent crime!");cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;say("Pedestrian down. +$100");
    }else say("Hit! "+npc.health+" HP remaining.");
