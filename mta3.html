@@ -235,12 +235,12 @@ document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;co
 function resize(){const w=mount.clientWidth,h=mount.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(mount);resize();
 const mini=document.getElementById('minimap'),ctx=mini.getContext('2d');
 function drawMini(pos){const w=mini.width;ctx.clearRect(0,0,w,w);ctx.fillStyle='#203a2a';ctx.fillRect(0,0,w,w);ctx.fillStyle='#65736c';for(let x=12;x<w;x+=24)ctx.fillRect(x,0,8,w);for(let y=12;y<w;y+=24)ctx.fillRect(0,y,w,8);ctx.fillStyle=inCar?'#e8ca56':'#66e3ff';ctx.beginPath();ctx.arc(w/2+(pos.x/360)*w,w/2+(pos.z/360)*w,6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w/2+(pos.x/360)*w,w/2+(pos.z/360)*w);ctx.lineTo(w/2+(pos.x/360)*w+Math.sin(heading)*12,w/2+(pos.z/360)*w+Math.cos(heading)*12);ctx.stroke();}
-function update(dt){if(inCar){const accel=(keys.w||keys.arrowup)?21:0,brake=(keys.s||keys.arrowdown)?25:0;speed+=accel*dt;speed-=brake*dt;if(!accel&&!brake)speed*=Math.pow(.965,dt*60);speed=Math.max(-10,Math.min(48,speed));const steer=(keys.a||keys.arrowleft?1:0)+(keys.d||keys.arrowright?-1:0);if(steer)heading+=steer*dt*(1.45+Math.min(Math.abs(speed)/25,1.2))*(speed<0?-1:1)*(keys[' ']?1.6:1);car.rotation.y=heading;car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;car.position.x=Math.max(-166,Math.min(166,car.position.x));car.position.z=Math.max(-166,Math.min(166,car.position.z));}else{
+function update(dt){if(inCar){const accel=(keys.w||keys.arrowup)?21:0,brake=(keys.s||keys.arrowdown)?25:0;speed+=accel*dt;speed-=brake*dt;if(!accel&&!brake)speed*=Math.pow(.965,dt*60);speed=Math.max(-10,Math.min(48,speed));const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);if(steer)heading+=steer*dt*(1.45+Math.min(Math.abs(speed)/25,1.2))*(speed<0?-1:1)*(keys[' ']?1.6:1);car.rotation.y=heading;car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;car.position.x=Math.max(-166,Math.min(166,car.position.x));car.position.z=Math.max(-166,Math.min(166,car.position.z));}else{
  speed=0;
  const walk=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
  playerMoving=walk!==0;
  if(player.userData.chooseAction)player.userData.chooseAction(playerMoving?(Math.abs(walk)>0.8?'Running':'Walking'):'Idle');
- const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);
+ const turn=(keys.a||keys.arrowleft?1:0)+(keys.d||keys.arrowright?-1:0);
  heading+=turn*dt*2.2;
  playerPos.x+=Math.sin(heading)*walk*dt*8;
  playerPos.z+=Math.cos(heading)*walk*dt*8;
@@ -267,6 +267,29 @@ speedEl.textContent=String(Math.round(Math.abs(speed)*2.5)).padStart(3,'0');docu
 drawMini(activePos);}
 function animate(t){requestAnimationFrame(animate);const dt=Math.min(.045,(t-lastTime)/1000||0);lastTime=t;update(dt);if(playerMixer)playerMixer.update(dt);renderer.render(scene,camera);}requestAnimationFrame(animate);
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;closeWheel();});
+window.__mta3Ready=true;
+})();
+</script>
+<script>
+(()=> {
+ const overlay=document.getElementById('startOverlay');
+ const title=overlay&&overlay.querySelector('h2');
+ const paragraph=overlay&&overlay.querySelector('p');
+ const button=document.getElementById('startBtn');
+ window.addEventListener('error',e=>{
+  if(title)title.textContent='GAME ERROR';
+  if(paragraph)paragraph.textContent='MTA 3 could not start: '+(e.message||'unknown JavaScript error')+'. Please send this message to ChatGPT.';
+ });
+ window.addEventListener('unhandledrejection',e=>{
+  if(title)title.textContent='GAME ERROR';
+  if(paragraph)paragraph.textContent='MTA 3 failed to load a required file: '+String(e.reason||'unknown loading error')+'. Please send this message to ChatGPT.';
+ });
+ if(button)button.addEventListener('click',()=>{
+  if(!window.__mta3Ready){
+   if(title)title.textContent='GAME STILL LOADING';
+   if(paragraph)paragraph.textContent='The 3D game engine has not finished starting. Refresh the page; if this repeats, send ChatGPT any error shown in the browser console.';
+  }
+ });
 })();
 </script>
 <script src="game-nav.js"></script>
