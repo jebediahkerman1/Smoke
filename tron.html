@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070b13">
+<title>TRON: Lightcycle — SMOKESTATION</title>
+<style>
+:root{color-scheme:dark;--cyan:#39f6ff;--pink:#ff42d6;--bg:#070b13}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#142b48,#070b13 65%);color:#eafaff;font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center}
+header{width:min(1100px,100%);padding:22px;display:flex;justify-content:space-between;align-items:center}
+a{color:#a8c9dc;text-decoration:none;font:11px monospace;letter-spacing:2px}
+.brand{font-size:17px;color:white;text-shadow:2px 0 var(--pink),-2px 0 var(--cyan)}
+main{width:min(1040px,calc(100% - 28px));padding:10px 0 48px}
+.kicker{font:700 11px monospace;letter-spacing:4px;color:var(--cyan)}
+h1{font:900 clamp(34px,7vw,68px)/1 monospace;letter-spacing:4px;margin:12px 0;text-shadow:4px 0 #ff42d655,-4px 0 #39f6ff66}
+.sub{color:#91a9bd;line-height:1.6;margin:0 0 18px}
+.hud{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:700 12px monospace;letter-spacing:2px;color:#a9c8db;margin:12px 0}
+.stage{position:relative;border:1px solid #2b5870;box-shadow:0 0 0 3px #ff42d622,0 0 32px #1ceaff22;background:#050910;overflow:hidden}
+canvas{display:block;width:100%;height:auto;aspect-ratio:8/5}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:#050910d9}
+.overlay.hidden{display:none}
+.panel{max-width:440px}.panel h2{font:900 25px monospace;letter-spacing:3px;color:white;text-shadow:2px 0 var(--pink),-2px 0 var(--cyan)}
+.panel p{color:#9bb5c9;line-height:1.55;font-size:13px}
+button{background:#0b2635;border:1px solid var(--cyan);color:#eaffff;padding:12px 22px;font:800 12px monospace;letter-spacing:2px;cursor:pointer;box-shadow:0 0 16px #39f6ff33}
+button:hover{background:#123b4c;box-shadow:0 0 24px #39f6ff66}
+.controls{font:11px monospace;letter-spacing:1px;color:#7694a9;text-align:center;line-height:1.8;margin:14px 0}
+@media(max-width:600px){header{padding:16px}.hud{font-size:10px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="retro.html">SMOKE // STATION</a><a href="retro.html">← BACK TO RETRO</a></header>
+<main>
+<div class="kicker">02 // ARCADE · CLASSIC GRID COMBAT</div>
+<h1>TRON: LIGHTCYCLE</h1>
+<p class="sub">One arena. Two cycles. Every turn leaves a permanent wall. Make the rival crash before you run out of room.</p>
+<div class="hud"><span id="status">READY TO RIDE</span><span>YOU <b id="score">0</b> — CPU <b id="cpuScore">0</b></span><span id="round">ROUND 1</span></div>
+<div class="stage">
+<canvas id="game" width="960" height="600" aria-label="TRON lightcycle arena"></canvas>
+<div class="overlay" id="overlay"><div class="panel"><h2 id="result">ENTER THE GRID</h2><p id="message">Use the arrow keys to steer. Avoid the walls, your own trail, and the rival cycle.</p><button id="start">START RACE</button></div></div>
+</div>
+<div class="controls">ARROW KEYS / WASD TO STEER · SPACE TO PAUSE · ENTER TO RESTART</div>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const statusEl=document.getElementById('status'),scoreEl=document.getElementById('score'),cpuScoreEl=document.getElementById('cpuScore'),roundEl=document.getElementById('round'),overlay=document.getElementById('overlay'),resultEl=document.getElementById('result'),messageEl=document.getElementById('message'),startBtn=document.getElementById('start');
+const CELL=20,COLS=48,ROWS=30,DIRS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+let player,bot,occupied,timer=null,running=false,paused=false,playerScore=0,cpuScore=0,roundNo=1,stepMs=105;
+function key(x,y){return x+','+y}
+function resetRound(){
+ occupied=new Set();player={x:8,y:15,dir:[1,0],next:[1,0],trail:[],color:'#39f6ff'};bot={x:39,y:15,dir:[-1,0],next:[-1,0],trail:[],color:'#ff42d6'};
+ for(let x=0;x<COLS;x++){occupied.add(key(x,0));occupied.add(key(x,ROWS-1));}
+ for(let y=0;y<ROWS;y++){occupied.add(key(0,y));occupied.add(key(COLS-1,y));}
+ player.trail.push([player.x,player.y]);bot.trail.push([bot.x,bot.y]);occupied.add(key(player.x,player.y));occupied.add(key(bot.x,bot.y));draw();
+}
+function draw(){
+ ctx.fillStyle='#050910';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.strokeStyle='#102336';ctx.lineWidth=1;for(let x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(x*CELL,0);ctx.lineTo(x*CELL,canvas.height);ctx.stroke();}for(let y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*CELL);ctx.lineTo(canvas.width,y*CELL);ctx.stroke();}
+ function trail(c){ctx.save();ctx.shadowBlur=15;ctx.shadowColor=c.color;ctx.strokeStyle=c.color;ctx.lineWidth=7;ctx.lineCap='square';ctx.beginPath();c.trail.forEach((p,i)=>{const x=p[0]*CELL+CELL/2,y=p[1]*CELL+CELL/2;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();ctx.fillStyle='#fff';ctx.shadowBlur=12;ctx.fillRect(c.x*CELL+7,c.y*CELL+7,6,6);ctx.restore();}
+ trail(player);trail(bot);
+}
+function chooseBot(){
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1]],reverse=[-bot.dir[0],-bot.dir[1]];
+ const options=dirs.filter(d=>!(d[0]===reverse[0]&&d[1]===reverse[1]));
+ const safe=options.map(d=>({d,free:free(bot.x+d[0],bot.y+d[1]),space:lookAhead(bot.x+d[0],bot.y+d[1],d)})).filter(o=>o.free);
+ if(!safe.length)return bot.dir;
+ safe.sort((a,b)=>b.space-a.space);
+ const best=safe[0];return best.d;
+}
+function lookAhead(x,y,d){let n=0;while(n<12&&free(x+d[0]*(n+1),y+d[1]*(n+1)))n++;return n}
+function free(x,y){return x>0&&x<COLS-1&&y>0&&y<ROWS-1&&!occupied.has(key(x,y))}
+function move(c,isBot){
+ if(isBot)c.next=chooseBot();
+ c.dir=c.next;
+ const nx=c.x+c.dir[0],ny=c.y+c.dir[1];
+ if(!free(nx,ny))return false;
+ c.x=nx;c.y=ny;c.trail.push([nx,ny]);occupied.add(key(nx,ny));return true;
+}
+function finish(winner){
+ running=false;clearInterval(timer);timer=null;statusEl.textContent=winner==='player'?'YOU WIN THE ROUND':'CYCLE DESTROYED';
+ if(winner==='player')playerScore++;else if(winner==='bot')cpuScore++;
+ scoreEl.textContent=playerScore;cpuScoreEl.textContent=cpuScore;roundEl.textContent='ROUND '+roundNo;
+ resultEl.textContent=winner==='player'?'GRID DOMINATED':'CYCLE DESTROYED';
+ messageEl.textContent=winner==='player'?'The rival cycle hit a trail. Ready for another run?':'Your lightcycle hit a wall or trail. Take another shot.';
+ startBtn.textContent='NEXT ROUND';overlay.classList.remove('hidden');
+}
+function tick(){const p=move(player,false),b=move(bot,true);draw();if(!p&&!b){finish('bot');return}if(!p){finish('bot');return}if(!b){finish('player');return}}
+function startRound(){clearInterval(timer);resetRound();running=true;paused=false;overlay.classList.add('hidden');statusEl.textContent='RACE IN PROGRESS';roundEl.textContent='ROUND '+roundNo;timer=setInterval(tick,stepMs)}
+function togglePause(){if(!running)return;paused=!paused;if(paused){clearInterval(timer);timer=null;statusEl.textContent='PAUSED';resultEl.textContent='GRID PAUSED';messageEl.textContent='Press SPACE to continue the race.';startBtn.textContent='RESUME';overlay.classList.remove('hidden')}else{overlay.classList.add('hidden');statusEl.textContent='RACE IN PROGRESS';timer=setInterval(tick,stepMs)}}
+function steer(d){if(!running||paused)return;const reverse=[-player.dir[0],-player.dir[1]];if(d[0]===reverse[0]&&d[1]===reverse[1])return;player.next=d}
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase(),d=DIRS[e.key]||({w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[k]);if(d){e.preventDefault();steer(d)}if(e.code==='Space'){e.preventDefault();togglePause()}if(e.key==='Enter'&&!running){roundNo++;startRound()}});
+startBtn.addEventListener('click',()=>{if(paused){togglePause();return}if(!running){roundNo++;startRound()}});
+resetRound();
+})();
+</script>
+</body>
+</html>
