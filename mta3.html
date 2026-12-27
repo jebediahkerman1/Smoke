@@ -398,6 +398,36 @@ for(let i=0;i<30;i++){
 }
 // Enterable interiors: compact shop and apartment, with actual walk-in rooms.
 const buildings=[];
+let nextInteriorZone=0;
+function buildInteriorZone(name,kind){
+ const zoneX=1100+nextInteriorZone++*90,zoneZ=0,g=new THREE.Group();world.add(g);
+ const wall=mat(kind==="SHOP"?0xc5b99e:0xb8c5ce),floor=mat(kind==="SHOP"?0x71614c:0x786e66),trim=mat(0xe4d8bd);
+ // Each interior is a separate room well outside the playable city, with its own teleport zone.
+ block(28,.35,26,floor,zoneX,-.08,zoneZ,g);
+ block(28,8,.55,wall,zoneX,0,zoneZ-13,g);
+ block(.55,8,26,wall,zoneX-14,0,zoneZ,g);
+ block(.55,8,26,wall,zoneX+14,0,zoneZ,g);
+ block(9,8,.55,wall,zoneX-9.5,0,zoneZ+13,g);
+ block(9,8,.55,wall,zoneX+9.5,0,zoneZ+13,g);
+ block(10,.25,.5,trim,zoneX,7.7,zoneZ+13,g);
+ // Furnish the separate zone so it feels like a real place to explore.
+ if(kind==="SHOP"){
+  block(15,1.2,2,mat(0x60442e),zoneX,0.65,zoneZ-7,g);
+  block(15,.18,2,trim,zoneX,1.35,zoneZ-7,g);
+  for(let i=0;i<4;i++){block(2.5,2.8,1.2,mat([0x8b5740,0x426d7b,0x9b8546,0x557b55][i]),zoneX-10+i*6.5,1.4,zoneZ-11,g);}
+  block(5,1.1,3,mat(0x4e3b2e),zoneX+7,.55,zoneZ+3,g);
+ }else{
+  block(9,.65,5,mat(0x536b80),zoneX-6,.4,zoneZ-7,g);
+  block(9,.35,5,mat(0xd8d0bd),zoneX-6,.9,zoneZ-7,g);
+  block(5,1.1,3,mat(0x76533a),zoneX+7,.55,zoneZ-6,g);
+  block(5,1.7,.35,mat(0x6c4d3a),zoneX+7,.85,zoneZ+1,g);
+  block(4,.18,3,mat(0x8b7056),zoneX+7,2,zoneZ+1,g);
+  block(4,.7,2,mat(0x475b67),zoneX-7,.35,zoneZ+5,g);
+ }
+ const lamp=new THREE.PointLight(0xffd6a0,2.2,34,2);lamp.position.set(zoneX,6,zoneZ);g.add(lamp);
+ const exitMark=block(3,.08,1,mat(0x9ad66b),zoneX,0.14,zoneZ+10,g);
+ return {zone:new THREE.Vector3(zoneX,0,zoneZ),spawn:new THREE.Vector3(zoneX,0,zoneZ-3),exit:new THREE.Vector3(zoneX,0,zoneZ+8),group:g};
+}
 function makeEnterableBuilding(name,x,z,kind){
  const group=new THREE.Group();world.add(group);
  const wall=mat(kind==="SHOP"?0xb9a17e:0x9aabb5),floor=mat(kind==="SHOP"?0x75634d:0x6b747c),trim=mat(0xe2d6b8),inside=mat(0xd6c7a7),glass=mat(0x72b9c5,.35);
@@ -427,7 +457,7 @@ function makeEnterableBuilding(name,x,z,kind){
  }
  const sign=block(9,1.3,.25,mat(kind==="SHOP"?0x315d48:0x34495e),x,.4+H+0.8,z+D/2+.45,group);
  const label=kind==="SHOP"?"24/7 MARKET":"CITY APARTMENTS";
- buildings.push({name,x,z,group,door:new THREE.Vector3(x,0,z+D/2+3.5),inside:new THREE.Vector3(x,0,z+5),outside:new THREE.Vector3(x,0,z+D/2+5),kind});
+ const interior=buildInteriorZone(name,kind);buildings.push({name,x,z,group,door:new THREE.Vector3(x,0,z+D/2+3.5),inside:interior.spawn,outside:new THREE.Vector3(x,0,z+D/2+5),interiorExit:interior.exit,interiorZone:interior.zone,kind});
 }
 makeEnterableBuilding("24/7 MARKET",-120,72,"SHOP");
 makeEnterableBuilding("CITY APARTMENTS",120,120,"HOME");
@@ -490,12 +520,13 @@ function enter(){
  if(!started){started=true;overlay.hidden=true;}
  if(!inCar){
   if(currentBuilding){
-   playerPos.copy(currentBuilding.outside);player.position.copy(playerPos);currentBuilding=null;player.visible=true;say("You stepped outside.");return;
+   if(playerPos.distanceTo(currentBuilding.interiorExit)>5){say("Head to the green exit marker to leave.");return;}
+   playerPos.copy(currentBuilding.outside);player.position.set(playerPos.x,0,playerPos.z);playerY=0;currentBuilding=null;player.visible=true;say("You stepped outside.");return;
   }
   let nearestBuilding=null,buildingDistance=Infinity;
   for(const b of buildings){const d=playerPos.distanceTo(b.door);if(d<buildingDistance){buildingDistance=d;nearestBuilding=b;}}
   if(nearestBuilding&&buildingDistance<7){
-   currentBuilding=nearestBuilding;playerPos.copy(nearestBuilding.inside);player.position.copy(playerPos);player.visible=true;heading=Math.PI;say("Entered "+nearestBuilding.name+". Press E at the exit to leave.");return;
+   currentBuilding=nearestBuilding;playerPos.copy(nearestBuilding.inside);playerY=0;player.position.set(playerPos.x,0,playerPos.z);player.visible=true;heading=0;say("Entered "+nearestBuilding.name+". Explore the interior and press E at the green exit marker.");return;
   }
   let nearest=null,nearestDistance=Infinity;for(const vehicle of vehicles){const distance=playerPos.distanceTo(vehicle.position);if(distance<nearestDistance){nearest=vehicle;nearestDistance=distance;}}
   if(!nearest||nearestDistance>7){say('Get close to a parked car to steal it.');return;}
