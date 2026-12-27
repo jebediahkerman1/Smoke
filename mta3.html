@@ -38,8 +38,8 @@ import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 (() => {
 const mount=document.getElementById('game');
 const toastEl=document.getElementById('toast');
-// Declare the toast timer before any startup callbacks can call say().
-let toastTimer=0;
+// Store toast timing on window to avoid lexical initialization-order errors.
+window.__mta3ToastTimer=0;
 const speedEl=document.getElementById('speed');
 const districtEl=document.getElementById('district');
 const cashEl=document.getElementById('cash');
@@ -213,7 +213,7 @@ const pickups=[];const pickupMat=new THREE.MeshStandardMaterial({color:0xffdc48,
 for(let i=0;i<14;i++){const coin=new THREE.Mesh(new THREE.OctahedronGeometry(.8,0),pickupMat);coin.position.set((Math.floor(Math.random()*7)-3)*24+12,1.2,(Math.floor(Math.random()*7)-3)*24+12);coin.castShadow=true;world.add(coin);pickups.push(coin);}
 const keys={};let started=false,inCar=false,speed=0,heading=0,cash=250,rep=0,lastTime=0;const seen=new Set();
 setWeapon(selectedWeapon);
-function say(s){toastEl.textContent=s;toastTimer=3.4;}
+function say(s){toastEl.textContent=s;window.__mta3ToastTimer=3.4;}
 function enter(){
  if(!started){started=true;overlay.hidden=true;}
  if(!inCar){
@@ -269,7 +269,7 @@ for(let i=bullets.length-1;i>=0;i--){
 const target=new THREE.Vector3(activePos.x+Math.sin(heading)*13,0,activePos.z+Math.cos(heading)*13);const desired=new THREE.Vector3(activePos.x-Math.sin(heading)*18,currentBuilding?10:20,activePos.z-Math.cos(heading)*18);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
 for(const coin of pickups){coin.rotation.y+=dt*1.8;coin.rotation.x+=dt*.4;if(coin.visible&&activePos.distanceTo(coin.position)<3.3){coin.visible=false;cash+=50;rep+=1;cashEl.textContent=cash;repEl.textContent=rep;say('Cash collected! +$50');}}
 const district=Math.abs(activePos.z)>75?'COAST ROAD':Math.abs(activePos.x)>75?'OUTER SUBURBS':Math.abs(activePos.x)<30&&Math.abs(activePos.z)<30?'DOWNTOWN':'RESIDENTIAL';districtEl.textContent=district;if(!seen.has(district)){seen.add(district);rep+=5;repEl.textContent=rep;if(seen.size>1)say('New district discovered: '+district+' (+5 REP)');}
-speedEl.textContent=String(Math.round(Math.abs(speed)*2.5)).padStart(3,'0');document.getElementById('vehicleStat').textContent=inCar?'COMPACT':'ON FOOT';if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.textContent=inCar?'Cruise around and look for glowing cash.':'Walk up to any car and press E to take it.';}
+speedEl.textContent=String(Math.round(Math.abs(speed)*2.5)).padStart(3,'0');document.getElementById('vehicleStat').textContent=inCar?'COMPACT':'ON FOOT';if(window.__mta3ToastTimer>0){window.__mta3ToastTimer-=dt;if(window.__mta3ToastTimer<=0)toastEl.textContent=inCar?'Cruise around and look for glowing cash.':'Walk up to any car and press E to take it.';}
 drawMini(activePos);}
 function animate(t){requestAnimationFrame(animate);const dt=Math.min(.045,(t-lastTime)/1000||0);lastTime=t;update(dt);if(playerMixer)playerMixer.update(dt);renderer.render(scene,camera);}requestAnimationFrame(animate);
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;closeWheel();});
