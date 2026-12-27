@@ -12,15 +12,13 @@
   <script src="script.js" defer></script>
 
   <style>
-    .smokestation-launch{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:145px;margin:0 0 25px;padding:20px;text-decoration:none;overflow:hidden;background:#090d18;border:2px solid #40f6ff;box-shadow:0 0 0 3px #ff3ce8,0 0 22px #24eaff88,inset 0 0 25px #172c55;clip-path:polygon(0 8px,8px 8px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 8px) calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 8px),0 calc(100% - 8px))}
-    .smokestation-launch:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,#ffffff0b 0 1px,transparent 1px 4px),linear-gradient(110deg,transparent 15%,#00eaff22 48%,transparent 75%);animation:station-scan 4s linear infinite}
-    .smokestation-launch:after{content:"";position:absolute;inset:7px;border:1px dashed #ff4de1;pointer-events:none}
-    .launch-kicker,.launch-sub{font:700 10px/1.4 monospace;letter-spacing:3px;color:#a8c7db;text-align:center}
-    .launch-title{font:1000 clamp(40px,8vw,68px)/.95 monospace;letter-spacing:9px;color:#fff;text-shadow:4px 0 #ff38d1,-4px 0 #00eaff,0 0 18px #5dfaff;position:relative}
-    .launch-title:after{content:attr(data-text);position:absolute;inset:0;color:#ff43d7;clip-path:inset(48% 0 30%);transform:translate(4px,-2px);animation:station-glitch 2.2s steps(2,end) infinite}
-    .launch-sub b{color:#00f5ff}.smokestation-launch:hover{filter:brightness(1.35);transform:translateY(-2px);box-shadow:0 0 0 3px #ff3ce8,0 0 35px #24eaffaa}
-    @keyframes station-scan{to{background-position:0 90px,0 0}}@keyframes station-glitch{0%,88%,100%{transform:translate(0);clip-path:inset(48% 0 30%)}90%{transform:translate(-5px,2px);clip-path:inset(15% 0 68%)}94%{transform:translate(4px,-2px);clip-path:inset(65% 0 12%)}}
-    @media(prefers-reduced-motion:reduce){.smokestation-launch:before,.launch-title:after{animation:none}}
+    .main-nav .retro-nav{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;border:1px solid #38eaff;background:#080d18;color:#eaffff!important;font:900 11px/1 monospace!important;letter-spacing:2px;text-shadow:2px 0 #ff36d5,-2px 0 #27eaff;box-shadow:0 0 0 1px #ff36d5,0 0 12px #25eaff66;overflow:hidden;transition:transform .15s,box-shadow .15s}
+    .main-nav .retro-nav:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(0deg,#fff2 0 1px,transparent 1px 3px),linear-gradient(110deg,transparent 15%,#27eaff44 48%,transparent 75%);animation:retro-scan 3s linear infinite}
+    .main-nav .retro-nav:after{content:"";position:absolute;inset:7px auto auto 0;color:#ff43d7;opacity:0;clip-path:inset(40% 0 35%);transform:translate(3px,-1px);pointer-events:none;animation:retro-glitch 2.4s steps(2,end) infinite}
+    .main-nav .retro-nav:hover{color:#fff!important;transform:translateY(-2px);box-shadow:0 0 0 1px #ff36d5,0 0 20px #25eaffaa}
+    @keyframes retro-scan{to{background-position:0 70px,0 0}}
+    @keyframes retro-glitch{0%,88%,100%{opacity:0;transform:translate(0)}90%{opacity:1;transform:translate(-3px,1px);clip-path:inset(12% 0 72%)}94%{opacity:1;transform:translate(3px,-1px);clip-path:inset(66% 0 10%)}}
+    @media(prefers-reduced-motion:reduce){.main-nav .retro-nav:before,.main-nav .retro-nav:after{animation:none}}
   </style>
 
 </head>
@@ -54,7 +52,7 @@
     </aside>
     <div class="store-main">
       <div class="page-topline"><span>FEATURED &amp; RECOMMENDED</span><span class="topline-right">SMOKE STORE</span></div>
-      <a class="smokestation-launch" href="retro.html" aria-label="Enter SMOKESTATION retro games"><span class="launch-kicker">INSERT COIN · SMOKE ORIGINAL</span><span class="launch-title" data-text="RETRO">RETRO</span><span class="launch-sub">ENTER THE SMOKESTATION <b>▶</b></span></a>
+      
       <section class="hero-feature" aria-label="Featured game">
         <a class="feature-cover" href="game.html?game=neon-drift" aria-label="View Neon Drift">
           <div class="cover-sun"></div><div class="cover-grid"></div><div class="cover-road"></div><span class="cover-small">FEATURED GAME</span><strong>NEON<br>DRIFT</strong><span class="cover-tagline">DRIVE PAST TOMORROW</span>
