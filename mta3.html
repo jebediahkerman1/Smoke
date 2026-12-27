@@ -383,7 +383,7 @@ function installPlayerModel(type){
   const bounds=new THREE.Box3().setFromObject(character),height=Math.max(.01,bounds.max.y-bounds.min.y),scale=1.85/height;
   character.scale.setScalar(scale);character.position.y=-bounds.min.y*scale;
  }
- player.add(character);rebuildWeaponModels();
+ player.add(character);rebuildWeaponModels();loadInternetWeaponModels();
  playerMixer=new THREE.AnimationMixer(character);
  const clips=gltf.animations||[];
  for(const clip of clips){
@@ -730,6 +730,46 @@ function buildWeaponModel(type){
 }
 function equipWeaponModel(name){for(const [key,model] of Object.entries(weaponModels))model.visible=key===name&&name!=="unarmed";}
 function rebuildWeaponModels(){for(const model of Object.values(weaponModels))player.remove(model);for(const key of weapons)if(key!=="unarmed")weaponModels[key]=buildWeaponModel(key);equipWeaponModel(selectedWeapon);}
+const externalWeaponAssets={
+ pistol:"https://cdn.3dassets.dev/assets/19430/v1/model.glb",
+ rifle:"https://cdn.3dassets.dev/assets/19431/v1/model.glb"
+};
+function loadExternalWeapon(type,url){
+ const loader=new GLTFLoader();
+ loader.load(url,gltf=>{
+  const holder=weaponModels[type];if(!holder)return;
+  const model=gltf.scene;
+  model.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+  const targetLength=type==="rifle"?.68:.34;
+  const scale=targetLength/Math.max(size.z,.001);
+  model.scale.setScalar(scale);
+  model.rotation.y=Math.PI;
+  model.position.set(-(bounds.min.x+bounds.max.x)*.5*scale,-(bounds.min.y+bounds.max.y)*.5*scale,0);
+  model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
+  holder.clear();holder.add(model);
+  holder.userData.externalModel=model;
+  if(gltf.animations&&gltf.animations.length){
+   holder.userData.mixer=new THREE.AnimationMixer(model);
+   holder.userData.clips=gltf.animations;
+  }
+  console.info("MTA3 loaded CC0 "+type+" model",gltf.animations.map(c=>c.name));
+ },undefined,error=>console.warn("External "+type+" model unavailable; using built-in fallback",error));
+}
+function loadInternetWeaponModels(){
+ loadExternalWeapon("pistol",externalWeaponAssets.pistol);
+ loadExternalWeapon("rifle",externalWeaponAssets.rifle);
+}
+function animateWeaponShot(){
+ const model=weaponModels[selectedWeapon];if(!model)return;
+ model.userData.recoil=.14;
+ model.userData.recoilRotation=.13;
+ const mixer=model.userData.mixer,clips=model.userData.clips||[];
+ if(mixer){
+  const fire=clips.find(c=>/fire|shoot/i.test(c.name));
+  if(fire){mixer.stopAllAction();mixer.clipAction(fire).reset().setLoop(THREE.LoopOnce,1).play();}
+ }
+}
 let selectedWeapon="pistol",wheelOpen=false,wheelChoice="pistol";
 function setWeapon(name){selectedWeapon=name;weaponSlots.forEach(el=>el.classList.toggle("selected",el.dataset.weapon===name));equipWeaponModel(name);say("Selected: "+weaponNames[name]);}
 function openWheel(){if(!started||inCar||wheelOpen||phoneOpen)return;wheelOpen=true;wheelChoice=selectedWeapon;weaponWheel.classList.add("open");weaponSlots.forEach(el=>el.classList.toggle("selected",el.dataset.weapon===wheelChoice));}
@@ -796,9 +836,10 @@ function shoot(){
  if(!started||inCar||wheelOpen||phoneOpen||selectedWeapon==="unarmed"||shootCooldown>0)return;
  const config={pistol:{cooldown:.32,speed:75,count:1,spread:.025,color:0xffef9a},rifle:{cooldown:.13,speed:92,count:1,spread:.055,color:0xffe7a0},smg:{cooldown:.095,speed:82,count:1,spread:.09,color:0xffe7a0},sniper:{cooldown:1.05,speed:145,count:1,spread:.003,color:0xb9eaff},shotgun:{cooldown:.72,speed:58,count:7,spread:.28,color:0xffc36b},launcher:{cooldown:1.15,speed:42,count:1,spread:.015,color:0xff9b42},revolver:{cooldown:.48,speed:88,count:1,spread:.012,color:0xffe4a0}}[selectedWeapon];
  shootCooldown=config.cooldown;
+ animateWeaponShot();
  if(wantedDecay<=0)setWantedLevel(wantedLevel+1,"Police alerted by gunfire!");
  const shotId=++shotSerial;
- const origin=playerPos.clone();origin.y=1.35;
+ const origin=playerPos.clone();origin.y=1.35;origin.add(new THREE.Vector3(Math.sin(heading),0,Math.cos(heading)).multiplyScalar(.72));
  for(let i=0;i<config.count;i++){
   const spread=(Math.random()-.5)*config.spread;
   const dir=new THREE.Vector3(Math.sin(heading+spread),0,Math.cos(heading+spread));
@@ -887,7 +928,14 @@ function enter(){
  }
 }
 document.getElementById('startBtn').addEventListener('click',()=>{if(!started){started=true;overlay.hidden=true;}inCar=false;inHelicopter=false;activeHelicopter=null;speed=0;heading=0;playerPos.set(10,0,5);player.position.copy(playerPos);player.rotation.y=heading;player.visible=true;say('Welcome to Smoke City. You are on foot! Press E near a car to enter it.');});
-document.getElementById('enterMobile').addEventListener('click',enter);document.getElementById('shootMobile').addEventListener('click',shoot);renderer.domElement.addEventListener('pointerdown',e=>{if(e.button===0)shoot();});
+let mouseFiring=false;
+document.getElementById('enterMobile').addEventListener('click',enter);
+document.getElementById('shootMobile').addEventListener('pointerdown',e=>{e.preventDefault();mouseFiring=true;shoot();});
+document.getElementById('shootMobile').addEventListener('pointerup',()=>mouseFiring=false);
+document.getElementById('shootMobile').addEventListener('pointerleave',()=>mouseFiring=false);
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.button===0&&!wheelOpen&&!phoneOpen){mouseFiring=true;shoot();}});
+window.addEventListener('pointerup',()=>mouseFiring=false);
+window.addEventListener('pointercancel',()=>mouseFiring=false);
 function togglePhone(force){if(!started)return;phoneOpen=typeof force==="boolean"?force:!phoneOpen;phoneOverlay.classList.toggle("open",phoneOpen);phoneOverlay.setAttribute("aria-hidden",String(!phoneOpen));if(phoneOpen){for(const k in keys)keys[k]=false;document.getElementById("phoneCash").textContent="$"+cash;document.getElementById("phoneRep").textContent=rep+" REP";}}
 document.querySelectorAll("[data-phone-app]").forEach(button=>button.addEventListener("click",()=>{const app=button.dataset.phoneApp;if(app==="close"){togglePhone(false);return;}if(app==="map"){togglePhone(false);toggleMap(true);return;}if(app==="missions"){togglePhone(false);toggleMap(true);say("Open the mission panel to follow your next job.");return;}if(app==="stats"){document.getElementById("phoneCash").textContent="$"+cash;document.getElementById("phoneRep").textContent=rep+" REP";say("Your latest city stats are shown on your phone.");}if(app==="taxi"){togglePhone(false);callTaxi();}}));
 document.getElementById("phoneCash").textContent="$"+cash;
@@ -920,6 +968,7 @@ function drawMini(pos){
  ctx.save();ctx.translate(cx,cy);ctx.rotate(heading);ctx.fillStyle=inCar?'#f4d45e':'#62dcff';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,8);ctx.lineTo(0,5);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
 function update(dt){updateDayNight(dt);updateVehicleDamage(dt);
+ for(const model of Object.values(weaponModels)){if(model.userData.mixer)model.userData.mixer.update(dt);if(model.userData.recoil>0){const k=Math.min(1,dt*18);model.position.z+=(model.userData.recoil||0)*k;model.rotation.x+=(model.userData.recoilRotation||0)*k;model.userData.recoil=Math.max(0,(model.userData.recoil||0)-dt*.95);model.userData.recoilRotation=Math.max(0,(model.userData.recoilRotation||0)-dt*1.1);}}
  for(let i=weaponEffects.length-1;i>=0;i--){const fx=weaponEffects[i];fx.life-=dt;const ratio=Math.max(0,fx.life/fx.maxLife);fx.mesh.scale.setScalar(.45+1.8*(1-ratio));if(fx.mesh.material.transparent)fx.mesh.material.opacity=ratio;if(fx.light)fx.light.intensity=3.5*ratio;if(fx.life<=0){world.remove(fx.mesh);if(fx.light)world.remove(fx.light);fx.mesh.geometry.dispose();fx.mesh.material.dispose();weaponEffects.splice(i,1);}}
  for(const t of trafficCars){if(!t.mesh.userData.loadedModelType&&vehicleModels[t.modelType]&&vehicleModels[t.modelType]!=="loading")applyVehicleModel(vehicleModels[t.modelType],t.mesh,t.modelType);else if(vehicleModels[t.modelType]===undefined)requestVehicleModel(t.modelType);const nextDistance=t.distance+t.speed*dt,p=trafficPoint(nextDistance);if(!circleHitsBuilding(p.x,p.z,1.7))t.distance=nextDistance;const q=trafficPoint(t.distance);t.mesh.position.set(q.x,0,q.z);t.mesh.rotation.y=q.heading;}
  for(const npc of targets){
@@ -1003,7 +1052,7 @@ function update(dt){updateDayNight(dt);updateVehicleDamage(dt);
  if(!grounded||jumpVelocity>0){playerY+=jumpVelocity*dt;jumpVelocity-=22*dt;if(playerY<=0){playerY=0;jumpVelocity=0;grounded=true;}}
  player.position.set(playerPos.x,playerY,playerPos.z);player.rotation.y=heading;
 }
-shootCooldown=Math.max(0,shootCooldown-dt);
+shootCooldown=Math.max(0,shootCooldown-dt);if((keys.f||mouseFiring)&&started)shoot();
 const activePos=inCar?(inHelicopter&&activeHelicopter?activeHelicopter.mesh.position:car.position):playerPos;
  updateMission(dt,activePos);
  let nearDoor=false;
