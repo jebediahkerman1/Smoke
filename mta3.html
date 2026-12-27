@@ -34,6 +34,7 @@
 <script type="module">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 (() => {
 const mount=document.getElementById('game');
 const toastEl=document.getElementById('toast');
@@ -64,6 +65,9 @@ for(let i=0;i<42;i++){const x=(Math.random()-.5)*310,z=(Math.random()-.5)*250;if
 function makeCar(color,x,z,angle=0){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2.4,.8,4.2),mat(color));body.position.y=.85;body.castShadow=true;g.add(body);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.8,.8,1.9),mat(0xb5d5d9,.55));cabin.position.set(0,1.55,-.25);cabin.castShadow=true;g.add(cabin);const hood=new THREE.Mesh(new THREE.BoxGeometry(2.1,.35,1.1),mat(color));hood.position.set(0,1.05,1.3);g.add(hood);for(const xx of [-1.22,1.22])for(const zz of [-1.25,1.25]){const tire=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.25,8),black);tire.rotation.z=Math.PI/2;tire.position.set(xx,.45,zz);g.add(tire);}g.position.set(x,0,z);g.rotation.y=angle;world.add(g);return g;}
 let car=makeCar(0xf2c94c,4,5,Math.PI);const vehicles=[car];
 const carLoader=new GLTFLoader();
+const dracoLoader=new DRACOLoader();
+dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
+carLoader.setDRACOLoader(dracoLoader);
 carLoader.load("https://threejs.org/examples/models/gltf/ferrari.glb",gltf=>{
  const source=gltf.scene;
  source.scale.setScalar(0.85);
@@ -205,7 +209,8 @@ function shoot(){
 for(let i=0;i<14;i++){const x=(Math.floor(Math.random()*7)-3)*24+9,z=(Math.floor(Math.random()*7)-3)*24+9;if(Math.hypot(x-4,z-5)<14)continue;vehicles.push(makeCar([0xc55b49,0x477d9b,0xd8dedb,0x4b6e53,0x30363b][i%5],x,z,Math.random()*Math.PI*2));}
 const pickups=[];const pickupMat=new THREE.MeshStandardMaterial({color:0xffdc48,emissive:0x8b6400,emissiveIntensity:1.3,flatShading:true});
 for(let i=0;i<14;i++){const coin=new THREE.Mesh(new THREE.OctahedronGeometry(.8,0),pickupMat);coin.position.set((Math.floor(Math.random()*7)-3)*24+12,1.2,(Math.floor(Math.random()*7)-3)*24+12);coin.castShadow=true;world.add(coin);pickups.push(coin);}
-const keys={};let started=false,inCar=false,speed=0,heading=0,cash=250,rep=0,lastTime=0;let toastTimer=0;const seen=new Set();
+let toastTimer=0;
+const keys={};let started=false,inCar=false,speed=0,heading=0,cash=250,rep=0,lastTime=0;const seen=new Set();
 setWeapon(selectedWeapon);
 function say(s){toastEl.textContent=s;toastTimer=3.4;}
 function enter(){
