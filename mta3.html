@@ -345,7 +345,9 @@ function retargetParkourClip(sourceClip,sourceRoot,targetRoot,name){
  const tracks=[];
  for(const track of sourceClip.tracks){
   if(!track.name.endsWith(".quaternion"))continue;
-  const raw=track.name.slice(0,-11).split(/[|/:]/).pop();
+  const trackPath=track.name.slice(0,-11);
+  const bracket=trackPath.match(/\[([^\]]+)\]$/);
+  const raw=bracket?bracket[1]:trackPath.split(/[|/:.]/).pop();
   const key=normalizeRigBone(raw),src=sourceMap.get(key),dst=targetMap.get(key);
   if(!src||!dst)continue;
   const values=[];
@@ -388,50 +390,25 @@ function installPlayerModel(type){
   const name=clip.name==="Walk"?"Walking":clip.name==="Run"?"Running":clip.name;
   playerActions[name]=playerMixer.clipAction(clip);
  }
- // Use a jump clip bundled with this model; otherwise build a jump pose
- // using this character's own bones (never borrow another rig's tracks).
- let jumpClip=clips.find(c=>/jump|pular/i.test(c.name));
- if(!jumpClip){
-  const bones=[];character.traverse(node=>{if(node.isBone)bones.push(node);});
-  const findBone=part=>bones.find(b=>b.name.toLowerCase().replace(/[^a-z]/g,"").includes(part));
-  const times=[0,.12,.28,.48,.68],tracks=[];
-  const add=(part,poses)=>{
-   const bone=findBone(part);if(!bone)return;
-   const rest=bone.quaternion.clone(),values=[];
-   for(const pose of poses){
-    const offset=new THREE.Quaternion().setFromEuler(new THREE.Euler(...pose));
-    const q=rest.clone().multiply(offset);
-    values.push(q.x,q.y,q.z,q.w);
-   }
-   tracks.push(new THREE.QuaternionKeyframeTrack(bone.name+".quaternion",times,values));
-  };
-  // A compact, staggered jump: one knee leads while the other leg trails.
-  // Modest bends keep the feet away from the character's head.
-  add("leftupleg",[[0,0,0],[-.28,0,0],[-.48,0,0],[-.2,0,0],[0,0,0]]);
-  add("rightupleg",[[0,0,0],[.12,0,0],[.24,0,0],[.08,0,0],[0,0,0]]);
-  add("leftleg",[[0,0,0],[.42,0,0],[.62,0,0],[.25,0,0],[0,0,0]]);
-  add("rightleg",[[0,0,0],[-.12,0,0],[-.2,0,0],[-.08,0,0],[0,0,0]]);
-  add("leftarm",[[0,0,0],[-.3,0,.38],[-.42,0,.52],[-.2,0,.25],[0,0,0]]);
-  add("rightarm",[[0,0,0],[-.3,0,-.38],[-.42,0,-.52],[-.2,0,-.25],[0,0,0]]);
-  add("leftforearm",[[0,0,0],[-.22,0,0],[-.32,0,0],[-.12,0,0],[0,0,0]]);
-  add("rightforearm",[[0,0,0],[-.22,0,0],[-.32,0,0],[-.12,0,0],[0,0,0]]);
-  jumpClip=new THREE.AnimationClip("ProceduralJump",.68,tracks);
- }
- 
+ // Prefer the standalone Jump animation from the online Vinish humanoid pack.
+ // Do not accidentally select Jumping Jacks or another similarly named clip.
+ let jumpClip=clips.find(c=>c.name.trim().toLowerCase()==="jump");
  if(parkourSource&&type==="soldier"){
-  const importedJump=parkourAnimations.find(c=>/jump in place|running jump|jump/i.test(c.name));
-  const importedClimb=parkourAnimations.find(c=>/ladder climb up|climb.*up/i.test(c.name));
+  const importedJump=parkourAnimations.find(c=>c.name.trim().toLowerCase()==="jump");
+  const importedClimb=parkourAnimations.find(c=>/^(ladder climb up|climb up)$/i.test(c.name.trim()));
   const mappedJump=importedJump&&retargetParkourClip(importedJump,parkourSource,character,"InternetJump");
   const mappedClimb=importedClimb&&retargetParkourClip(importedClimb,parkourSource,character,"InternetClimb");
-  if(mappedJump)jumpClip=mappedJump;
-  if(mappedClimb)playerActions.Climbing=playerMixer.clipAction(mappedClimb);
+  if(mappedJump&&mappedJump.tracks.length>8)jumpClip=mappedJump;
+  if(mappedClimb&&mappedClimb.tracks.length)playerActions.Climbing=playerMixer.clipAction(mappedClimb);
+  console.info("MTA3 online jump:",mappedJump&&mappedJump.tracks.length>8?importedJump.name:(jumpClip?"character Jump":"physics only"));
  }
- if(jumpClip&&jumpClip.tracks.length)playerActions.Jumping=playerMixer.clipAction(jumpClip);
+ if(!jumpClip)console.warn("No compatible Jump clip found; using physics-only jump, not the old procedural pose.");
+ if(jumpClip&&jumpClip.tracks.length){playerActions.Jumping=playerMixer.clipAction(jumpClip);playerActions.Jumping.setLoop(THREE.LoopOnce,1);playerActions.Jumping.clampWhenFinished=true;}
  const chooseAction=name=>{
   const action=playerActions[name];if(!action||activePlayerAction===name)return;
   if(activePlayerAction&&playerActions[activePlayerAction])playerActions[activePlayerAction].fadeOut(.1);
   activePlayerAction=name;
-  if(name==="Jumping"){action.reset();action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.fadeIn(.06).play();}
+  if(name==="Jumping"){action.reset();action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.timeScale=1.65;action.fadeIn(.1).play();}
   else{action.setLoop(THREE.LoopRepeat,Infinity);action.clampWhenFinished=false;action.reset().fadeIn(.16).play();}
  };
  player.userData.chooseAction=chooseAction;
