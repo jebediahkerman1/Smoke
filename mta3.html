@@ -221,6 +221,22 @@ for(let i=0;i<3;i++){const x=-255+i*75,z=-350;if(!isRoadClear(x,z,12))continue;b
 for(const x of [-125,125]){addBuildingSolid(x,-390,2.8,3.3);block(4,42,5,mat(0x68777b),x,5,-390);block(5,2,7,mat(0x68777b),x,46,-390);for(let cable=-1;cable<=1;cable++){const wire=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,105,5),mat(0xadb9b7));wire.position.set(x+cable*2,28,-390);wire.rotation.z=.08*cable;world.add(wire);}}
 
 function makeCar(color,x,z,angle=0){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2.4,.8,4.2),mat(color));body.position.y=.85;body.castShadow=true;g.add(body);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.8,.8,1.9),mat(0xb5d5d9,.55));cabin.position.set(0,1.55,-.25);cabin.castShadow=true;g.add(cabin);const hood=new THREE.Mesh(new THREE.BoxGeometry(2.1,.35,1.1),mat(color));hood.position.set(0,1.05,1.3);g.add(hood);for(const xx of [-1.22,1.22])for(const zz of [-1.25,1.25]){const tire=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.25,8),black);tire.rotation.z=Math.PI/2;tire.position.set(xx,.45,zz);g.add(tire);}g.position.set(x,0,z);g.rotation.y=angle;world.add(g);return g;}
+const helicopters=[];
+function makeHelicopter(x,z,color=0x344b55){
+ const g=new THREE.Group(),hull=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),mat(color));
+ hull.scale.set(1.05,.72,1.65);hull.position.y=2.05;hull.castShadow=true;g.add(hull);
+ const cockpit=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshStandardMaterial({color:0x8fc5d8,roughness:.22,metalness:.25,transparent:true,opacity:.78}));
+ cockpit.scale.set(.82,.53,.72);cockpit.position.set(0,2.2,.92);g.add(cockpit);
+ const tail=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,3.8,8),mat(color));tail.rotation.x=Math.PI/2;tail.position.set(0,2.18,-2.55);g.add(tail);
+ const fin=new THREE.Mesh(new THREE.BoxGeometry(.12,.95,.62),mat(color));fin.position.set(0,2.55,-4.25);g.add(fin);
+ const rotor=new THREE.Group();rotor.position.set(0,2.82,0);g.add(rotor);
+ for(let i=0;i<4;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.18,.045,6.5),mat(0x20282d));blade.rotation.y=i*Math.PI/2;rotor.add(blade);}
+ const tailRotor=new THREE.Group();tailRotor.position.set(0,2.35,-4.35);g.add(tailRotor);
+ for(let i=0;i<3;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.09,.95,.08),mat(0x20282d));blade.rotation.z=i*Math.PI/3;tailRotor.add(blade);}
+ for(const side of [-1,1]){const skid=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,3.1,7),black);skid.rotation.z=Math.PI/2;skid.position.set(side*.9,1.15,0);g.add(skid);const strut=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1,6),black);strut.position.set(side*.72,1.55,0);g.add(strut);}
+ g.position.set(x,0,z);world.add(g);return {mesh:g,rotor,tailRotor,altitude:0,heading:0,velocity:0};
+}
+helicopters.push(makeHelicopter(-125,-105,0x354d59),makeHelicopter(135,115,0x59634a));
 let car=makeCar(0xf2c94c,4,5,Math.PI);const vehicles=[car];
 const carLoader=new GLTFLoader();
 const dracoLoader=new DRACOLoader();
@@ -359,11 +375,15 @@ const crowdLoader=new GLTFLoader();
 function attachNPCModel(npc,gltf){
  const model=cloneSkinnedModel(gltf.scene);
  model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
- const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.01,bounds.max.y-bounds.min.y),scale=1.9/height;
+ model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.01,bounds.max.y-bounds.min.y);
+ const scale=Math.max(.00001,Math.min(100,1.85/height));
  model.scale.setScalar(scale);model.position.y=-bounds.min.y*scale;npc.add(model);
  const mixer=new THREE.AnimationMixer(model),clips=gltf.animations||[];
  const findClip=key=>clips.find(c=>c.name.toLowerCase().includes(key));
- const walkClip=findClip("walk"),idleClip=findClip("idle");
+ const fallbackClip=clips.find(c=>/walk|run|idle|stand/i.test(c.name))||clips[0]||null;
+ const walkClip=findClip("walk")||findClip("run")||fallbackClip;
+ const idleClip=findClip("idle")||findClip("stand")||fallbackClip;
  const actor=targets.find(item=>item.mesh===npc);
  if(actor){
   actor.mixer=mixer;actor.walkAction=walkClip?mixer.clipAction(walkClip):null;
@@ -567,7 +587,7 @@ for(let i=0;i<12;i++){
 }
 const pickups=[];const pickupMat=new THREE.MeshStandardMaterial({color:0xffdc48,emissive:0x8b6400,emissiveIntensity:1.3,flatShading:true});
 for(let i=0;i<45;i++){const coin=new THREE.Mesh(new THREE.OctahedronGeometry(.8,0),pickupMat);coin.position.set((Math.random()-.5)*640,1.2,(Math.random()-.5)*580);coin.castShadow=true;world.add(coin);pickups.push(coin);}
-const keys={};let started=false,inCar=false,speed=0,heading=0,cash=250,rep=0,lastTime=0,cameraMode=3;const seen=new Set();
+const keys={};let started=false,inCar=false,inHelicopter=false,activeHelicopter=null,speed=0,heading=0,cash=250,rep=0,lastTime=0,cameraMode=3;const seen=new Set();
 let phoneOpen=false;const phoneOverlay=document.getElementById("phoneOverlay");
 function say(s){toastEl.textContent=s;window.__mta3ToastTimer=3.4;}
 setWeapon(selectedWeapon);
@@ -583,12 +603,16 @@ function enter(){
   if(nearestBuilding&&buildingDistance<7){
    currentBuilding=nearestBuilding;playerPos.copy(nearestBuilding.inside);playerY=0;player.position.set(playerPos.x,0,playerPos.z);player.visible=true;heading=0;say("Entered "+nearestBuilding.name+". Explore the interior and press E at the green exit marker.");return;
   }
+  let nearestHeli=null,heliDistance=Infinity;for(const heli of helicopters){const d=playerPos.distanceTo(new THREE.Vector3(heli.mesh.position.x,0,heli.mesh.position.z));if(d<heliDistance){nearestHeli=heli;heliDistance=d;}}
   let nearest=null,nearestDistance=Infinity;for(const vehicle of vehicles){const distance=playerPos.distanceTo(vehicle.position);if(distance<nearestDistance){nearest=vehicle;nearestDistance=distance;}}
-  if(!nearest||nearestDistance>7){say('Get close to a parked car to steal it.');return;}
-  car=nearest;heading=car.rotation.y;inCar=true;player.visible=false;say(car===vehicles[0]?'You got back into your compact.':'CAR STOLEN! You took a new ride.');
+  if(nearestHeli&&heliDistance<7&&heliDistance<nearestDistance){activeHelicopter=nearestHeli;inHelicopter=true;inCar=true;heading=activeHelicopter.heading;speed=0;player.visible=false;say('Helicopter ready! W/S move, A/D steer, SPACE climb, CTRL descend. Press E to land and exit.');return;}
+  if(!nearest||nearestDistance>7){say('Get close to a car or helicopter to enter it.');return;}
+  car=nearest;inHelicopter=false;activeHelicopter=null;heading=car.rotation.y;inCar=true;player.visible=false;say(car===vehicles[0]?'You got back into your compact.':'CAR STOLEN! You took a new ride.');
  }else{
-  inCar=false;speed=0;playerPos.set(car.position.x+Math.cos(heading)*3,0,car.position.z-Math.sin(heading)*3);
-  player.position.copy(playerPos);player.rotation.y=heading;player.visible=true;say('On foot! Click or press F to shoot. Stay close to your car to re-enter.');
+  if(inHelicopter&&activeHelicopter){if(activeHelicopter.altitude>1.2){say('Land close to the ground before exiting.');return;}playerPos.set(activeHelicopter.mesh.position.x+3,0,activeHelicopter.mesh.position.z);}
+  else playerPos.set(car.position.x+Math.cos(heading)*3,0,car.position.z-Math.sin(heading)*3);
+  inCar=false;inHelicopter=false;activeHelicopter=null;speed=0;
+  player.position.copy(playerPos);player.rotation.y=heading;player.visible=true;say('On foot! Click or press F to shoot. Stay close to your vehicle to re-enter.');
  }
 }
 document.getElementById('startBtn').addEventListener('click',()=>{if(!started){started=true;overlay.hidden=true;}inCar=true;player.visible=false;say('Welcome to Smoke City. Press E near any car to take it!');});
@@ -596,7 +620,7 @@ document.getElementById('enterMobile').addEventListener('click',enter);document.
 function togglePhone(force){if(!started)return;phoneOpen=typeof force==="boolean"?force:!phoneOpen;phoneOverlay.classList.toggle("open",phoneOpen);phoneOverlay.setAttribute("aria-hidden",String(!phoneOpen));if(phoneOpen){for(const k in keys)keys[k]=false;document.getElementById("phoneCash").textContent="$"+cash;document.getElementById("phoneRep").textContent=rep+" REP";}}
 document.querySelectorAll("[data-phone-app]").forEach(button=>button.addEventListener("click",()=>{const app=button.dataset.phoneApp;if(app==="close"){togglePhone(false);return;}if(app==="map"){togglePhone(false);toggleMap(true);return;}if(app==="missions"){togglePhone(false);toggleMap(true);say("Open the mission panel to follow your next job.");return;}if(app==="stats"){document.getElementById("phoneCash").textContent="$"+cash;document.getElementById("phoneRep").textContent=rep+" REP";say("Your latest city stats are shown on your phone.");}}));
 document.getElementById("phoneCash").textContent="$"+cash;
-window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==="p"&&!e.repeat){togglePhone();e.preventDefault();return;}if(k==="escape"&&phoneOpen){togglePhone(false);return;}if(phoneOpen){e.preventDefault();return;}keys[k]=true;if(k==='m'&&!e.repeat){toggleMap();}if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k===' '&&!e.repeat&&!inCar&&started&&grounded){jumpVelocity=8.8;grounded=false;}if(k==='q'&&!e.repeat)openWheel();if(k==='e'&&!e.repeat)enter();if(k==='f'&&!e.repeat)shoot();if((k==='1'||k==='3')&&!e.repeat){cameraMode=k==='1'?1:3;say(cameraMode===1?'First-person camera':'Third-person camera');}if(k==='r'&&!e.repeat){car.position.set(4,0,5);heading=Math.PI;speed=0;say('Vehicle recovered.');}});
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==="p"&&!e.repeat){togglePhone();e.preventDefault();return;}if(k==="escape"&&phoneOpen){togglePhone(false);return;}if(phoneOpen){e.preventDefault();return;}keys[k]=true;if(k==='m'&&!e.repeat){toggleMap();}if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k===' '&&!e.repeat&&!inCar&&started&&grounded){jumpVelocity=8.8;grounded=false;}if(k==='q'&&!e.repeat)openWheel();if(k==='e'&&!e.repeat)enter();if(k==='f'&&!e.repeat)shoot();if((k==='1'||k==='3')&&!e.repeat){cameraMode=k==='1'?1:3;say(cameraMode===1?'First-person camera':'Third-person camera');}if(k==='r'&&!e.repeat){if(inHelicopter&&activeHelicopter){activeHelicopter.mesh.position.set(-125,0,-105);activeHelicopter.altitude=0;activeHelicopter.velocity=0;activeHelicopter.heading=0;}else{car.position.set(4,0,5);heading=Math.PI;}speed=0;say('Vehicle recovered.');}});
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if(k==='q')closeWheel();});
 document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const down=e=>{e.preventDefault();keys[k==='space'?' ':k]=true;};const up=e=>{e.preventDefault();keys[k==='space'?' ':k]=false;};btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointerleave',up);btn.addEventListener('pointercancel',up);});
 function resize(){const w=mount.clientWidth,h=mount.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(mount);resize();
@@ -657,7 +681,19 @@ function update(dt){updateDayNight(dt);
   }
   if(npc.bubble.remaining>0){npc.bubble.remaining-=dt;if(npc.bubble.remaining<=0)npc.bubble.sprite.visible=false;}
  }
- if(inCar){const accel=(keys.w||keys.arrowup)?21:0,brake=(keys.s||keys.arrowdown)?25:0;speed+=accel*dt;speed-=brake*dt;if(!accel&&!brake)speed*=Math.pow(.965,dt*60);speed=Math.max(-10,Math.min(48,speed));const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);if(steer)heading-=steer*dt*(1.45+Math.min(Math.abs(speed)/25,1.2))*(speed<0?-1:1)*(keys[' ']?1.6:1);car.rotation.y=heading;moveWithBuildingCollision(car.position,Math.sin(heading)*speed*dt,Math.cos(heading)*speed*dt,1.85);car.position.x=Math.max(-340,Math.min(340,car.position.x));car.position.z=Math.max(-340,Math.min(340,car.position.z));}else{
+ if(inCar&&inHelicopter&&activeHelicopter){
+ const heli=activeHelicopter,steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);
+ heli.heading-=steer*dt*1.35;heading=heli.heading;
+ const thrust=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
+ heli.velocity+=thrust*dt*12;if(!thrust)heli.velocity*=Math.pow(.975,dt*60);
+ heli.velocity=Math.max(-12,Math.min(28,heli.velocity));
+ heli.altitude+=(keys[" "]?1:0)*dt*10-(keys.control?1:0)*dt*9;
+ heli.altitude=Math.max(0,Math.min(65,heli.altitude));
+ heli.mesh.position.y=heli.altitude;heli.mesh.rotation.y=heli.heading;
+ heli.mesh.position.x=Math.max(-340,Math.min(340,heli.mesh.position.x+Math.sin(heli.heading)*heli.velocity*dt));
+ heli.mesh.position.z=Math.max(-340,Math.min(340,heli.mesh.position.z+Math.cos(heli.heading)*heli.velocity*dt));
+ heli.rotor.rotation.y+=dt*(heli.altitude>1?32:8);heli.tailRotor.rotation.x+=dt*28;speed=heli.velocity;
+}else if(inCar){const accel=(keys.w||keys.arrowup)?21:0,brake=(keys.s||keys.arrowdown)?25:0;speed+=accel*dt;speed-=brake*dt;if(!accel&&!brake)speed*=Math.pow(.965,dt*60);speed=Math.max(-10,Math.min(48,speed));const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);if(steer)heading-=steer*dt*(1.45+Math.min(Math.abs(speed)/25,1.2))*(speed<0?-1:1)*(keys[' ']?1.6:1);car.rotation.y=heading;moveWithBuildingCollision(car.position,Math.sin(heading)*speed*dt,Math.cos(heading)*speed*dt,1.85);car.position.x=Math.max(-340,Math.min(340,car.position.x));car.position.z=Math.max(-340,Math.min(340,car.position.z));}else{
  speed=0;
  const walk=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
  const sprinting=!!keys.shift&&walk!==0;
@@ -672,7 +708,7 @@ function update(dt){updateDayNight(dt);
  player.position.set(playerPos.x,playerY,playerPos.z);player.rotation.y=heading;
 }
 shootCooldown=Math.max(0,shootCooldown-dt);
-const activePos=inCar?car.position:playerPos;
+const activePos=inCar?(inHelicopter&&activeHelicopter?activeHelicopter.mesh.position:car.position):playerPos;
  updateMission(dt,activePos);
  let nearDoor=false;
  if(!inCar){
@@ -703,15 +739,15 @@ let target,desired;
   // Lock first-person view to the player's eyes, including while jumping.
   camera.position.copy(desired);
  }else{
-  target=new THREE.Vector3(activePos.x+Math.sin(heading)*2,inCar?1.4:playerY+1.15,activePos.z+Math.cos(heading)*2);
-  const followDistance=inCar?9:5.5;
-  desired=new THREE.Vector3(activePos.x-Math.sin(heading)*followDistance,inCar?4.8:3.5+playerY,activePos.z-Math.cos(heading)*followDistance);
+  target=new THREE.Vector3(activePos.x+Math.sin(heading)*2,inCar?(inHelicopter?activePos.y+2.2:1.4):playerY+1.15,activePos.z+Math.cos(heading)*2);
+  const followDistance=inCar?(inHelicopter?13:9):5.5;
+  desired=new THREE.Vector3(activePos.x-Math.sin(heading)*followDistance,inCar?(inHelicopter?activePos.y+7:4.8):3.5+playerY,activePos.z-Math.cos(heading)*followDistance);
   camera.position.lerp(desired,1-Math.pow(.001,dt));
  }
  camera.lookAt(target);
 for(const coin of pickups){coin.rotation.y+=dt*1.8;coin.rotation.x+=dt*.4;if(coin.visible&&activePos.distanceTo(coin.position)<3.3){coin.visible=false;cash+=50;rep+=1;cashEl.textContent=cash;repEl.textContent=rep;say('Cash collected! +$50');}}
 const district=Math.abs(activePos.z)>75?'COAST ROAD':Math.abs(activePos.x)>75?'OUTER SUBURBS':Math.abs(activePos.x)<30&&Math.abs(activePos.z)<30?'DOWNTOWN':'RESIDENTIAL';districtEl.textContent=district;if(!seen.has(district)){seen.add(district);rep+=5;repEl.textContent=rep;if(seen.size>1)say('New district discovered: '+district+' (+5 REP)');}
-speedEl.textContent=String(Math.round(Math.abs(speed)*2.5)).padStart(3,'0');document.getElementById('vehicleStat').textContent=inCar?'COMPACT':'ON FOOT';if(window.__mta3ToastTimer>0){window.__mta3ToastTimer-=dt;if(window.__mta3ToastTimer<=0)toastEl.textContent=inCar?'Cruise around and look for glowing cash.':'Walk up to any car and press E to take it.';}
+speedEl.textContent=String(Math.round(Math.abs(speed)*2.5)).padStart(3,'0');document.getElementById('vehicleStat').textContent=inCar?(inHelicopter?'HELICOPTER':'COMPACT'):'ON FOOT';if(window.__mta3ToastTimer>0){window.__mta3ToastTimer-=dt;if(window.__mta3ToastTimer<=0)toastEl.textContent=inCar?'Cruise around and look for glowing cash.':'Walk up to any car and press E to take it.';}
 drawMini(activePos);}
 function animate(t){requestAnimationFrame(animate);const dt=Math.min(.045,(t-lastTime)/1000||0);lastTime=t;update(dt);if(playerMixer)playerMixer.update(dt);renderer.render(scene,camera);}requestAnimationFrame(animate);
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;closeWheel();});
