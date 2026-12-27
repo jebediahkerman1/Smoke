@@ -26,7 +26,7 @@
 </section>
 <aside class="side">
 <div class="panel"><h2>DRIVING CONTROLS</h2><div class="keyrow"><kbd>W</kbd><span>Accelerate</span></div><div class="keyrow"><kbd>S</kbd><span>Reverse / brake</span></div><div class="keyrow"><kbd>A</kbd><kbd>D</kbd><span>Steer</span></div><div class="keyrow"><kbd>E</kbd><span>Steal / exit nearby cars</span></div><div class="keyrow"><kbd>HOLD Q</kbd><span>Open weapon wheel</span></div><div class="keyrow"><kbd>CLICK / F</kbd><span>Use selected weapon</span></div><div class="keyrow"><kbd>E</kbd><span>Enter / exit buildings</span></div><div class="keyrow"><kbd>SPACE</kbd><span>Handbrake turn</span></div><p class="note">Walk up to ANY car and press E to take it. Press E again to get out. This demo saves no data.</p></div>
-<div class="panel"><h2>CITY ACTIVITIES</h2><div class="mission"><span>Collect cash pickups</span><b>+$50</b></div><div class="mission"><span>Discover districts</span><b>+REP</b></div><div class="mission"><span>Take a scenic drive</span><b>FREE</b></div><p class="note">This is an original parody game inspired by open-world driving games, not an official GTA game.</p></div>
+<div class="panel"><h2>CITY ACTIVITIES</h2><div class="mission"><span>Collect cash pickups</span><b>+$50</b></div><div class="mission"><span>Discover districts</span><b>+REP</b></div><div class="mission"><span>Take a scenic drive</span><b>FREE</b></div><p class="note">Civilian character models by vinish.dev (CC BY 4.0). This is an original parody game inspired by open-world driving games, not an official GTA game.</p></div>
 <div class="panel"><h2>CITY GUIDE</h2><p>🏙️ Downtown towers</p><p>🏘️ Low-rise suburbs</p><p>🌴 Palm-lined coast</p><p>🛣️ Crossroads and ring roads</p><p>🟡 Yellow car = your ride</p></div>
 </aside>
 </div>
@@ -35,6 +35,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
 (() => {
 const mount=document.getElementById('game');
 const toastEl=document.getElementById('toast');
@@ -180,6 +181,33 @@ playerLoader.load(
  error=>console.warn("Animated player model could not load; keeping the built-in character.",error)
 );
 const playerPos=new THREE.Vector3(7,0,5);
+const targets=[];
+const npcModelUrls=[
+ "https://vinish-models.pages.dev/casual-people/man-in-hoodie.glb",
+ "https://vinish-models.pages.dev/casual-people/woman-in-summer-dress.glb",
+ "https://vinish-models.pages.dev/casual-people/man-in-shorts-and-cap.glb",
+ "https://vinish-models.pages.dev/casual-people/woman-in-denim-jacket.glb",
+ "https://vinish-models.pages.dev/casual-people/man-in-flannel-shirt.glb",
+ "https://vinish-models.pages.dev/casual-people/woman-in-oversized-sweater.glb",
+ "https://vinish-models.pages.dev/casual-people/older-man-in-cardigan.glb",
+ "https://vinish-models.pages.dev/casual-people/woman-in-puffer-jacket.glb",
+ "https://vinish-models.pages.dev/casual-people/man-with-backpack.glb",
+ "https://vinish-models.pages.dev/casual-people/woman-in-dungarees.glb",
+ "https://vinish-models.pages.dev/casual-people/man-in-polo-shirt.glb",
+ "https://vinish-models.pages.dev/casual-people/woman-in-tracksuit.glb"
+];
+const npcTemplates=[];
+const npcLoader=new GLTFLoader();
+npcLoader.setDRACOLoader(dracoLoader);
+const ambientLines=[
+ "Lovely weather we're having.","Have you seen the traffic today?","I need to get home.",
+ "This city never sleeps.","Did you hear that?","I could use a coffee.",
+ "The buses are always late.","Nice car. Wonder who owns it.","Keep moving, nothing to see here.",
+ "I heard downtown is getting renovated.","Anyone know what time it is?","I should call my brother.",
+ "These streets are a mess.","I'm just heading to the shops.","Stay safe out there.",
+ "I can't believe the price of rent.","Maybe I'll take the coast road.","What a day...",
+ "You new around here?","I miss the old neighbourhood."
+];
 function makeNPC(){
  const npc=new THREE.Group();
  const skin=mat([0xe0ad88,0x9b6748,0xf0c6a0,0x704b38][Math.floor(Math.random()*4)]);
@@ -189,24 +217,59 @@ function makeNPC(){
  block(.68,.82,.38,shirt,0,.85,0,npc);
  block(.25,.72,.27,pants,-.19,.08,0,npc);block(.25,.72,.27,pants,.19,.08,0,npc);
  block(.27,.16,.42,shoes,-.19,-.02,.08,npc);block(.27,.16,.42,shoes,.19,-.02,.08,npc);
- for(const side of [-1,1]){
-  const arm=block(.22,.72,.25,shirt,side*.48,1.02,0,npc);arm.rotation.z=side*-.12;
-  const hand=new THREE.Mesh(new THREE.SphereGeometry(.13,7,6),skin);hand.position.set(side*.5,.62,.02);npc.add(hand);
- }
+ for(const side of [-1,1]){const arm=block(.22,.72,.25,shirt,side*.48,1.02,0,npc);arm.rotation.z=side*-.12;const hand=new THREE.Mesh(new THREE.SphereGeometry(.13,7,6),skin);hand.position.set(side*.5,.62,.02);npc.add(hand);}
  const head=new THREE.Mesh(new THREE.SphereGeometry(.29,9,8),skin);head.position.y=1.98;npc.add(head);
  const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.3,9,6,0,Math.PI*2,0,Math.PI*.55),hair);hairCap.position.y=2.08;npc.add(hairCap);
- const eyeMat=mat(0x202020);
- for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),eyeMat);eye.position.set(side*.105,2.01,.26);npc.add(eye);}
+ const eyeMat=mat(0x202020);for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),eyeMat);eye.position.set(side*.105,2.01,.26);npc.add(eye);}
  if(Math.random()<.28){const hat=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.1,8),mat(0x343b45));hat.position.y=2.3;npc.add(hat);}
  return npc;
 }
-const targets=[];
+function makeSpeechBubble(){
+ const canvas=document.createElement("canvas");canvas.width=512;canvas.height=160;
+ const ctx=canvas.getContext("2d");const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));
+ sprite.scale.set(4.6,1.42,1);sprite.position.y=2.65;sprite.visible=false;
+ return {sprite,canvas,ctx,texture,remaining:0};
+}
+function showNPCLine(npc,line){
+ const b=npc.bubble,bctx=b.ctx;
+ bctx.clearRect(0,0,512,160);
+ bctx.fillStyle="rgba(12,19,24,.91)";bctx.strokeStyle="rgba(255,255,255,.9)";bctx.lineWidth=5;
+ bctx.beginPath();bctx.roundRect(7,7,498,132,24);bctx.fill();bctx.stroke();
+ bctx.fillStyle="#fff";bctx.font="bold 27px system-ui, sans-serif";bctx.textAlign="center";bctx.textBaseline="middle";
+ let words=line.split(" "),rows=[""],row=0;
+ for(const word of words){const test=(rows[row]+" "+word).trim();if(bctx.measureText(test).width>450&&rows[row]){rows.push(word);row++;}else rows[row]=test;}
+ rows.slice(0,2).forEach((v,i)=>bctx.fillText(v,256,62+(i-(Math.min(rows.length,2)-1)/2)*34));
+ b.texture.needsUpdate=true;b.remaining=3.2;b.sprite.visible=true;npc.nextTalk=5+Math.random()*9;
+}
 for(let i=0;i<30;i++){
  const x=(Math.random()-.5)*620,z=(Math.random()-.5)*560;
  if(Math.hypot(x-4,z-5)<18)continue;
- const npc=makeNPC();
- npc.position.set(x,0,z);world.add(npc);targets.push({mesh:npc,alive:true});
+ const npc=makeNPC();npc.position.set(x,0,z);world.add(npc);
+ const bubble=makeSpeechBubble();npc.add(bubble.sprite);
+ targets.push({mesh:npc,alive:true,mixer:null,action:null,bubble,speed:1.05+Math.random()*.65,
+  heading:Math.random()*Math.PI*2,destination:new THREE.Vector3(x+(Math.random()-.5)*28,0,z+(Math.random()-.5)*28),
+  think:1+Math.random()*5,nextTalk:4+Math.random()*12,walkPhase:Math.random()*Math.PI*2});
 }
+npcModelUrls.forEach((url,index)=>{
+ npcLoader.load(url,gltf=>{
+  npcTemplates[index]={scene:gltf.scene,animations:gltf.animations};
+  gltf.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
+  targets.forEach((npc,i)=>{
+   if(i%npcModelUrls.length!==index)return;
+   const model=cloneSkeleton(gltf.scene);model.scale.setScalar(1);
+   model.position.set(0,0,0);model.rotation.y=0;
+   npc.mesh.clear();npc.mesh.add(model);npc.model=model;
+   if(gltf.animations.length){
+    npc.mixer=new THREE.AnimationMixer(model);
+    const idle=THREE.AnimationClip.findByName(gltf.animations,"Idle")||gltf.animations[0];
+    const walk=THREE.AnimationClip.findByName(gltf.animations,"Walk")||gltf.animations[0];
+    npc.idleAction=npc.mixer.clipAction(idle);npc.walkAction=npc.mixer.clipAction(walk);
+    npc.idleAction.play();npc.activeAction=npc.idleAction;
+   }
+  });
+ },undefined,error=>console.warn("Civilian model failed to load:",url,error));
+});
 // Enterable interiors: compact shop and apartment, with actual walk-in rooms.
 const buildings=[];
 function makeEnterableBuilding(name,x,z,kind){
@@ -310,7 +373,37 @@ document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;co
 function resize(){const w=mount.clientWidth,h=mount.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(mount);resize();
 const mini=document.getElementById('minimap'),ctx=mini.getContext('2d');
 function drawMini(pos){const w=mini.width;ctx.clearRect(0,0,w,w);ctx.fillStyle='#203a2a';ctx.fillRect(0,0,w,w);ctx.fillStyle='#65736c';for(let x=12;x<w;x+=24)ctx.fillRect(x,0,8,w);for(let y=12;y<w;y+=24)ctx.fillRect(0,y,w,8);ctx.fillStyle=inCar?'#e8ca56':'#66e3ff';ctx.beginPath();ctx.arc(w/2+(pos.x/720)*w,w/2+(pos.z/720)*w,6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w/2+(pos.x/360)*w,w/2+(pos.z/360)*w);ctx.lineTo(w/2+(pos.x/360)*w+Math.sin(heading)*12,w/2+(pos.z/360)*w+Math.cos(heading)*12);ctx.stroke();}
-function update(dt){updateDayNight(dt);if(inCar){const accel=(keys.w||keys.arrowup)?21:0,brake=(keys.s||keys.arrowdown)?25:0;speed+=accel*dt;speed-=brake*dt;if(!accel&&!brake)speed*=Math.pow(.965,dt*60);speed=Math.max(-10,Math.min(48,speed));const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);if(steer)heading-=steer*dt*(1.45+Math.min(Math.abs(speed)/25,1.2))*(speed<0?-1:1)*(keys[' ']?1.6:1);car.rotation.y=heading;car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;car.position.x=Math.max(-340,Math.min(340,car.position.x));car.position.z=Math.max(-340,Math.min(340,car.position.z));}else{
+function update(dt){updateDayNight(dt);
+ for(const npc of targets){
+  if(!npc.alive)continue;
+  if(npc.mixer)npc.mixer.update(dt);
+  npc.think-=dt;
+  const dx=npc.destination.x-npc.mesh.position.x,dz=npc.destination.z-npc.mesh.position.z,dist=Math.hypot(dx,dz);
+  if(npc.think<=0||dist<2){
+   npc.think=3+Math.random()*7;
+   npc.destination.set(npc.mesh.position.x+(Math.random()-.5)*34,0,npc.mesh.position.z+(Math.random()-.5)*34);
+   npc.destination.x=Math.max(-330,Math.min(330,npc.destination.x));npc.destination.z=Math.max(-330,Math.min(330,npc.destination.z));
+  }
+  const moving=dist>1.8;
+  if(moving){
+   const desiredHeading=Math.atan2(dx,dz);
+   let delta=((desiredHeading-npc.heading+Math.PI*3)%(Math.PI*2))-Math.PI;
+   npc.heading+=Math.max(-dt*2.1,Math.min(dt*2.1,delta));
+   npc.mesh.rotation.y=npc.heading;
+   const step=Math.min(dist,npc.speed*dt);
+   npc.mesh.position.x+=Math.sin(npc.heading)*step;npc.mesh.position.z+=Math.cos(npc.heading)*step;
+  }
+  if(npc.mixer){
+   const next=moving?npc.walkAction:npc.idleAction;
+   if(next&&npc.activeAction!==next){npc.activeAction.fadeOut(.22);next.reset().fadeIn(.22).play();npc.activeAction=next;}
+  }else if(moving){npc.mesh.position.y=Math.abs(Math.sin(performance.now()*.009+npc.walkPhase))*.055;}
+  npc.nextTalk-=dt;
+  if(npc.nextTalk<=0&&!inCar&&npc.mesh.position.distanceTo(playerPos)<17&&Math.random()<.018){
+   showNPCLine(npc,ambientLines[Math.floor(Math.random()*ambientLines.length)]);
+  }
+  if(npc.bubble.remaining>0){npc.bubble.remaining-=dt;if(npc.bubble.remaining<=0)npc.bubble.sprite.visible=false;}
+ }
+ if(inCar){const accel=(keys.w||keys.arrowup)?21:0,brake=(keys.s||keys.arrowdown)?25:0;speed+=accel*dt;speed-=brake*dt;if(!accel&&!brake)speed*=Math.pow(.965,dt*60);speed=Math.max(-10,Math.min(48,speed));const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);if(steer)heading-=steer*dt*(1.45+Math.min(Math.abs(speed)/25,1.2))*(speed<0?-1:1)*(keys[' ']?1.6:1);car.rotation.y=heading;car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;car.position.x=Math.max(-340,Math.min(340,car.position.x));car.position.z=Math.max(-340,Math.min(340,car.position.z));}else{
  speed=0;
  const walk=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
  playerMoving=walk!==0;
