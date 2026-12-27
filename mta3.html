@@ -287,7 +287,7 @@ function makeHelicopter(x,z,color=0x344b55){
  g.position.set(x,0,z);world.add(g);return {mesh:g,rotor,tailRotor,altitude:0,heading:0,velocity:0};
 }
 helicopters.push(makeHelicopter(-125,-105,0x354d59),makeHelicopter(135,115,0x59634a));
-let car=makeCar(0xf2c94c,4,5,Math.PI);car.userData.modelType="sports";const vehicles=[car];requestVehicleModel("sports");
+let car=makeCar(0xf2c94c,4,5,Math.PI);car.userData.modelType="sports";const vehicles=[car];
 const playerLoader=new GLTFLoader();playerLoader.setDRACOLoader(dracoLoader);
 const vehicleModelUrls={
  sports:"https://models.vinish.dev/low-poly-cars/sports-car-01.glb",
@@ -347,6 +347,7 @@ function setVehicleType(vehicle,type,paintColor){
  applyVehicleModel(vehicleModels[type]&&vehicleModels[type]!=="loading"?vehicleModels[type]:null,vehicle,type);
  requestVehicleModel(type);
 }
+requestVehicleModel("sports");
 function makePlayer(){
  const g=new THREE.Group();
  const skin=mat(0xdca77e),shirt=mat(0x326d9b),pants=mat(0x303b4c),shoe=mat(0x202328),gunMat=mat(0x252a2c);
