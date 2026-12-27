@@ -1141,6 +1141,24 @@ function update(dt){updateDayNight(dt);updateVehicleDamage(dt);updateNPCRagdolls
  for(const t of trafficCars){if(!t.mesh.userData.loadedModelType&&vehicleModels[t.modelType]&&vehicleModels[t.modelType]!=="loading")applyVehicleModel(vehicleModels[t.modelType],t.mesh,t.modelType);else if(vehicleModels[t.modelType]===undefined)requestVehicleModel(t.modelType);const nextDistance=t.distance+t.speed*dt,p=trafficPoint(nextDistance);if(!circleHitsBuilding(p.x,p.z,1.7))t.distance=nextDistance;const q=trafficPoint(t.distance);t.mesh.position.set(q.x,0,q.z);t.mesh.rotation.y=q.heading;}
  for(const npc of targets){
   if(!npc.alive)continue;
+  // A moving player car hits pedestrians at its front bumper.
+  if(inCar&&!inHelicopter&&car&&Math.abs(speed)>3){
+   const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
+   const bumper=car.position.clone().addScaledVector(forward,2.15);
+   const pedestrian=new THREE.Vector3(npc.mesh.position.x,0,npc.mesh.position.z);
+   if(bumper.distanceTo(pedestrian)<1.65){
+    const impactSpeed=Math.abs(speed);
+    const damage=Math.min(75,Math.max(25,Math.round(impactSpeed*2.2)));
+    npc.health=Math.max(0,npc.health-damage);
+    npc.healthBar.value=npc.health;npc.healthBar.redraw();
+    const impact=forward.clone().multiplyScalar(speed>=0?1:-1);
+    impact.y=.35;impact.normalize();
+    createNPCRagdoll(npc,impact,5+Math.min(9,impactSpeed*.28));
+    if(npc.health<=0){cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;say("Pedestrian hit. +$100");}
+    else say("Pedestrian struck! "+npc.health+" HP remaining.");
+    continue;
+   }
+  }
   if(npc.mixer)npc.mixer.update(dt);
   npc.think-=dt;
   if(npc.panicTimer>0){
@@ -1241,7 +1259,7 @@ for(let i=bullets.length-1;i>=0;i--){
   if(b.mesh.position.distanceTo(hitCenter)<1.35){
    npc.lastShotId=b.shotId;
    if(b.explosive){spawnExplosion(b.mesh.position.clone());hit=true;break;}
-   spawnImpactSpark(hitCenter);makeNPCFlee(npc,playerPos.x,playerPos.z);npc.health=Math.max(0,npc.health-10);
+   spawnImpactSpark(hitCenter);makeNPCFlee(npc,playerPos.x,playerPos.z);npc.health=Math.max(0,npc.health-35);
    raiseWanted(1);npc.healthBar.value=npc.health;npc.healthBar.redraw();
    if(npc.health<=0){createNPCRagdoll(npc,b.dir.clone(),7);setWantedLevel(wantedLevel+2,"Police alerted by violent crime!");cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;say("Pedestrian down. +$100");}
    else say("Hit! "+npc.health+" HP remaining.");
