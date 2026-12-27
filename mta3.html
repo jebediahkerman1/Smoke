@@ -273,38 +273,45 @@ let activePlayerAction="";
 let playerMoving=false;
 const playerLoader=new GLTFLoader();
 playerLoader.setDRACOLoader(dracoLoader);
+// Use the same low-poly, rigged character collection as the pedestrians.
 playerLoader.load(
- "https://threejs.org/examples/models/gltf/Soldier.glb",
+ "https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/crowd_spectator_man_blue_tshirt.glb",
  gltf=>{
-  // Replace the temporary blockout with a rigged, animated 3D character.
-  while(player.children.length) player.remove(player.children[0]);
-  const character=gltf.scene;
-  character.scale.setScalar(0.95);
-  character.position.y=0;
-  // Correct the imported model's forward direction.
-  character.rotation.y=Math.PI;
+  while(player.children.length)player.remove(player.children[0]);
+  const character=cloneSkinnedModel(gltf.scene);
   character.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+  character.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(character);
+  const height=Math.max(.01,bounds.max.y-bounds.min.y);
+  const scale=1.85/height;
+  character.scale.setScalar(scale);
+  character.position.y=-bounds.min.y*scale;
   player.add(character);
+  // Build the selected weapon after the rig is in place so it attaches
+  // directly to the low-poly character's right-hand bone.
   rebuildWeaponModels();
   playerMixer=new THREE.AnimationMixer(character);
-  for(const clip of gltf.animations){
-   const actionName=clip.name==="Walk"?"Walking":clip.name==="Run"?"Running":clip.name;
-   playerActions[actionName]=playerMixer.clipAction(clip);
-  }
+  const clips=gltf.animations||[];
+  const findClip=key=>clips.find(clip=>clip.name.toLowerCase().includes(key));
+  const idleClip=findClip("parado")||findClip("idle");
+  const walkClip=findClip("andar")||findClip("walk");
+  const runClip=findClip("correr")||findClip("run");
+  if(idleClip)playerActions.Idle=playerMixer.clipAction(idleClip);
+  if(walkClip)playerActions.Walking=playerMixer.clipAction(walkClip);
+  if(runClip)playerActions.Running=playerMixer.clipAction(runClip);
+  if(!playerActions.Walking&&runClip)playerActions.Walking=playerMixer.clipAction(runClip);
   const chooseAction=name=>{
    if(!playerActions[name]||activePlayerAction===name)return;
-   if(activePlayerAction&&playerActions[activePlayerAction]){
-    playerActions[activePlayerAction].fadeOut(0.18);
-   }
+   if(activePlayerAction&&playerActions[activePlayerAction])playerActions[activePlayerAction].fadeOut(.18);
    activePlayerAction=name;
-   playerActions[name].reset().fadeIn(0.18).play();
+   playerActions[name].reset().fadeIn(.18).play();
   };
   player.userData.chooseAction=chooseAction;
-  chooseAction("Idle");
-  say("Animated character loaded. Explore Smoke City!");
+  chooseAction(playerActions.Idle?"Idle":playerActions.Walking?"Walking":"Running");
+  say("Low-poly player model loaded!");
  },
  undefined,
- error=>console.warn("Animated player model could not load; keeping the built-in character.",error)
+ error=>console.warn("Low-poly player model could not load; keeping the fallback character.",error)
 );
 const playerPos=new THREE.Vector3(7,0,5);
 // Keep delivery destinations on clear, connected street intersections rather than inside building footprints.
