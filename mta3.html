@@ -246,9 +246,10 @@ for(let i=0;i<3;i++){const x=-255+i*75,z=-350;if(!isRoadClear(x,z,12))continue;b
 // Suspension bridge towers and hanging cable details.
 for(const x of [-125,125]){addBuildingSolid(x,-390,2.8,3.3);block(4,42,5,mat(0x68777b),x,5,-390);block(5,2,7,mat(0x68777b),x,46,-390);for(let cable=-1;cable<=1;cable++){const wire=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,105,5),mat(0xadb9b7));wire.position.set(x+cable*2,28,-390);wire.rotation.z=.08*cable;world.add(wire);}}
 
+const vehicleInstances=new Set();
 function makeCar(color,x,z,angle=0){
- const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=angle;g.userData.health=100;g.userData.damageCooldown=0;g.userData.paintColor=color;
- buildDetailedCar(g,"sedan",color);world.add(g);return g;
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=angle;g.userData.health=100;g.userData.damageCooldown=0;g.userData.paintColor=color;g.userData.damageMarks=[];
+ g.userData.visualRoot=new THREE.Group();g.add(g.userData.visualRoot);buildDetailedCar(g.userData.visualRoot,"sedan",color);vehicleInstances.add(g);world.add(g);return g;
 }
 function buildDetailedCar(vehicle,type="sedan",paintColor=0xc55b49){
  const paint=new THREE.MeshStandardMaterial({color:paintColor,roughness:.38,metalness:.3}),glass=new THREE.MeshStandardMaterial({color:0x294956,roughness:.18,metalness:.2}),dark=new THREE.MeshStandardMaterial({color:0x171d20,roughness:.7}),chrome=new THREE.MeshStandardMaterial({color:0x9ca8aa,metalness:.75}),lamp=new THREE.MeshStandardMaterial({color:0xfff1c4,emissive:0xffd77a,emissiveIntensity:.5}),tail=new THREE.MeshStandardMaterial({color:0xb91e22,emissive:0x8b0808,emissiveIntensity:.5});
@@ -286,7 +287,7 @@ function makeHelicopter(x,z,color=0x344b55){
  g.position.set(x,0,z);world.add(g);return {mesh:g,rotor,tailRotor,altitude:0,heading:0,velocity:0};
 }
 helicopters.push(makeHelicopter(-125,-105,0x354d59),makeHelicopter(135,115,0x59634a));
-let car=makeCar(0xf2c94c,4,5,Math.PI);car.userData.modelType="sports";const vehicles=[car];
+let car=makeCar(0xf2c94c,4,5,Math.PI);car.userData.modelType="sports";const vehicles=[car];requestVehicleModel("sports");
 const playerLoader=new GLTFLoader();playerLoader.setDRACOLoader(dracoLoader);
 const vehicleModelUrls={
  sports:"https://models.vinish.dev/low-poly-cars/sports-car-01.glb",
@@ -303,22 +304,48 @@ const vehicleModelUrls={
  race:"https://models.vinish.dev/low-poly-cars/race-car-01.glb"
 };
 const vehicleModels={};
+const vehicleTargetSizes={sports:[2.3,4.5,1.8],race:[2.3,4.6,1.8],sedan:[2.3,4.8,1.8],taxi:[2.3,4.8,1.8],police:[2.3,4.9,1.8],hatchback:[2.2,4.1,1.8],rally:[2.2,4.2,1.8],suv:[2.4,4.9,2.1],pickup:[2.4,5.4,2.1],van:[2.4,5.5,2.5],boxTruck:[2.5,7.1,2.8],bus:[2.65,8.6,2.9]};
 function applyVehicleModel(source,vehicle,type){
  if(!vehicle)return;
- while(vehicle.children.length)vehicle.remove(vehicle.children[0]);
- buildDetailedCar(vehicle,type,vehicle.userData.paintColor||0xc55b49);
+ if(vehicle.userData.visualRoot)vehicle.remove(vehicle.userData.visualRoot);
+ const visual=new THREE.Group();vehicle.add(visual);vehicle.userData.visualRoot=visual;
+ if(!source){buildDetailedCar(visual,type,vehicle.userData.paintColor||0xc55b49);return;}
+ const model=source.clone(true),target=vehicleTargetSizes[type]||vehicleTargetSizes.sedan;
+ model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+ const scale=Math.min(target[0]/Math.max(size.x,.001),target[1]/Math.max(size.z,.001),target[2]/Math.max(size.y,.001));
+ model.scale.setScalar(scale);model.updateMatrixWorld(true);
+ const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
+ model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
+ model.traverse(node=>{
+  if(!node.isMesh)return;
+  node.castShadow=true;node.receiveShadow=true;
+  if(node.material){node.material=Array.isArray(node.material)?node.material.map(m=>m.clone()):node.material.clone();
+   const materials=Array.isArray(node.material)?node.material:[node.material];
+   for(const material of materials)if(material.name==="Paint"&&material.color)material.color.setHex(vehicle.userData.paintColor||0xc55b49);
+  }
+ });
+ visual.add(model);vehicle.userData.loadedModelType=type;vehicle.userData.wheelNodes=["Wheel_FL","Wheel_FR","Wheel_RL","Wheel_RR"].map(name=>model.getObjectByName(name)).filter(Boolean);
 }
 function requestVehicleModel(type){
- if(vehicleModels[type]!==undefined)return;
- vehicleModels[type]=null;
- for(const v of vehicles)if((v.userData.modelType||"sports")===type)applyVehicleModel(null,v,type);
- for(const t of trafficCars)if(t.modelType===type)applyVehicleModel(null,t.mesh,type);
- if(taxiCar&&taxiCar.userData.modelType===type)applyVehicleModel(null,taxiCar,type);
+ if(!vehicleModelUrls[type])return;
+ if(vehicleModels[type]&&vehicleModels[type]!=="loading"){for(const vehicle of vehicleInstances)if(vehicle.userData.modelType===type)applyVehicleModel(vehicleModels[type],vehicle,type);return;}
+ if(vehicleModels[type]==="loading")return;
+ vehicleModels[type]="loading";
+ carLoader.load(vehicleModelUrls[type],gltf=>{
+  vehicleModels[type]=gltf.scene;
+  for(const vehicle of vehicleInstances)if(vehicle.userData.modelType===type)applyVehicleModel(gltf.scene,vehicle,type);
+  console.info("MTA 3 loaded real GLB vehicle:",type);
+ },undefined,error=>{
+  vehicleModels[type]=null;console.error("MTA 3 could not load vehicle model:",type,error);
+  for(const vehicle of vehicleInstances)if(vehicle.userData.modelType===type)applyVehicleModel(null,vehicle,type);
+ });
 }
 function setVehicleType(vehicle,type,paintColor){
- vehicle.userData.modelType=type;vehicle.userData.paintColor=paintColor||0xffffff;
+ vehicle.userData.modelType=type;vehicle.userData.paintColor=paintColor??0xffffff;
  vehicle.userData.health=vehicle.userData.health??100;vehicle.userData.damageCooldown=0;
- applyVehicleModel(null,vehicle,type);
+ applyVehicleModel(vehicleModels[type]&&vehicleModels[type]!=="loading"?vehicleModels[type]:null,vehicle,type);
+ requestVehicleModel(type);
 }
 function makePlayer(){
  const g=new THREE.Group();
@@ -920,9 +947,11 @@ function trafficPoint(distance){
 }
 for(let i=0;i<12;i++){
  const phase=i/12*trafficRouteLength,point=trafficPoint(phase);
- const mesh=makeCar([0xc55b49,0x477d9b,0xd8dedb,0x4b6e53,0x30363b,0x8d68a8][i%6],point.x,point.z,point.heading);
+ const color=[0xc55b49,0x477d9b,0xd8dedb,0x4b6e53,0x30363b,0x8d68a8][i%6];
+ const mesh=makeCar(color,point.x,point.z,point.heading);
  const trafficTypes=["sedan","hatchback","suv","sports","rally","pickup","van","police","race"];
- trafficCars.push({mesh,distance:phase,speed:13+(i%4)*1.8,paintIndex:i,modelType:trafficTypes[i%trafficTypes.length]});
+ const type=trafficTypes[i%trafficTypes.length];setVehicleType(mesh,type,color);
+ trafficCars.push({mesh,distance:phase,speed:13+(i%4)*1.8,paintIndex:i,modelType:type});
 }
 const pickups=[];
 const cashBrickMat=new THREE.MeshStandardMaterial({color:0x28c84b,emissive:0x07551a,emissiveIntensity:.38,roughness:.62,flatShading:true});
