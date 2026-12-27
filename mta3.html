@@ -259,7 +259,7 @@ npcModelUrls.forEach((url,index)=>{
    if(i%npcModelUrls.length!==index)return;
    const model=cloneSkeleton(gltf.scene);model.scale.setScalar(1);
    model.position.set(0,0,0);model.rotation.y=0;
-   npc.mesh.clear();npc.mesh.add(model);npc.model=model;
+   npc.mesh.clear();npc.mesh.add(model);npc.mesh.add(npc.bubble.sprite);npc.model=model;
    if(gltf.animations.length){
     npc.mixer=new THREE.AnimationMixer(model);
     const idle=THREE.AnimationClip.findByName(gltf.animations,"Idle")||gltf.animations[0];
