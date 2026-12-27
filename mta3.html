@@ -725,6 +725,7 @@ function buildWeaponModel(type){
   g.scale.setScalar(.82);
   player.add(g);
  }
+ g.userData.baseZ=g.position.z;g.userData.baseRotX=g.rotation.x;
  g.visible=false;
  return g;
 }
@@ -732,7 +733,7 @@ function equipWeaponModel(name){for(const [key,model] of Object.entries(weaponMo
 function rebuildWeaponModels(){for(const model of Object.values(weaponModels))player.remove(model);for(const key of weapons)if(key!=="unarmed")weaponModels[key]=buildWeaponModel(key);equipWeaponModel(selectedWeapon);}
 const externalWeaponAssets={
  pistol:"https://cdn.3dassets.dev/assets/19430/v1/model.glb",
- rifle:"https://cdn.3dassets.dev/assets/19431/v1/model.glb"
+ rifle:"https://cdn.3dassets.dev/assets/19437/v1/model.glb"
 };
 function loadExternalWeapon(type,url){
  const loader=new GLTFLoader();
@@ -968,7 +969,7 @@ function drawMini(pos){
  ctx.save();ctx.translate(cx,cy);ctx.rotate(heading);ctx.fillStyle=inCar?'#f4d45e':'#62dcff';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,8);ctx.lineTo(0,5);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
 function update(dt){updateDayNight(dt);updateVehicleDamage(dt);
- for(const model of Object.values(weaponModels)){if(model.userData.mixer)model.userData.mixer.update(dt);if(model.userData.recoil>0){const k=Math.min(1,dt*18);model.position.z+=(model.userData.recoil||0)*k;model.rotation.x+=(model.userData.recoilRotation||0)*k;model.userData.recoil=Math.max(0,(model.userData.recoil||0)-dt*.95);model.userData.recoilRotation=Math.max(0,(model.userData.recoilRotation||0)-dt*1.1);}}
+ for(const model of Object.values(weaponModels)){if(model.userData.mixer)model.userData.mixer.update(dt);if(model.userData.recoil>0){const k=Math.min(1,dt*18);model.position.z=(model.userData.baseZ||0)+(model.userData.recoil||0);model.rotation.x=(model.userData.baseRotX||0)+(model.userData.recoilRotation||0);model.userData.recoil=Math.max(0,(model.userData.recoil||0)-dt*.95);model.userData.recoilRotation=Math.max(0,(model.userData.recoilRotation||0)-dt*1.1);}}
  for(let i=weaponEffects.length-1;i>=0;i--){const fx=weaponEffects[i];fx.life-=dt;const ratio=Math.max(0,fx.life/fx.maxLife);fx.mesh.scale.setScalar(.45+1.8*(1-ratio));if(fx.mesh.material.transparent)fx.mesh.material.opacity=ratio;if(fx.light)fx.light.intensity=3.5*ratio;if(fx.life<=0){world.remove(fx.mesh);if(fx.light)world.remove(fx.light);fx.mesh.geometry.dispose();fx.mesh.material.dispose();weaponEffects.splice(i,1);}}
  for(const t of trafficCars){if(!t.mesh.userData.loadedModelType&&vehicleModels[t.modelType]&&vehicleModels[t.modelType]!=="loading")applyVehicleModel(vehicleModels[t.modelType],t.mesh,t.modelType);else if(vehicleModels[t.modelType]===undefined)requestVehicleModel(t.modelType);const nextDistance=t.distance+t.speed*dt,p=trafficPoint(nextDistance);if(!circleHitsBuilding(p.x,p.z,1.7))t.distance=nextDistance;const q=trafficPoint(t.distance);t.mesh.position.set(q.x,0,q.z);t.mesh.rotation.y=q.heading;}
  for(const npc of targets){
