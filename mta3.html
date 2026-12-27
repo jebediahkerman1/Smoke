@@ -526,15 +526,18 @@ for(let i=bullets.length-1;i>=0;i--){
 }
 let target,desired;
  if(cameraMode===1){
-  const eyeY=inCar?1.65:1.62;
+  const eyeY=inCar?1.65:playerY+1.58;
   target=new THREE.Vector3(activePos.x+Math.sin(heading)*24,eyeY,activePos.z+Math.cos(heading)*24);
   desired=new THREE.Vector3(activePos.x,eyeY,activePos.z);
+  // Lock first-person view to the player's eyes, including while jumping.
+  camera.position.copy(desired);
  }else{
-  target=new THREE.Vector3(activePos.x+Math.sin(heading)*2,inCar?1.4:1.2,activePos.z+Math.cos(heading)*2);
-  const followDistance=inCar?10:7.5;
-  desired=new THREE.Vector3(activePos.x-Math.sin(heading)*followDistance,inCar?5.2:4.4,activePos.z-Math.cos(heading)*followDistance);
+  target=new THREE.Vector3(activePos.x+Math.sin(heading)*2,inCar?1.4:playerY+1.15,activePos.z+Math.cos(heading)*2);
+  const followDistance=inCar?9:5.5;
+  desired=new THREE.Vector3(activePos.x-Math.sin(heading)*followDistance,inCar?4.8:3.5+playerY,activePos.z-Math.cos(heading)*followDistance);
+  camera.position.lerp(desired,1-Math.pow(.001,dt));
  }
- camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
+ camera.lookAt(target);
 for(const coin of pickups){coin.rotation.y+=dt*1.8;coin.rotation.x+=dt*.4;if(coin.visible&&activePos.distanceTo(coin.position)<3.3){coin.visible=false;cash+=50;rep+=1;cashEl.textContent=cash;repEl.textContent=rep;say('Cash collected! +$50');}}
 const district=Math.abs(activePos.z)>75?'COAST ROAD':Math.abs(activePos.x)>75?'OUTER SUBURBS':Math.abs(activePos.x)<30&&Math.abs(activePos.z)<30?'DOWNTOWN':'RESIDENTIAL';districtEl.textContent=district;if(!seen.has(district)){seen.add(district);rep+=5;repEl.textContent=rep;if(seen.size>1)say('New district discovered: '+district+' (+5 REP)');}
 speedEl.textContent=String(Math.round(Math.abs(speed)*2.5)).padStart(3,'0');document.getElementById('vehicleStat').textContent=inCar?'COMPACT':'ON FOOT';if(window.__mta3ToastTimer>0){window.__mta3ToastTimer-=dt;if(window.__mta3ToastTimer<=0)toastEl.textContent=inCar?'Cruise around and look for glowing cash.':'Walk up to any car and press E to take it.';}
