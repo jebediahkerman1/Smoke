@@ -818,6 +818,35 @@ function spawnWeaponFlash(position,dir,color=0xffb34d){
  const light=new THREE.PointLight(color,7,14,1.5);light.position.copy(flash.position);world.add(light);
  weaponEffects.push({mesh:flash,light,life:.13,maxLife:.13});
 }
+function spawnExplosion(position){
+ const blast=new THREE.Group();
+ const fire=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),new THREE.MeshBasicMaterial({color:0xff6a16,transparent:true,opacity:.96}));
+ const hotCore=new THREE.Mesh(new THREE.SphereGeometry(.58,10,8),new THREE.MeshBasicMaterial({color:0xffe7a0,transparent:true,opacity:1}));
+ const shock=new THREE.Mesh(new THREE.TorusGeometry(1.25,.12,8,24),new THREE.MeshBasicMaterial({color:0xffb23e,transparent:true,opacity:.95}));
+ shock.rotation.x=Math.PI/2;blast.add(fire,hotCore,shock);
+ for(let i=0;i<7;i++){
+  const puff=new THREE.Mesh(new THREE.SphereGeometry(.55+Math.random()*.55,8,6),new THREE.MeshBasicMaterial({color:i%2?0x343b40:0x6c5140,transparent:true,opacity:.72}));
+  puff.position.set((Math.random()-.5)*2,1+Math.random()*1.8,(Math.random()-.5)*2);blast.add(puff);
+ }
+ blast.position.copy(position);world.add(blast);
+ const light=new THREE.PointLight(0xff7a22,13,28,1.4);light.position.copy(position).add(new THREE.Vector3(0,1.5,0));world.add(light);
+ weaponEffects.push({mesh:blast,light,life:.9,maxLife:.9,explosion:true});
+ // A launcher round has a proper area blast, not just a direct-hit spark.
+ for(const npc of targets){
+  if(!npc.alive)continue;
+  const center=npc.mesh.position.clone().add(new THREE.Vector3(0,1,0));
+  const distance=center.distanceTo(position);
+  if(distance>13)continue;
+  const damage=Math.max(15,Math.round(105*(1-distance/15)));
+  npc.health=Math.max(0,npc.health-damage);npc.healthBar.value=npc.health;npc.healthBar.redraw();
+  makeNPCFlee(npc,position.x,position.z);
+  if(npc.health<=0){
+   npc.alive=false;npc.mesh.visible=false;cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;
+   setWantedLevel(wantedLevel+2,"Police alerted by an explosion!");
+  }
+ }
+ alertNPCsToGunfire(position);
+}
 function spawnImpactSpark(position){
  const spark=new THREE.Mesh(new THREE.SphereGeometry(.16,6,5),new THREE.MeshBasicMaterial({color:0xffd27a}));
  spark.position.copy(position);world.add(spark);weaponEffects.push({mesh:spark,life:.12,maxLife:.12});
@@ -855,8 +884,14 @@ function shoot(){
  for(let i=0;i<config.count;i++){
   const spread=(Math.random()-.5)*config.spread;
   const dir=new THREE.Vector3(Math.sin(heading+spread),0,Math.cos(heading+spread));
-  const mesh=new THREE.Mesh(new THREE.SphereGeometry(selectedWeapon==="launcher"?.28:selectedWeapon==="shotgun"?.17:.13,8,7),new THREE.MeshBasicMaterial({color:config.color}));
-  mesh.position.copy(origin);world.add(mesh);const trailGeometry=new THREE.BufferGeometry().setFromPoints([origin.clone(),origin.clone().addScaledVector(dir,-2.2)]);const trail=new THREE.Line(trailGeometry,new THREE.LineBasicMaterial({color:config.color,transparent:true,opacity:.62}));world.add(trail);bullets.push({mesh,trail,dir,life:selectedWeapon==="sniper"?1.5:1.25,speed:config.speed,shotId});
+  const projectile=new THREE.Group();
+  const core=new THREE.Mesh(new THREE.SphereGeometry(selectedWeapon==="launcher"?.24:selectedWeapon==="shotgun"?.105:.075,9,7),new THREE.MeshBasicMaterial({color:config.color}));
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(selectedWeapon==="launcher"?.38:.16,8,6),new THREE.MeshBasicMaterial({color:config.color,transparent:true,opacity:.24,depthWrite:false}));
+  projectile.add(core,glow);projectile.position.copy(origin);world.add(projectile);
+  const trailGeometry=new THREE.BufferGeometry().setFromPoints([origin.clone(),origin.clone().addScaledVector(dir,-5.2)]);
+  const trail=new THREE.Line(trailGeometry,new THREE.LineBasicMaterial({color:config.color,transparent:true,opacity:.96}));
+  world.add(trail);
+  bullets.push({mesh:projectile,trail,dir,life:selectedWeapon==="launcher"?2.1:selectedWeapon==="sniper"?1.5:1.25,speed:config.speed,shotId,explosive:selectedWeapon==="launcher"});
  }
  spawnWeaponFlash(origin,forward,config.color);
  alertNPCsToGunfire(origin);
@@ -981,7 +1016,14 @@ function drawMini(pos){
 }
 function update(dt){updateDayNight(dt);updateVehicleDamage(dt);
  for(const model of Object.values(weaponModels)){if(model.userData.mixer)model.userData.mixer.update(dt);if(model.userData.recoil>0){const k=Math.min(1,dt*18);model.position.z=(model.userData.baseZ||0)+(model.userData.recoil||0);model.rotation.x=(model.userData.baseRotX||0)+(model.userData.recoilRotation||0);model.userData.recoil=Math.max(0,(model.userData.recoil||0)-dt*.95);model.userData.recoilRotation=Math.max(0,(model.userData.recoilRotation||0)-dt*1.1);}}
- for(let i=weaponEffects.length-1;i>=0;i--){const fx=weaponEffects[i];fx.life-=dt;const ratio=Math.max(0,fx.life/fx.maxLife);fx.mesh.scale.setScalar(.45+1.8*(1-ratio));fx.mesh.traverse(node=>{if(node.material&&node.material.transparent)node.material.opacity=ratio;});if(fx.light)fx.light.intensity=3.5*ratio;if(fx.life<=0){world.remove(fx.mesh);if(fx.light)world.remove(fx.light);fx.mesh.geometry.dispose();fx.mesh.material.dispose();weaponEffects.splice(i,1);}}
+ for(let i=weaponEffects.length-1;i>=0;i--){
+ const fx=weaponEffects[i];fx.life-=dt;const ratio=Math.max(0,fx.life/fx.maxLife);
+ if(fx.explosion){fx.mesh.scale.setScalar(.35+2.9*(1-ratio));fx.mesh.position.y+=dt*.65;}
+ else fx.mesh.scale.setScalar(.45+1.8*(1-ratio));
+ fx.mesh.traverse(node=>{if(node.material&&node.material.transparent)node.material.opacity=ratio;});
+ if(fx.light)fx.light.intensity=(fx.explosion?13:7)*ratio;
+ if(fx.life<=0){world.remove(fx.mesh);if(fx.light)world.remove(fx.light);fx.mesh.traverse(node=>{if(node.geometry)node.geometry.dispose();if(node.material){if(Array.isArray(node.material))node.material.forEach(m=>m.dispose());else node.material.dispose();}});weaponEffects.splice(i,1);}
+}
  for(const t of trafficCars){if(!t.mesh.userData.loadedModelType&&vehicleModels[t.modelType]&&vehicleModels[t.modelType]!=="loading")applyVehicleModel(vehicleModels[t.modelType],t.mesh,t.modelType);else if(vehicleModels[t.modelType]===undefined)requestVehicleModel(t.modelType);const nextDistance=t.distance+t.speed*dt,p=trafficPoint(nextDistance);if(!circleHitsBuilding(p.x,p.z,1.7))t.distance=nextDistance;const q=trafficPoint(t.distance);t.mesh.position.set(q.x,0,q.z);t.mesh.rotation.y=q.heading;}
  for(const npc of targets){
   if(!npc.alive)continue;
@@ -1074,20 +1116,25 @@ const activePos=inCar?(inHelicopter&&activeHelicopter?activeHelicopter.mesh.posi
  buildingTag.classList.toggle("show",nearDoor&&!wheelOpen);
  climbHint.style.display=!inCar&&!climbing&&nearLadder()?"block":"none";
 for(let i=bullets.length-1;i>=0;i--){
- const b=bullets[i];b.mesh.position.x+=b.dir.x*dt*(b.speed||75);b.mesh.position.z+=b.dir.z*dt*(b.speed||75);b.life-=dt;const trailPositions=b.trail.geometry.attributes.position;trailPositions.setXYZ(0,b.mesh.position.x,b.mesh.position.y,b.mesh.position.z);trailPositions.setXYZ(1,b.mesh.position.x-b.dir.x*2.2,b.mesh.position.y,b.mesh.position.z-b.dir.z*2.2);trailPositions.needsUpdate=true;
+ const b=bullets[i];b.mesh.position.x+=b.dir.x*dt*(b.speed||75);b.mesh.position.z+=b.dir.z*dt*(b.speed||75);b.life-=dt;
+ const trailPositions=b.trail.geometry.attributes.position;
+ trailPositions.setXYZ(0,b.mesh.position.x,b.mesh.position.y,b.mesh.position.z);
+ trailPositions.setXYZ(1,b.mesh.position.x-b.dir.x*5.2,b.mesh.position.y,b.mesh.position.z-b.dir.z*5.2);trailPositions.needsUpdate=true;
  let hit=false;
  for(const npc of targets){
   if(!npc.alive||npc.lastShotId===b.shotId)continue;
   const hitCenter=npc.mesh.position.clone().add(new THREE.Vector3(0,1,0));
   if(b.mesh.position.distanceTo(hitCenter)<1.35){
-   npc.lastShotId=b.shotId;spawnImpactSpark(hitCenter);makeNPCFlee(npc,playerPos.x,playerPos.z);npc.health=Math.max(0,npc.health-10);
+   npc.lastShotId=b.shotId;
+   if(b.explosive){spawnExplosion(b.mesh.position.clone());hit=true;break;}
+   spawnImpactSpark(hitCenter);makeNPCFlee(npc,playerPos.x,playerPos.z);npc.health=Math.max(0,npc.health-10);
    raiseWanted(1);npc.healthBar.value=npc.health;npc.healthBar.redraw();
-   if(npc.health<=0){
-    npc.alive=false;npc.mesh.visible=false;setWantedLevel(wantedLevel+2,"Police alerted by violent crime!");cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;say("Pedestrian down. +$100");
-   }else say("Hit! "+npc.health+" HP remaining.");
+   if(npc.health<=0){npc.alive=false;npc.mesh.visible=false;setWantedLevel(wantedLevel+2,"Police alerted by violent crime!");cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;say("Pedestrian down. +$100");}
+   else say("Hit! "+npc.health+" HP remaining.");
    hit=true;break;
   }
  }
+ if(b.explosive&&b.life<=0&&!hit){spawnExplosion(b.mesh.position.clone());hit=true;}
  if(hit||b.life<=0){world.remove(b.mesh);world.remove(b.trail);b.trail.geometry.dispose();b.trail.material.dispose();bullets.splice(i,1);}
 }
 let target,desired;
