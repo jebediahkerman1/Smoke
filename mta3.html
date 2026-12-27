@@ -259,25 +259,55 @@ function makeHelicopter(x,z,color=0x344b55){
  g.position.set(x,0,z);world.add(g);return {mesh:g,rotor,tailRotor,altitude:0,heading:0,velocity:0};
 }
 helicopters.push(makeHelicopter(-125,-105,0x354d59),makeHelicopter(135,115,0x59634a));
-let car=makeCar(0xf2c94c,4,5,Math.PI);const vehicles=[car];
+let car=makeCar(0xf2c94c,4,5,Math.PI);car.userData.modelType="sports";const vehicles=[car];
 const carLoader=new GLTFLoader();
 const dracoLoader=new DRACOLoader();
 dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
 carLoader.setDRACOLoader(dracoLoader);
-carLoader.load("https://threejs.org/examples/models/gltf/ferrari.glb",gltf=>{
- const source=gltf.scene;
- source.scale.setScalar(0.85);
- source.rotation.y=Math.PI;
- source.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
- for(const vehicle of vehicles){
-  while(vehicle.children.length)vehicle.remove(vehicle.children[0]);
-  const model=source.clone(true);vehicle.add(model);
-  model.position.y=0;
- }
- // Reuse the detailed GLB vehicle for every traffic car instead of leaving
- // the traffic fleet as primitive boxes; cloned materials keep paint varied.
- for(const traffic of trafficCars)applyDetailedTrafficModel(source,traffic);
-},undefined,error=>console.warn("Detailed car model unavailable; keeping procedural cars.",error));
+const vehicleModelUrls={
+ sports:"https://models.vinish.dev/low-poly-cars/sports-car-01.glb",
+ sedan:"https://models.vinish.dev/low-poly-cars/sedan-01.glb",
+ taxi:"https://models.vinish.dev/low-poly-cars/taxi-01.glb",
+ hatchback:"https://models.vinish.dev/low-poly-cars/hatchback-01.glb",
+ rally:"https://models.vinish.dev/low-poly-cars/rally-car-01.glb",
+ suv:"https://models.vinish.dev/low-poly-cars/suv-01.glb",
+ pickup:"https://models.vinish.dev/low-poly-cars/pickup-truck-01.glb",
+ van:"https://models.vinish.dev/low-poly-cars/delivery-van-01.glb",
+ boxTruck:"https://models.vinish.dev/low-poly-cars/box-truck-01.glb",
+ bus:"https://models.vinish.dev/low-poly-cars/city-bus-01.glb",
+ police:"https://models.vinish.dev/low-poly-cars/police-car-01.glb",
+ race:"https://models.vinish.dev/low-poly-cars/race-car-01.glb"
+};
+const vehicleModels={};
+function applyVehicleModel(source,vehicle,type){
+ if(!source||!vehicle)return;
+ while(vehicle.children.length)vehicle.remove(vehicle.children[0]);
+ const model=source.clone(true);
+ model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material){n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone();const mats=Array.isArray(n.material)?n.material:[n.material];for(const m of mats){if(m.name==="Paint"&&m.color&&type!=="taxi"&&type!=="police")m.color.setHex(vehicle.userData.paintColor||0xffffff);}}}});
+ model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const targetLength=type==="bus"?9.6:type==="boxTruck"?6.8:type==="van"||type==="pickup"?5.0:4.15;
+ const scale=targetLength/Math.max(.1,size.z);
+ model.scale.setScalar(scale);
+ model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ vehicle.add(model);vehicle.userData.loadedModelType=type;
+}
+function requestVehicleModel(type){
+ if(vehicleModels[type])return;
+ const url=vehicleModelUrls[type];if(!url)return;
+ vehicleModels[type]="loading";
+ carLoader.load(url,gltf=>{
+  vehicleModels[type]=gltf.scene;
+  for(const vehicle of vehicles)if((vehicle.userData.modelType||"sports")===type)applyVehicleModel(gltf.scene,vehicle,type);
+  for(const traffic of trafficCars)if(traffic.modelType===type)applyVehicleModel(gltf.scene,traffic.mesh,type);
+  if(taxiCar&&taxiCar.userData.modelType===type)applyVehicleModel(gltf.scene,taxiCar,type);
+ },undefined,error=>{vehicleModels[type]=null;console.warn("Vehicle model failed to load:",type,error);});
+}
+function setVehicleType(vehicle,type,paintColor){
+ vehicle.userData.modelType=type;vehicle.userData.paintColor=paintColor||0xffffff;
+ if(vehicleModels[type]&&vehicleModels[type]!=="loading")applyVehicleModel(vehicleModels[type],vehicle,type);
+ else requestVehicleModel(type);
+}
 function makePlayer(){
  const g=new THREE.Group();
  const skin=mat(0xdca77e),shirt=mat(0x326d9b),pants=mat(0x303b4c),shoe=mat(0x202328),gunMat=mat(0x252a2c);
@@ -434,10 +464,10 @@ function callTaxi(){
  if(!started){say("Enter the city before requesting a taxi.");return;}
  if(inCar||climbing){say("Get out of your current vehicle or finish climbing first.");return;}
  if(taxiCar&&taxiState==="enroute"){say("Your taxi is already on its way.");return;}
- if(!taxiCar){taxiCar=makeCar(0xf2ca42,playerPos.x-24,playerPos.z-18,Math.atan2(24,18));vehicles.push(taxiCar);
+ if(!taxiCar){taxiCar=makeCar(0xf2ca42,playerPos.x-24,playerPos.z-18,Math.atan2(24,18));setVehicleType(taxiCar,"taxi",0xf2ca42);vehicles.push(taxiCar);
   const sign=new THREE.Mesh(new THREE.BoxGeometry(.8,.22,.34),mat(0xf7f2d4));sign.position.set(0,2.12,-.15);taxiCar.add(sign);
   const signText=new THREE.Mesh(new THREE.BoxGeometry(.5,.025,.24),mat(0x202b30));signText.position.set(0,2.25,-.15);taxiCar.add(signText);
- }else{taxiCar.position.set(playerPos.x-24,0,playerPos.z-18);}
+ }else{taxiCar.position.set(playerPos.x-24,0,playerPos.z-18);if(vehicleModels.taxi&&vehicleModels.taxi!=="loading")applyVehicleModel(vehicleModels.taxi,taxiCar,"taxi");else requestVehicleModel("taxi");}
  taxiState="enroute";say("Taxi dispatched. It is heading to your location.");
 }
 
@@ -751,7 +781,8 @@ function shoot(){
  alertNPCsToGunfire(origin);
  say(weaponNames[selectedWeapon].toUpperCase()+" FIRED.");
 }
-for(let i=0;i<30;i++){const x=(Math.random()-.5)*620,z=(Math.random()-.5)*560;if(Math.hypot(x-4,z-5)<14)continue;vehicles.push(makeCar([0xc55b49,0x477d9b,0xd8dedb,0x4b6e53,0x30363b][i%5],x,z,Math.random()*Math.PI*2));}
+const streetVehicleTypes=["sedan","hatchback","suv","pickup","van","rally","sports","race","police"];
+for(let i=0;i<30;i++){const x=(Math.random()-.5)*620,z=(Math.random()-.5)*560;if(Math.hypot(x-4,z-5)<14)continue;const color=[0xc55b49,0x477d9b,0xd8dedb,0x4b6e53,0x30363b,0x8d68a8][i%6],vehicle=makeCar(color,x,z,Math.random()*Math.PI*2);setVehicleType(vehicle,streetVehicleTypes[i%streetVehicleTypes.length],color);vehicles.push(vehicle);}
 // Moving ambient traffic follows a continuous circuit along the downtown road grid.
 const trafficCars=[],trafficRoute=[[-288,-192],[-288,192],[288,192],[288,-192]];
 function applyDetailedTrafficModel(source,traffic){
@@ -773,7 +804,8 @@ function trafficPoint(distance){
 for(let i=0;i<12;i++){
  const phase=i/12*trafficRouteLength,point=trafficPoint(phase);
  const mesh=makeCar([0xc55b49,0x477d9b,0xd8dedb,0x4b6e53,0x30363b,0x8d68a8][i%6],point.x,point.z,point.heading);
- trafficCars.push({mesh,distance:phase,speed:13+(i%4)*1.8,paintIndex:i});
+ const trafficTypes=["sedan","hatchback","suv","sports","rally","pickup","van","police","race"];
+ trafficCars.push({mesh,distance:phase,speed:13+(i%4)*1.8,paintIndex:i,modelType:trafficTypes[i%trafficTypes.length]});
 }
 const pickups=[];
 const cashBrickMat=new THREE.MeshStandardMaterial({color:0x28c84b,emissive:0x07551a,emissiveIntensity:.38,roughness:.62,flatShading:true});
@@ -860,7 +892,7 @@ function drawMini(pos){
 function update(dt){updateDayNight(dt);
  for(let i=weaponEffects.length-1;i>=0;i--){const fx=weaponEffects[i];fx.life-=dt;const ratio=Math.max(0,fx.life/fx.maxLife);fx.mesh.scale.setScalar(.45+1.8*(1-ratio));if(fx.mesh.material.transparent)fx.mesh.material.opacity=ratio;if(fx.light)fx.light.intensity=3.5*ratio;if(fx.life<=0){world.remove(fx.mesh);if(fx.light)world.remove(fx.light);fx.mesh.geometry.dispose();fx.mesh.material.dispose();weaponEffects.splice(i,1);}}
  // Keep traffic moving continuously around the connected city street circuit.
- for(const t of trafficCars){const nextDistance=t.distance+t.speed*dt,p=trafficPoint(nextDistance);if(!circleHitsBuilding(p.x,p.z,1.7))t.distance=nextDistance;const q=trafficPoint(t.distance);t.mesh.position.set(q.x,0,q.z);t.mesh.rotation.y=q.heading;}
+ for(const t of trafficCars){if(!t.mesh.userData.loadedModelType&&vehicleModels[t.modelType]&&vehicleModels[t.modelType]!=="loading")applyVehicleModel(vehicleModels[t.modelType],t.mesh,t.modelType);else if(vehicleModels[t.modelType]===undefined)requestVehicleModel(t.modelType);const nextDistance=t.distance+t.speed*dt,p=trafficPoint(nextDistance);if(!circleHitsBuilding(p.x,p.z,1.7))t.distance=nextDistance;const q=trafficPoint(t.distance);t.mesh.position.set(q.x,0,q.z);t.mesh.rotation.y=q.heading;}
  for(const npc of targets){
   if(!npc.alive)continue;
   if(npc.mixer)npc.mixer.update(dt);
