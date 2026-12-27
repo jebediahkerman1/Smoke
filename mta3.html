@@ -92,7 +92,7 @@ let activePlayerAction="";
 let playerMoving=false;
 const playerLoader=new GLTFLoader();
 playerLoader.load(
- "https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb",
+ "https://threejs.org/examples/models/gltf/Soldier.glb",
  gltf=>{
   // Replace the temporary blockout with a rigged, animated 3D character.
   while(player.children.length) player.remove(player.children[0]);
@@ -103,7 +103,8 @@ playerLoader.load(
   player.add(character);
   playerMixer=new THREE.AnimationMixer(character);
   for(const clip of gltf.animations){
-   playerActions[clip.name]=playerMixer.clipAction(clip);
+   const actionName=clip.name==="Walk"?"Walking":clip.name==="Run"?"Running":clip.name;
+   playerActions[actionName]=playerMixer.clipAction(clip);
   }
   const chooseAction=name=>{
    if(!playerActions[name]||activePlayerAction===name)return;
