@@ -51,6 +51,8 @@ const camera=new THREE.PerspectiveCamera(48,1,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;mount.appendChild(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xdaf6ff,0x66764c,2.0);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2d5,2.4);sun.position.set(-55,90,35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+const sunVisual=new THREE.Mesh(new THREE.SphereGeometry(13,24,16),new THREE.MeshBasicMaterial({color:0xffd477,fog:false}));sunVisual.visible=false;scene.add(sunVisual);
+const nightLights=[];
 const daySky=new THREE.Color(0x9ccbd0),nightSky=new THREE.Color(0x101a35),dawnSky=new THREE.Color(0xd98b68);
 const dayFog=new THREE.Color(0x9ccbd0),nightFog=new THREE.Color(0x18243b),dawnFog=new THREE.Color(0x9d655c);
 const daySun=new THREE.Color(0xfff2d5),nightSun=new THREE.Color(0x526b9b),dawnSun=new THREE.Color(0xffa66b);
@@ -76,6 +78,17 @@ function updateDayNight(dt){
 const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness,flatShading:true});
 const grass=mat(0x75a65c),road=mat(0x424c50),sidewalk=mat(0xc1bca7),line=mat(0xe4d9a2),water=mat(0x4cabb8),white=mat(0xf0eee0),black=mat(0x202b30),windowMat=mat(0x82c9d2,.65);
 const world=new THREE.Group();scene.add(world);
+function makeStreetLamp(x,z){
+ const poleMat=mat(0x343a40),armMat=mat(0x343a40);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,7,7),poleMat);pole.position.set(x,3.5,z);pole.castShadow=true;world.add(pole);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(1.7,.16,.16),armMat);arm.position.set(x+.72,6.85,z);world.add(arm);
+ const shade=new THREE.Mesh(new THREE.CylinderGeometry(.62,.42,.3,10),mat(0x30343a));shade.position.set(x+1.45,6.65,z);world.add(shade);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),new THREE.MeshStandardMaterial({color:0xffd99a,emissive:0xffb84d,emissiveIntensity:.15}));bulb.position.set(x+1.45,6.43,z);world.add(bulb);
+ const light=new THREE.PointLight(0xffc979,0,38,2);light.position.set(x+1.45,6.25,z);world.add(light);
+ nightLights.push({light,bulb,base:3.2});
+}
+for(let p=-240;p<=240;p+=80){makeStreetLamp(-7,p);makeStreetLamp(p,7);}
+
 function block(w,h,d,material,x,y,z,parent=world){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 // Expanded 720 x 720 city with a connected street grid.
 block(720,.5,720,grass,0,-.5,0);
@@ -286,7 +299,7 @@ function makeEnterableBuilding(name,x,z,kind){
  block(8,.35,.7,trim,x,.4+H-.35,z+D/2,group);
  // Interior trim, lights and furnishings.
  block(W-1,.18,D-1,inside,x,.27,z,group);
- const lamp=new THREE.PointLight(0xffe0a8,kind==="SHOP"?24:18,28);lamp.position.set(x,7,z);group.add(lamp);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshStandardMaterial({color:0xffe0a8,emissive:0xffc46b,emissiveIntensity:.2}));bulb.position.set(x,7,z);group.add(bulb);const lamp=new THREE.PointLight(0xffe0a8,0,28,2);lamp.position.set(x,7,z);group.add(lamp);nightLights.push({light:lamp,bulb,base:kind==="SHOP"?7:5});
  if(kind==="SHOP"){
   block(12,1.3,2,mat(0x654b37),x,.4,z-4,group);
   block(12,.18,2,trim,x,.4+1.3,z-4,group);
