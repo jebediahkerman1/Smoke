@@ -322,6 +322,7 @@ const player=makePlayer();
 let playerMixer=null,playerActions={},activePlayerAction="",playerMoving=false,playerModelType="soldier";
 const playerModels={};
 let parkourSource=null,parkourAnimations=[];
+const playerLoader=new GLTFLoader();playerLoader.setDRACOLoader(dracoLoader);
 function normalizeRigBone(name){return String(name||"").toLowerCase().replace(/mixamorig|armature|skeleton|rig/g,"").replace(/[^a-z0-9]/g,"");}
 function retargetParkourClip(sourceClip,sourceRoot,targetRoot,name){
  const sourceBones=[],targetBones=[];
@@ -353,7 +354,7 @@ playerLoader.load("https://characters.vinish.dev/vd-humanoid/a4-jumps-climbing.g
 },undefined,error=>console.warn("External jump/climb animations unavailable; using fallback.",error));
 
 
-const playerLoader=new GLTFLoader();playerLoader.setDRACOLoader(dracoLoader);
+
 function installPlayerModel(type){
  const gltf=playerModels[type];if(!gltf)return false;
  if(playerMixer){playerMixer.stopAllAction();playerMixer=null;}
