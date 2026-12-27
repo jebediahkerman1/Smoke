@@ -371,6 +371,15 @@ function attachNPCModel(npc,gltf){
   if(actor.activeAction)actor.activeAction.play();
  }
 }
+function createNPCHealthBar(npc){
+ const canvas=document.createElement("canvas");canvas.width=256;canvas.height=48;
+ const ctx=canvas.getContext("2d"),texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+ sprite.scale.set(1.15,.22,1);sprite.position.y=2.25;sprite.renderOrder=8;npc.add(sprite);
+ const health={canvas,ctx,texture,sprite,value:100};
+ health.redraw=()=>{ctx.clearRect(0,0,256,48);ctx.fillStyle="rgba(8,12,15,.86)";ctx.fillRect(2,2,252,44);ctx.fillStyle="#3b454b";ctx.fillRect(8,13,240,22);const ratio=Math.max(0,health.value/100);ctx.fillStyle=ratio>.5?"#71d66b":ratio>.25?"#f0c34e":"#e35b4e";ctx.fillRect(8,13,240*ratio,22);ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.strokeRect(8,13,240,22);texture.needsUpdate=true;};
+ health.redraw();return health;
+}
 function makeNPC(){const npc=new THREE.Group();npc.userData.modelIndex=Math.floor(Math.random()*CROWD_MODEL_FILES.length);return npc;}
 function loadCrowdModels(){
  CROWD_MODEL_FILES.forEach((file,index)=>{
@@ -403,7 +412,8 @@ for(let i=0;i<30;i++){
  if(Math.hypot(x-4,z-5)<18)continue;
  const npc=makeNPC();npc.position.set(x,0,z);world.add(npc);
  const bubble=makeSpeechBubble();npc.add(bubble.sprite);
- targets.push({mesh:npc,alive:true,mixer:null,action:null,bubble,speed:1.05+Math.random()*.65,
+ const healthBar=createNPCHealthBar(npc);
+ targets.push({mesh:npc,alive:true,health:100,healthBar,lastShotId:0,mixer:null,action:null,bubble,speed:1.05+Math.random()*.65,
   heading:Math.random()*Math.PI*2,destination:new THREE.Vector3(x+(Math.random()-.5)*28,0,z+(Math.random()-.5)*28),
   think:1+Math.random()*5,nextTalk:4+Math.random()*12,walkPhase:Math.random()*Math.PI*2});
 }
@@ -494,17 +504,18 @@ function updateWheelPointer(e){
 function closeWheel(){if(!wheelOpen)return;wheelOpen=false;weaponWheel.classList.remove("open");setWeapon(wheelChoice);}
 window.addEventListener("pointermove",updateWheelPointer);
 weaponSlots.forEach(el=>el.addEventListener("click",()=>{if(!wheelOpen)setWeapon(el.dataset.weapon);}));
-const bullets=[];let shootCooldown=0;
+const bullets=[];let shootCooldown=0,shotSerial=0;
 function shoot(){
  if(!started||inCar||wheelOpen||selectedWeapon==="unarmed"||shootCooldown>0)return;
  const config={pistol:{cooldown:.32,speed:75,count:1,spread:.025},smg:{cooldown:.095,speed:82,count:1,spread:.09},shotgun:{cooldown:.72,speed:58,count:7,spread:.28}}[selectedWeapon];
  shootCooldown=config.cooldown;
+ const shotId=++shotSerial;
  const origin=playerPos.clone();origin.y=1.35;
  for(let i=0;i<config.count;i++){
   const spread=(Math.random()-.5)*config.spread;
   const dir=new THREE.Vector3(Math.sin(heading+spread),0,Math.cos(heading+spread));
   const mesh=new THREE.Mesh(new THREE.SphereGeometry(selectedWeapon==="shotgun"?.12:.16,6,6),new THREE.MeshBasicMaterial({color:selectedWeapon==="shotgun"?0xffc36b:0xffef9a}));
-  mesh.position.copy(origin);world.add(mesh);bullets.push({mesh,dir,life:1.25,speed:config.speed});
+  mesh.position.copy(origin);world.add(mesh);bullets.push({mesh,dir,life:1.25,speed:config.speed,shotId});
  }
  say(selectedWeapon==="shotgun"?"BOOM! Shotgun fired.":selectedWeapon==="smg"?"SMG firing!":"Pistol fired.");
 }
@@ -635,7 +646,17 @@ const activePos=inCar?car.position:playerPos;
 for(let i=bullets.length-1;i>=0;i--){
  const b=bullets[i];b.mesh.position.x+=b.dir.x*dt*(b.speed||75);b.mesh.position.z+=b.dir.z*dt*(b.speed||75);b.life-=dt;
  let hit=false;
- for(const npc of targets){if(npc.alive&&b.mesh.position.distanceTo(npc.mesh.position.clone().add(new THREE.Vector3(0,1,0)))<1.35){npc.alive=false;npc.mesh.visible=false;cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;say('Target hit! +$100');hit=true;break;}}
+ for(const npc of targets){
+  if(!npc.alive||npc.lastShotId===b.shotId)continue;
+  const hitCenter=npc.mesh.position.clone().add(new THREE.Vector3(0,1,0));
+  if(b.mesh.position.distanceTo(hitCenter)<1.35){
+   npc.lastShotId=b.shotId;npc.health=Math.max(0,npc.health-10);npc.healthBar.value=npc.health;npc.healthBar.redraw();
+   if(npc.health<=0){
+    npc.alive=false;npc.mesh.visible=false;cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;say("Pedestrian down. +$100");
+   }else say("Hit! "+npc.health+" HP remaining.");
+   hit=true;break;
+  }
+ }
  if(hit||b.life<=0){world.remove(b.mesh);bullets.splice(i,1);}
 }
 let target,desired;
