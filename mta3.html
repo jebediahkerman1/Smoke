@@ -646,8 +646,19 @@ for(let i=0;i<12;i++){
  const mesh=makeCar([0xc55b49,0x477d9b,0xd8dedb,0x4b6e53,0x30363b,0x8d68a8][i%6],point.x,point.z,point.heading);
  trafficCars.push({mesh,distance:phase,speed:13+(i%4)*1.8,paintIndex:i});
 }
-const pickups=[];const pickupMat=new THREE.MeshStandardMaterial({color:0xffdc48,emissive:0x8b6400,emissiveIntensity:1.3,flatShading:true});
-for(let i=0;i<45;i++){const coin=new THREE.Mesh(new THREE.OctahedronGeometry(.8,0),pickupMat);coin.position.set((Math.random()-.5)*640,1.2,(Math.random()-.5)*580);coin.castShadow=true;world.add(coin);pickups.push(coin);}
+const pickups=[];
+const cashBrickMat=new THREE.MeshStandardMaterial({color:0x28c84b,emissive:0x07551a,emissiveIntensity:.38,roughness:.62,flatShading:true});
+const cashBandMat=new THREE.MeshStandardMaterial({color:0x9cf58c,emissive:0x286c28,emissiveIntensity:.22,roughness:.5,flatShading:true});
+for(let i=0;i<45;i++){
+ const brick=new THREE.Group();
+ const bundle=new THREE.Mesh(new THREE.BoxGeometry(.9,.38,.52),cashBrickMat);bundle.castShadow=true;bundle.receiveShadow=true;brick.add(bundle);
+ const band1=new THREE.Mesh(new THREE.BoxGeometry(.13,.395,.535),cashBandMat);band1.position.x=-.23;brick.add(band1);
+ const band2=band1.clone();band2.position.x=.23;brick.add(band2);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(.48,.395,.045),cashBandMat);stripe.position.z=.265;brick.add(stripe);
+ brick.position.set((Math.random()-.5)*640,.95,(Math.random()-.5)*580);brick.rotation.y=Math.random()*Math.PI*2;
+ brick.traverse(part=>{if(part.isMesh)part.castShadow=true;});
+ world.add(brick);pickups.push(brick);
+}
 const keys={};let started=false,inCar=false,inHelicopter=false,activeHelicopter=null,vehicleTransition=null,speed=0,heading=0,cash=250,rep=0,lastTime=0,cameraMode=3;const seen=new Set();
 let phoneOpen=false;const phoneOverlay=document.getElementById("phoneOverlay");
 function say(s){toastEl.textContent=s;window.__mta3ToastTimer=3.4;}
