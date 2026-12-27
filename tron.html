@@ -46,7 +46,7 @@ button:hover{background:#123b4c;box-shadow:0 0 24px #39f6ff66}
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const statusEl=document.getElementById('status'),scoreEl=document.getElementById('score'),cpuScoreEl=document.getElementById('cpuScore'),roundEl=document.getElementById('round'),overlay=document.getElementById('overlay'),resultEl=document.getElementById('result'),messageEl=document.getElementById('message'),startBtn=document.getElementById('start');
 const CELL=20,COLS=48,ROWS=30,DIRS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
-let player,bot,occupied,timer=null,running=false,paused=false,playerScore=0,cpuScore=0,roundNo=1,stepMs=105;
+let player,bot,occupied,timer=null,running=false,paused=false,playerScore=0,cpuScore=0,roundNo=0,stepMs=105;
 function key(x,y){return x+','+y}
 function resetRound(){
  occupied=new Set();player={x:8,y:15,dir:[1,0],next:[1,0],trail:[],color:'#39f6ff'};bot={x:39,y:15,dir:[-1,0],next:[-1,0],trail:[],color:'#ff42d6'};
