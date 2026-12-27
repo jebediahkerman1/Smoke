@@ -768,7 +768,17 @@ function animateWeaponShot(){
  const mixer=model.userData.mixer,clips=model.userData.clips||[];
  if(mixer){
   const fire=clips.find(c=>/fire|shoot/i.test(c.name));
-  if(fire){mixer.stopAllAction();mixer.clipAction(fire).reset().setLoop(THREE.LoopOnce,1).play();}
+  const slideOpen=clips.find(c=>/slide-open/i.test(c.name));
+  const slideClose=clips.find(c=>/slide-close/i.test(c.name));
+  mixer.stopAllAction();
+  if(fire){mixer.clipAction(fire).reset().setLoop(THREE.LoopOnce,1).play();}
+  else if(slideOpen&&slideClose){
+   if(model.userData.slideListener)mixer.removeEventListener("finished",model.userData.slideListener);
+   const openAction=mixer.clipAction(slideOpen),closeAction=mixer.clipAction(slideClose);
+   model.userData.slideListener=event=>{if(event.action===openAction){closeAction.reset().setLoop(THREE.LoopOnce,1).play();}};
+   mixer.addEventListener("finished",model.userData.slideListener);
+   openAction.reset().setLoop(THREE.LoopOnce,1).play();
+  }
  }
 }
 let selectedWeapon="pistol",wheelOpen=false,wheelChoice="pistol";
