@@ -463,7 +463,27 @@ window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if
 document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const down=e=>{e.preventDefault();keys[k==='space'?' ':k]=true;};const up=e=>{e.preventDefault();keys[k==='space'?' ':k]=false;};btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointerleave',up);btn.addEventListener('pointercancel',up);});
 function resize(){const w=mount.clientWidth,h=mount.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(mount);resize();
 const mini=document.getElementById('minimap'),ctx=mini.getContext('2d');
-function drawMini(pos){const w=mini.width;ctx.clearRect(0,0,w,w);ctx.fillStyle='#203a2a';ctx.fillRect(0,0,w,w);ctx.fillStyle='#65736c';for(let x=12;x<w;x+=24)ctx.fillRect(x,0,8,w);for(let y=12;y<w;y+=24)ctx.fillRect(0,y,w,8);ctx.fillStyle=inCar?'#e8ca56':'#66e3ff';ctx.beginPath();ctx.arc(w/2+(pos.x/720)*w,w/2+(pos.z/720)*w,6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w/2+(pos.x/360)*w,w/2+(pos.z/360)*w);ctx.lineTo(w/2+(pos.x/360)*w+Math.sin(heading)*12,w/2+(pos.z/360)*w+Math.cos(heading)*12);ctx.stroke();}
+function drawMini(pos){
+ const w=mini.width,h=mini.height,cx=w/2,cy=h/2,scale=.52;
+ const sx=x=>cx+(x-pos.x)*scale,sy=z=>cy+(z-pos.z)*scale;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#294735';ctx.fillRect(0,0,w,h);
+ // Draw the actual nearby street grid, centered on the player.
+ ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+ ctx.fillStyle='#65736c';
+ for(const r of roads){const x=sx(r.x-r.w/2),y=sy(r.z-r.h/2),rw=r.w*scale,rh=r.h*scale;ctx.fillRect(x,y,rw,rh);}
+ ctx.strokeStyle='#78827c';ctx.lineWidth=Math.max(2,13*scale);
+ for(const r of curvedRoads){ctx.beginPath();for(let i=0;i<=80;i++){const p=r.curve.getPoint(i/80),x=sx(p.x),y=sy(p.z);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();}
+ // Nearby buildings and landmarks.
+ for(const b of buildings){const x=sx(b.x),y=sy(b.z);ctx.fillStyle=b.kind==='SHOP'?'#d5b56b':'#9baeb6';ctx.fillRect(x-5,y-5,10,10);}
+ // Nearby pedestrians.
+ for(const n of targets){if(!n.alive)continue;const x=sx(n.mesh.position.x),y=sy(n.mesh.position.z);if(x>-3&&x<w+3&&y>-3&&y<h+3){ctx.fillStyle='#e7e2cf';ctx.beginPath();ctx.arc(x,y,2.2,0,Math.PI*2);ctx.fill();}}
+ // Active story objective, or the next mission's first pickup point.
+ if(missionActive&&storyMissionIndex<storyMissions.length){const p=storyMissions[storyMissionIndex].stages[storyStage].pos,x=sx(p.x),y=sy(p.z);ctx.fillStyle='#b4f06a';ctx.strokeStyle='#f0ffd7';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();ctx.stroke();}
+ else if(storyMissionIndex<storyMissions.length){const p=storyMissions[storyMissionIndex].stages[0].pos,x=sx(p.x),y=sy(p.z);ctx.fillStyle='#e8c65a';ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.fill();}
+ ctx.restore();
+ // Player stays centered; arrow points in the direction of travel.
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(heading);ctx.fillStyle=inCar?'#f4d45e':'#62dcff';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,8);ctx.lineTo(0,5);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+}
 function update(dt){updateDayNight(dt);
  for(const npc of targets){
   if(!npc.alive)continue;
