@@ -92,6 +92,22 @@ function makeStreetLamp(x,z){
 for(let p=-240;p<=240;p+=80){makeStreetLamp(-7,p);makeStreetLamp(p,7);}
 
 function block(w,h,d,material,x,y,z,parent=world){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+// Solid footprint colliders for buildings. Objects use X/Z footprint bounds.
+const buildingSolids=[];
+function addBuildingSolid(x,z,halfW,halfD){buildingSolids.push({x,z,halfW,halfD});}
+function circleHitsBuilding(x,z,r){
+ for(const b of buildingSolids){
+  const qx=Math.max(b.x-b.halfW,Math.min(x,b.x+b.halfW));
+  const qz=Math.max(b.z-b.halfD,Math.min(z,b.z+b.halfD));
+  if((x-qx)*(x-qx)+(z-qz)*(z-qz)<r*r)return true;
+ }
+ return false;
+}
+function moveWithBuildingCollision(obj,dx,dz,r){
+ const ox=obj.x,oz=obj.z;
+ if(!circleHitsBuilding(ox+dx,oz,r))obj.x=ox+dx;
+ if(!circleHitsBuilding(obj.x,oz+dz,r))obj.z=oz+dz;
+}
 // Expanded coastal city with a varied street network.
 block(720,.5,720,grass,0,-.5,0);
 const roads=[],curvedRoads=[];
@@ -158,6 +174,7 @@ for(let x=-336;x<=336;x+=48){
   const h=9+Math.random()*34,w=13+Math.random()*11,d=13+Math.random()*10;
   const facade=mat(cityColors[Math.floor(Math.random()*cityColors.length)]),trim=mat(0xe6ddc8),dark=mat(0x34444a),glass=mat(0x83cbd2,.45);
   block(w,h,d,facade,x,.2,z);
+  addBuildingSolid(x,z,w/2+.7,d/2+.7);
   block(w+.7,.45,d+.7,trim,x,.2+h-.45,z);
   block(w*.82,.35,d*.82,dark,x,.2+h,z);
   block(w*.72,2.8,.18,dark,x,.65,z+d/2+.11);
@@ -178,7 +195,7 @@ for(let x=-336;x<=336;x+=48){
  }
 }
 // Neighborhoods: detached houses with yards and fences.
-function makeHouse(x,z,c=0xc9b99b){const g=new THREE.Group();world.add(g);block(12,5.5,10,mat(c),x,.2,z,g);const roof=new THREE.Mesh(new THREE.ConeGeometry(9,4,4),mat(0x754b3a));roof.rotation.y=Math.PI/4;roof.position.set(x,7.1,z);roof.castShadow=true;g.add(roof);block(2.2,3.1,.18,mat(0x6c4937),x,.35,z+5.12,g);for(const wx of [-3.7,3.7])block(2.1,1.8,.16,mat(0x8bc8d1,.45),x+wx,2.7,z+5.12,g);block(2,.25,3,mat(0x9b8c75),x,.32,z+7,g);for(const side of [-1,1]){block(.18,.8,7,mat(0xe5dfc9),x+side*8,.45,z+1,g);block(5,.8,.18,mat(0xe5dfc9),x+side*5,.45,z+4.5,g);}}
+function makeHouse(x,z,c=0xc9b99b){const g=new THREE.Group();world.add(g);block(12,5.5,10,mat(c),x,.2,z,g);addBuildingSolid(x,z,6.8,5.8);const roof=new THREE.Mesh(new THREE.ConeGeometry(9,4,4),mat(0x754b3a));roof.rotation.y=Math.PI/4;roof.position.set(x,7.1,z);roof.castShadow=true;g.add(roof);block(2.2,3.1,.18,mat(0x6c4937),x,.35,z+5.12,g);for(const wx of [-3.7,3.7])block(2.1,1.8,.16,mat(0x8bc8d1,.45),x+wx,2.7,z+5.12,g);block(2,.25,3,mat(0x9b8c75),x,.32,z+7,g);for(const side of [-1,1]){block(.18,.8,7,mat(0xe5dfc9),x+side*8,.45,z+1,g);block(5,.8,.18,mat(0xe5dfc9),x+side*5,.45,z+4.5,g);}}
 for(const [cx,cz] of [[-220,205],[225,215],[-220,-95],[230,-95]])for(let i=0;i<5;i++)for(let j=0;j<3;j++){const hx=cx+(i-2)*17,hz=cz+(j-1)*19;if(isRoadClear(hx,hz,12))makeHouse(hx,hz,[0xc9b99b,0xb7c9c4,0xd3a78b,0xd2cfb8][(i+j)%4]);}
 // Parks include footpaths, ponds, benches and planted trees.
 function makePark(cx,cz,w=112,d=104){block(w,.16,d,mat(0x477c49),cx,.08,cz);for(const off of [-w*.34,w*.34])block(3,.08,d*.82,mat(0xc7b994),cx+off,.2,cz);for(const off of [-d*.34,d*.34])block(w*.82,.08,3,mat(0xc7b994),cx,.2,cz+off);const pond=new THREE.Mesh(new THREE.CircleGeometry(13,24),new THREE.MeshStandardMaterial({color:0x3e9ca9,roughness:.25}));pond.rotation.x=-Math.PI/2;pond.position.set(cx,.22,cz);world.add(pond);for(let i=0;i<12;i++){const x=cx+(Math.random()-.5)*w*.78,z=cz+(Math.random()-.5)*d*.78;if(Math.hypot(x-cx,z-cz)>19)makeTree(x,.2,z);}for(let i=0;i<4;i++){const bench=block(4,.35,.65,mat(0x795438),cx-25+i*17,.25,cz+22);bench.rotation.y=Math.PI/2;}}
@@ -196,11 +213,11 @@ for(let i=0;i<22;i++){const x=70+(i%6)*25+(Math.random()-.5)*7,z=-40+Math.floor(
 // Old-city brownstones in the residential borough.
 for(let i=0;i<12;i++){const x=-290+(i%4)*24,z=-70+Math.floor(i/4)*24;if(!isRoadClear(x,z,13))continue;block(17,13,15,mat([0x985f4f,0x9d7864,0x776b68,0xb18c72][i%4]),x,.2,z);for(const floor of [3,7,11])for(const side of [-1,1])block(2,2,.12,mat(0x8cc3ca,.4),x+side*4,.2+floor,z+7.58);block(3,3,.18,mat(0x453b38),x,.35,z+7.65);}
 // Industrial waterfront: warehouses, loading bays, container stacks and dock cranes.
-for(let i=0;i<5;i++){const x=-285+i*36,z=-305;if(!isRoadClear(x,z,18))continue;block(29,12,25,mat(i%2?0x7b8583:0x9b8d78),x,.2,z);block(25,1,22,mat(0x454f53),x,12.2,z);for(let bay=-1;bay<=1;bay++)block(5,5,.2,mat(0x39464b),x+bay*8,.5,z+12.7);for(let c=0;c<3;c++)block(10,3,7,mat([0x9c4938,0x3f6577,0xb58a42][(i+c)%3]),x-7+c*7,15,z-4);}
+for(let i=0;i<5;i++){const x=-285+i*36,z=-305;if(!isRoadClear(x,z,18))continue;addBuildingSolid(x,z,15.2,13.2);block(29,12,25,mat(i%2?0x7b8583:0x9b8d78),x,.2,z);block(25,1,22,mat(0x454f53),x,12.2,z);for(let bay=-1;bay<=1;bay++)block(5,5,.2,mat(0x39464b),x+bay*8,.5,z+12.7);for(let c=0;c<3;c++)block(10,3,7,mat([0x9c4938,0x3f6577,0xb58a42][(i+c)%3]),x-7+c*7,15,z-4);}
 const craneMat=mat(0xdaa94d);
 for(let i=0;i<3;i++){const x=-255+i*75,z=-350;if(!isRoadClear(x,z,12))continue;block(1,27,1,craneMat,x,0,z);block(23,1,1,craneMat,x+10,26,z);block(1,.8,1,craneMat,x+19,13,z);block(1,12,1,craneMat,x+19,19,z);}
 // Suspension bridge towers and hanging cable details.
-for(const x of [-125,125]){block(4,42,5,mat(0x68777b),x,5,-390);block(5,2,7,mat(0x68777b),x,46,-390);for(let cable=-1;cable<=1;cable++){const wire=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,105,5),mat(0xadb9b7));wire.position.set(x+cable*2,28,-390);wire.rotation.z=.08*cable;world.add(wire);}}
+for(const x of [-125,125]){addBuildingSolid(x,-390,2.8,3.3);block(4,42,5,mat(0x68777b),x,5,-390);block(5,2,7,mat(0x68777b),x,46,-390);for(let cable=-1;cable<=1;cable++){const wire=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,105,5),mat(0xadb9b7));wire.position.set(x+cable*2,28,-390);wire.rotation.z=.08*cable;world.add(wire);}}
 
 function makeCar(color,x,z,angle=0){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2.4,.8,4.2),mat(color));body.position.y=.85;body.castShadow=true;g.add(body);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.8,.8,1.9),mat(0xb5d5d9,.55));cabin.position.set(0,1.55,-.25);cabin.castShadow=true;g.add(cabin);const hood=new THREE.Mesh(new THREE.BoxGeometry(2.1,.35,1.1),mat(color));hood.position.set(0,1.05,1.3);g.add(hood);for(const xx of [-1.22,1.22])for(const zz of [-1.25,1.25]){const tire=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.25,8),black);tire.rotation.z=Math.PI/2;tire.position.set(xx,.45,zz);g.add(tire);}g.position.set(x,0,z);g.rotation.y=angle;world.add(g);return g;}
 let car=makeCar(0xf2c94c,4,5,Math.PI);const vehicles=[car];
@@ -520,7 +537,7 @@ function drawMini(pos){
 }
 function update(dt){updateDayNight(dt);
  // Keep traffic moving continuously around the connected city street circuit.
- for(const t of trafficCars){t.distance+=t.speed*dt;const p=trafficPoint(t.distance);t.mesh.position.set(p.x,0,p.z);t.mesh.rotation.y=p.heading;}
+ for(const t of trafficCars){const nextDistance=t.distance+t.speed*dt,p=trafficPoint(nextDistance);if(!circleHitsBuilding(p.x,p.z,1.7))t.distance=nextDistance;const q=trafficPoint(t.distance);t.mesh.position.set(q.x,0,q.z);t.mesh.rotation.y=q.heading;}
  for(const npc of targets){
   if(!npc.alive)continue;
   if(npc.mixer)npc.mixer.update(dt);
@@ -551,7 +568,7 @@ function update(dt){updateDayNight(dt);
   }
   if(npc.bubble.remaining>0){npc.bubble.remaining-=dt;if(npc.bubble.remaining<=0)npc.bubble.sprite.visible=false;}
  }
- if(inCar){const accel=(keys.w||keys.arrowup)?21:0,brake=(keys.s||keys.arrowdown)?25:0;speed+=accel*dt;speed-=brake*dt;if(!accel&&!brake)speed*=Math.pow(.965,dt*60);speed=Math.max(-10,Math.min(48,speed));const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);if(steer)heading-=steer*dt*(1.45+Math.min(Math.abs(speed)/25,1.2))*(speed<0?-1:1)*(keys[' ']?1.6:1);car.rotation.y=heading;car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;car.position.x=Math.max(-340,Math.min(340,car.position.x));car.position.z=Math.max(-340,Math.min(340,car.position.z));}else{
+ if(inCar){const accel=(keys.w||keys.arrowup)?21:0,brake=(keys.s||keys.arrowdown)?25:0;speed+=accel*dt;speed-=brake*dt;if(!accel&&!brake)speed*=Math.pow(.965,dt*60);speed=Math.max(-10,Math.min(48,speed));const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);if(steer)heading-=steer*dt*(1.45+Math.min(Math.abs(speed)/25,1.2))*(speed<0?-1:1)*(keys[' ']?1.6:1);car.rotation.y=heading;moveWithBuildingCollision(car.position,Math.sin(heading)*speed*dt,Math.cos(heading)*speed*dt,1.85);car.position.x=Math.max(-340,Math.min(340,car.position.x));car.position.z=Math.max(-340,Math.min(340,car.position.z));}else{
  speed=0;
  const walk=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
  const sprinting=!!keys.shift&&walk!==0;
@@ -560,8 +577,7 @@ function update(dt){updateDayNight(dt);
  const turn=(keys.a||keys.arrowleft?1:0)+(keys.d||keys.arrowright?-1:0);
  heading+=turn*dt*2.2;
  const footSpeed=sprinting?14:8;
- playerPos.x+=Math.sin(heading)*walk*dt*footSpeed;
- playerPos.z+=Math.cos(heading)*walk*dt*footSpeed;
+ moveWithBuildingCollision(playerPos,Math.sin(heading)*walk*dt*footSpeed,Math.cos(heading)*walk*dt*footSpeed,.72);
  playerPos.x=Math.max(-340,Math.min(340,playerPos.x));playerPos.z=Math.max(-340,Math.min(340,playerPos.z));
  if(!grounded||jumpVelocity>0){playerY+=jumpVelocity*dt;jumpVelocity-=22*dt;if(playerY<=0){playerY=0;jumpVelocity=0;grounded=true;}}
  player.position.set(playerPos.x,playerY,playerPos.z);player.rotation.y=heading;
