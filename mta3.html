@@ -67,15 +67,25 @@ for(let x=-336;x<=336;x+=48){
   if(Math.abs(x)<15&&Math.abs(z)<15)continue;
   block(35,.12,35,sidewalk,x,.05,z);
   if(z < -264){block(30,.12,32,mat(0xd8c9a3),x,.17,z);continue;}
-  const h=8+Math.random()*35,w=12+Math.random()*12,d=12+Math.random()*12;
-  block(w,h,d,mat(cityColors[Math.floor(Math.random()*cityColors.length)]),x,.2,z);
-  if(h>18){
-   block(w*.78,.1,d*.78,mat(0x6c7778),x,.2+h,z);
-   for(let yy=4;yy<h-3;yy+=4)for(let xx=-w/2+2;xx<w/2-1;xx+=4){
-    const win=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.3,.12),windowMat);
-    win.position.set(x+xx,.2+yy,z+d/2+.07);world.add(win);
+  const h=9+Math.random()*34,w=13+Math.random()*11,d=13+Math.random()*10;
+  const facade=mat(cityColors[Math.floor(Math.random()*cityColors.length)]),trim=mat(0xe6ddc8),dark=mat(0x34444a),glass=mat(0x83cbd2,.45);
+  block(w,h,d,facade,x,.2,z);
+  block(w+.7,.45,d+.7,trim,x,.2+h-.45,z);
+  block(w*.82,.35,d*.82,dark,x,.2+h,z);
+  block(w*.72,2.8,.18,dark,x,.65,z+d/2+.11);
+  block(w*.68,2.45,.12,glass,x,.72,z+d/2+.22);
+  block(1.25,2.5,.18,trim,x-w*.34,.7,z+d/2+.3);
+  block(1.25,2.5,.18,trim,x+w*.34,.7,z+d/2+.3);
+  block(1.15,2.5,.2,mat(0x75543c),x,.7,z+d/2+.32);
+  for(let yy=4.5;yy<h-2.5;yy+=4.2){
+   for(let xx=-w/2+2;xx<w/2-1;xx+=4){
+    block(2.05,1.65,.16,dark,x+xx,.2+yy,z+d/2+.08);
+    block(1.72,1.32,.09,glass,x+xx,.32+yy,z+d/2+.18);
+    block(1.8,.12,.2,trim,x+xx,.2+yy+1.68,z+d/2+.19);
    }
   }
+  for(let xx=-w/2+1.5;xx<w/2;xx+=Math.max(3,w/4))block(.35,h-2,.45,trim,x+xx,1.2,z+d/2+.2);
+  if(h>25){block(w*.38,1.5,d*.35,dark,x,.2+h+.7,z);block(w*.2,.7,d*.18,trim,x,.2+h+1.8,z);}
   if(Math.random()<.32)makeTree(x+17,.15,z+16);
  }
 }
@@ -148,14 +158,31 @@ playerLoader.load(
  error=>console.warn("Animated player model could not load; keeping the built-in character.",error)
 );
 const playerPos=new THREE.Vector3(7,0,5);
+function makeNPC(){
+ const npc=new THREE.Group();
+ const skin=mat([0xe0ad88,0x9b6748,0xf0c6a0,0x704b38][Math.floor(Math.random()*4)]);
+ const shirt=mat([0xb84b42,0x326d9b,0x55764b,0xc28a35,0x67517e,0xddddcf][Math.floor(Math.random()*6)]);
+ const pants=mat([0x303b4c,0x4b4b4b,0x293b32,0x77716a][Math.floor(Math.random()*4)]);
+ const shoes=mat(0x202328),hair=mat([0x30251f,0x5b3b27,0x17191c,0x9a794d][Math.floor(Math.random()*4)]);
+ block(.68,.82,.38,shirt,0,.85,0,npc);
+ block(.25,.72,.27,pants,-.19,.08,0,npc);block(.25,.72,.27,pants,.19,.08,0,npc);
+ block(.27,.16,.42,shoes,-.19,-.02,.08,npc);block(.27,.16,.42,shoes,.19,-.02,.08,npc);
+ for(const side of [-1,1]){
+  const arm=block(.22,.72,.25,shirt,side*.48,1.02,0,npc);arm.rotation.z=side*-.12;
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.13,7,6),skin);hand.position.set(side*.5,.62,.02);npc.add(hand);
+ }
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.29,9,8),skin);head.position.y=1.98;npc.add(head);
+ const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.3,9,6,0,Math.PI*2,0,Math.PI*.55),hair);hairCap.position.y=2.08;npc.add(hairCap);
+ const eyeMat=mat(0x202020);
+ for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),eyeMat);eye.position.set(side*.105,2.01,.26);npc.add(eye);}
+ if(Math.random()<.28){const hat=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.1,8),mat(0x343b45));hat.position.y=2.3;npc.add(hat);}
+ return npc;
+}
 const targets=[];
 for(let i=0;i<30;i++){
  const x=(Math.random()-.5)*620,z=(Math.random()-.5)*560;
  if(Math.hypot(x-4,z-5)<18)continue;
- const npc=new THREE.Group();const shirt=mat(0xb84b42),skin=mat(0xdca77e),pants=mat(0x3b3b45);
- block(.8,1.1,.45,shirt,0,0,0,npc);
- const head=new THREE.Mesh(new THREE.BoxGeometry(.45,.45,.45),skin);head.position.y=1.85;npc.add(head);
- block(.28,.7,.3,pants,-.22,-.05,0,npc);block(.28,.7,.3,pants,.22,-.05,0,npc);
+ const npc=makeNPC();
  npc.position.set(x,0,z);world.add(npc);targets.push({mesh:npc,alive:true});
 }
 // Enterable interiors: compact shop and apartment, with actual walk-in rooms.
@@ -231,7 +258,7 @@ function shoot(){
 for(let i=0;i<30;i++){const x=(Math.random()-.5)*620,z=(Math.random()-.5)*560;if(Math.hypot(x-4,z-5)<14)continue;vehicles.push(makeCar([0xc55b49,0x477d9b,0xd8dedb,0x4b6e53,0x30363b][i%5],x,z,Math.random()*Math.PI*2));}
 const pickups=[];const pickupMat=new THREE.MeshStandardMaterial({color:0xffdc48,emissive:0x8b6400,emissiveIntensity:1.3,flatShading:true});
 for(let i=0;i<45;i++){const coin=new THREE.Mesh(new THREE.OctahedronGeometry(.8,0),pickupMat);coin.position.set((Math.random()-.5)*640,1.2,(Math.random()-.5)*580);coin.castShadow=true;world.add(coin);pickups.push(coin);}
-const keys={};let started=false,inCar=false,speed=0,heading=0,cash=250,rep=0,lastTime=0;const seen=new Set();
+const keys={};let started=false,inCar=false,speed=0,heading=0,cash=250,rep=0,lastTime=0,cameraMode=3;const seen=new Set();
 function say(s){toastEl.textContent=s;window.__mta3ToastTimer=3.4;}
 setWeapon(selectedWeapon);
 function enter(){
@@ -255,7 +282,7 @@ function enter(){
 }
 document.getElementById('startBtn').addEventListener('click',()=>{if(!started){started=true;overlay.hidden=true;}inCar=true;player.visible=false;say('Welcome to Smoke City. Press E near any car to take it!');});
 document.getElementById('enterMobile').addEventListener('click',enter);document.getElementById('shootMobile').addEventListener('click',shoot);renderer.domElement.addEventListener('pointerdown',e=>{if(e.button===0)shoot();});
-window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='q'&&!e.repeat)openWheel();if(k==='e'&&!e.repeat)enter();if(k==='f'&&!e.repeat)shoot();if(k==='r'&&!e.repeat){car.position.set(4,0,5);heading=Math.PI;speed=0;say('Vehicle recovered.');}});
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='q'&&!e.repeat)openWheel();if(k==='e'&&!e.repeat)enter();if(k==='f'&&!e.repeat)shoot();if((k==='1'||k==='3')&&!e.repeat){cameraMode=k==='1'?1:3;say(cameraMode===1?'First-person camera':'Third-person camera');}if(k==='r'&&!e.repeat){car.position.set(4,0,5);heading=Math.PI;speed=0;say('Vehicle recovered.');}});
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if(k==='q')closeWheel();});
 document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const down=e=>{e.preventDefault();keys[k==='space'?' ':k]=true;};const up=e=>{e.preventDefault();keys[k==='space'?' ':k]=false;};btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointerleave',up);btn.addEventListener('pointercancel',up);});
 function resize(){const w=mount.clientWidth,h=mount.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(mount);resize();
@@ -286,7 +313,17 @@ for(let i=bullets.length-1;i>=0;i--){
  for(const npc of targets){if(npc.alive&&b.mesh.position.distanceTo(npc.mesh.position.clone().add(new THREE.Vector3(0,1,0)))<1.35){npc.alive=false;npc.mesh.visible=false;cash+=100;rep+=2;cashEl.textContent=cash;repEl.textContent=rep;say('Target hit! +$100');hit=true;break;}}
  if(hit||b.life<=0){world.remove(b.mesh);bullets.splice(i,1);}
 }
-const target=new THREE.Vector3(activePos.x+Math.sin(heading)*13,0,activePos.z+Math.cos(heading)*13);const desired=new THREE.Vector3(activePos.x-Math.sin(heading)*18,currentBuilding?10:20,activePos.z-Math.cos(heading)*18);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
+let target,desired;
+ if(cameraMode===1){
+  const eyeY=inCar?1.65:1.62;
+  target=new THREE.Vector3(activePos.x+Math.sin(heading)*24,eyeY,activePos.z+Math.cos(heading)*24);
+  desired=new THREE.Vector3(activePos.x,eyeY,activePos.z);
+ }else{
+  target=new THREE.Vector3(activePos.x+Math.sin(heading)*2,inCar?1.4:1.2,activePos.z+Math.cos(heading)*2);
+  const followDistance=inCar?10:7.5;
+  desired=new THREE.Vector3(activePos.x-Math.sin(heading)*followDistance,inCar?5.2:4.4,activePos.z-Math.cos(heading)*followDistance);
+ }
+ camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
 for(const coin of pickups){coin.rotation.y+=dt*1.8;coin.rotation.x+=dt*.4;if(coin.visible&&activePos.distanceTo(coin.position)<3.3){coin.visible=false;cash+=50;rep+=1;cashEl.textContent=cash;repEl.textContent=rep;say('Cash collected! +$50');}}
 const district=Math.abs(activePos.z)>75?'COAST ROAD':Math.abs(activePos.x)>75?'OUTER SUBURBS':Math.abs(activePos.x)<30&&Math.abs(activePos.z)<30?'DOWNTOWN':'RESIDENTIAL';districtEl.textContent=district;if(!seen.has(district)){seen.add(district);rep+=5;repEl.textContent=rep;if(seen.size>1)say('New district discovered: '+district+' (+5 REP)');}
 speedEl.textContent=String(Math.round(Math.abs(speed)*2.5)).padStart(3,'0');document.getElementById('vehicleStat').textContent=inCar?'COMPACT':'ON FOOT';if(window.__mta3ToastTimer>0){window.__mta3ToastTimer-=dt;if(window.__mta3ToastTimer<=0)toastEl.textContent=inCar?'Cruise around and look for glowing cash.':'Walk up to any car and press E to take it.';}
