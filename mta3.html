@@ -139,7 +139,7 @@ for(let i=0;i<12;i++){
  // Uneven grass patches make the cliff edge less like a straight wall.
  for(let g=0;g<9;g++){
   const tuft=new THREE.Mesh(new THREE.ConeGeometry(.45+Math.random()*.45,.8+Math.random()*.8,5),g%3===0?cliffBright:cliffGrass);
-  tuft.position.set(x+(Math.random()-.5)*(width-5),top+.75,-242+(Math.random()-.5)*8);
+  tuft.position.set(x+(Math.random()-.5)*(width-5),top+.75,-258+(Math.random()-.5)*4);
   tuft.rotation.z=(Math.random()-.5)*.35;tuft.castShadow=true;world.add(tuft);
  }
 }
