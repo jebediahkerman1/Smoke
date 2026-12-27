@@ -520,6 +520,15 @@ const weaponNames={pistol:"Pistol",rifle:"Assault Rifle",smg:"SMG",sniper:"Snipe
 const wheelAngles={pistol:0,rifle:45,smg:90,sniper:135,shotgun:180,launcher:225,revolver:270,unarmed:315};
 const weaponModels={};
 const weaponMetal=mat(0x252b2d,.55),weaponDark=mat(0x111719,.8),weaponGrip=mat(0x594536),weaponAccent=mat(0x66747a,.65);
+function findPlayerRightHand(){
+ let hand=null;
+ player.traverse(node=>{
+  if(hand||!node.isBone)return;
+  const n=node.name.toLowerCase().replace(/[^a-z]/g,"");
+  if(n==="mixamorigrighthand"||n==="righthand"||n.endsWith("righthand")||n==="handr")hand=node;
+ });
+ return hand;
+}
 function buildWeaponModel(type){
  const g=new THREE.Group();
  const part=(geo,material,x,y,z,rz=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.z=rz;m.castShadow=true;g.add(m);return m;};
@@ -532,7 +541,23 @@ function buildWeaponModel(type){
  if(type==="shotgun"){part(new THREE.CylinderGeometry(.055,.055,.62,9),weaponDark,0,-.01,-.55,-Math.PI/2);part(new THREE.CylinderGeometry(.035,.035,.42,8),weaponAccent,0,-.09,-.46,-Math.PI/2);}
  if(type==="launcher"){part(new THREE.CylinderGeometry(.12,.12,.72,12),weaponMetal,0,0,-.52,-Math.PI/2);part(new THREE.BoxGeometry(.16,.2,.22),weaponAccent,0,.16,-.12);}
  if(type==="revolver"){part(new THREE.CylinderGeometry(.105,.105,.16,8),weaponAccent,0,.02,-.05,-Math.PI/2);part(new THREE.CylinderGeometry(.035,.035,.3,8),weaponDark,0,.02,-.4,-Math.PI/2);}
- g.position.set(.43,1.12,-.38);g.rotation.y=0;g.visible=false;player.add(g);return g;
+ const hand=findPlayerRightHand();
+ if(hand){
+  // Parent the weapon to the animated right-hand bone so it follows the grip
+  // instead of floating behind the character as a separate prop.
+  hand.add(g);
+  g.position.set(0,.025,.015);
+  g.rotation.set(0,0,0);
+  g.scale.setScalar(type==="sniper"||type==="launcher"?1:.82);
+ }else{
+  // Keep a visible, correctly forward-facing fallback if the rig has no hand bone.
+  g.position.set(.28,1.02,.18);
+  g.rotation.y=Math.PI;
+  g.scale.setScalar(.82);
+  player.add(g);
+ }
+ g.visible=false;
+ return g;
 }
 function equipWeaponModel(name){for(const [key,model] of Object.entries(weaponModels))model.visible=key===name&&name!=="unarmed";}
 function rebuildWeaponModels(){for(const model of Object.values(weaponModels))player.remove(model);for(const key of weapons)if(key!=="unarmed")weaponModels[key]=buildWeaponModel(key);equipWeaponModel(selectedWeapon);}
