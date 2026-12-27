@@ -672,7 +672,12 @@ function* generateChunk(cx,cz,worldVersion=worldGenerationVersion){
   // Flat inland lakes remain separate from the larger ocean and river network.
   const flat=Math.abs(terrainHeight(x+1,z)-rawH)===0&&Math.abs(terrainHeight(x-1,z)-rawH)===0&&Math.abs(terrainHeight(x,z+1)-rawH)===0&&Math.abs(terrainHeight(x,z-1)-rawH)===0;
   const lakeField=smoothNoise(x+worldSeed*.013,z-worldSeed*.017,38)*.72+smoothNoise(x-worldSeed*.021+340,z+worldSeed*.017-180,13)*.28;
-  const lakeFlat=flat&&Math.max(...[[-5,0],[5,0],[0,-5],[0,5],[-4,-4],[4,-4],[-4,4],[4,4]].map(([dx,dz])=>terrainHeight(x+dx,z+dz)))-Math.min(...[[-5,0],[5,0],[0,-5],[0,5],[-4,-4],[4,-4],[-4,4],[4,4]].map(([dx,dz])=>terrainHeight(x+dx,z+dz)))<=1;
+  // Inland ponds are restricted to broad, genuinely level plains.
+  // Sample a wider ring so a locally flat patch on a hillside cannot become a pond.
+  const lakeCheckOffsets=[[-9,0],[9,0],[0,-9],[0,9],[-7,-7],[7,-7],[-7,7],[7,7],[-4,0],[4,0],[0,-4],[0,4]];
+  const lakeCheckHeights=lakeCheckOffsets.map(([dx,dz])=>terrainHeight(x+dx,z+dz));
+  const lakeFlat=flat&&Math.max(...lakeCheckHeights)-Math.min(...lakeCheckHeights)<=1&&
+   lakeCheckHeights.every((sample,i)=>Math.abs(sample-rawH)<=1);
   const lakeCandidate=biome==='plains'&&lakeFlat&&lakeField>.79;
   const lake=!seaWater&&lakeCandidate;
   const iceLake=!seaWater&&!lake&&biome==='taiga'&&flat&&smoothNoise(x+worldSeed*.013+420,z-worldSeed*.017-260,16)>.79;
