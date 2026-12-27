@@ -269,7 +269,7 @@ function makePlayer(){
 const player=makePlayer();
 let playerMixer=null,playerActions={},activePlayerAction="",playerMoving=false,playerModelType="soldier";
 const playerModels={};
-let sharedJumpClip=null;
+
 const playerLoader=new GLTFLoader();playerLoader.setDRACOLoader(dracoLoader);
 function installPlayerModel(type){
  const gltf=playerModels[type];if(!gltf)return false;
@@ -292,14 +292,18 @@ function installPlayerModel(type){
   const name=clip.name==="Walk"?"Walking":clip.name==="Run"?"Running":clip.name;
   playerActions[name]=playerMixer.clipAction(clip);
  }
- // Both characters use the same Mixamo-style rig, so the crowd pack's
- // dedicated jump animation can be played on either selected character.
- if(sharedJumpClip)playerActions.Jumping=playerMixer.clipAction(sharedJumpClip);
+ // Use only a jump clip authored for this exact character rig.
+ // Cross-using the other model's bone tracks caused the T-pose.
+ const jumpClip=clips.find(c=>/jump|pular/i.test(c.name));
+ if(jumpClip)playerActions.Jumping=playerMixer.clipAction(jumpClip);
  const chooseAction=name=>{
-  const action=playerActions[name];if(!action||activePlayerAction===name)return;
+  // Soldier has no dedicated jump clip, so keep its own rig animated in-air.
+  const actualName=name==="Jumping"&&!playerActions.Jumping
+   ?(playerActions.Running?"Running":playerActions.Walking?"Walking":"Idle"):name;
+  const action=playerActions[actualName];if(!action||activePlayerAction===actualName)return;
   if(activePlayerAction&&playerActions[activePlayerAction])playerActions[activePlayerAction].fadeOut(.12);
-  activePlayerAction=name;
-  if(name==="Jumping"){action.reset();action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.fadeIn(.08).play();}
+  activePlayerAction=actualName;
+  if(actualName==="Jumping"){action.reset();action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.fadeIn(.08).play();}
   else{action.setLoop(THREE.LoopRepeat,Infinity);action.clampWhenFinished=false;action.reset().fadeIn(.16).play();}
  };
  player.userData.chooseAction=chooseAction;
@@ -320,8 +324,7 @@ playerLoader.load("https://threejs.org/examples/models/gltf/Soldier.glb",gltf=>{
 },undefined,error=>console.warn("Soldier character could not load.",error));
 playerLoader.load("https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/crowd_spectator_man_blue_tshirt.glb",gltf=>{
  playerModels.tshirt=gltf;
- sharedJumpClip=(gltf.animations||[]).find(c=>c.name.toLowerCase().includes("pular")||c.name.toLowerCase().includes("jump"))||null;
- if(sharedJumpClip&&playerModels[playerModelType])installPlayerModel(playerModelType);
+ if(playerModelType==="tshirt")installPlayerModel("tshirt");
 },undefined,error=>console.warn("T-shirt character could not load.",error));
 const playerPos=new THREE.Vector3(7,0,5);
 // Keep delivery destinations on clear, connected street intersections rather than inside building footprints.
