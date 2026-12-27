@@ -130,16 +130,16 @@ curvedRoad([[-355,-270],[-285,-260],[-210,-275],[-140,-290],[-60,-282],[20,-265]
 const cliffRock=mat(0x786b58),cliffShadow=mat(0x554d43),cliffGrass=mat(0x648f4d),cliffBright=mat(0x82ad5d);
 for(let i=0;i<12;i++){
  const x=-330+i*60,top=4+Math.random()*3.5,width=48+Math.random()*8;
- const face=new THREE.Mesh(new THREE.BoxGeometry(width,top,13),cliffRock);
- face.position.set(x,top/2,-242);face.castShadow=true;face.receiveShadow=true;world.add(face);
- const lower=new THREE.Mesh(new THREE.BoxGeometry(width+1,1.1,13.8),cliffShadow);
- lower.position.set(x,.55,-242);world.add(lower);
- const cap=new THREE.Mesh(new THREE.BoxGeometry(width+2,.8,16),cliffGrass);
- cap.position.set(x,top+.15,-242);cap.castShadow=true;cap.receiveShadow=true;world.add(cap);
+ const face=new THREE.Mesh(new THREE.BoxGeometry(width,top,7),cliffRock);
+ face.position.set(x,top/2,-258);face.castShadow=true;face.receiveShadow=true;world.add(face);
+ const lower=new THREE.Mesh(new THREE.BoxGeometry(width+1,1.1,7.8),cliffShadow);
+ lower.position.set(x,.55,-258);world.add(lower);
+ const cap=new THREE.Mesh(new THREE.BoxGeometry(width+2,.8,10),cliffGrass);
+ cap.position.set(x,top+.15,-258);cap.castShadow=true;cap.receiveShadow=true;world.add(cap);
  // Uneven grass patches make the cliff edge less like a straight wall.
  for(let g=0;g<9;g++){
   const tuft=new THREE.Mesh(new THREE.ConeGeometry(.45+Math.random()*.45,.8+Math.random()*.8,5),g%3===0?cliffBright:cliffGrass);
-  tuft.position.set(x+(Math.random()-.5)*(width-5),top+.75,-242+(Math.random()-.5)*10);
+  tuft.position.set(x+(Math.random()-.5)*(width-5),top+.75,-242+(Math.random()-.5)*8);
   tuft.rotation.z=(Math.random()-.5)*.35;tuft.castShadow=true;world.add(tuft);
  }
 }
