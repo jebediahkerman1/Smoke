@@ -267,42 +267,62 @@ function makePlayer(){
  g.visible=false;world.add(g);return g;
 }
 const player=makePlayer();
-let playerMixer=null;
-let playerActions={};
-let activePlayerAction="";
-let playerMoving=false;
-const playerLoader=new GLTFLoader();
-playerLoader.setDRACOLoader(dracoLoader);
-playerLoader.load(
- "https://threejs.org/examples/models/gltf/Soldier.glb",
- gltf=>{
-  // Restore the original animated Soldier character.
-  while(player.children.length)player.remove(player.children[0]);
-  const character=gltf.scene;
-  character.scale.setScalar(0.95);
-  character.position.y=0;
-  character.rotation.y=Math.PI;
-  character.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
-  player.add(character);
-  rebuildWeaponModels();
-  playerMixer=new THREE.AnimationMixer(character);
-  for(const clip of gltf.animations){
-   const actionName=clip.name==="Walk"?"Walking":clip.name==="Run"?"Running":clip.name;
-   playerActions[actionName]=playerMixer.clipAction(clip);
-  }
-  const chooseAction=name=>{
-   if(!playerActions[name]||activePlayerAction===name)return;
-   if(activePlayerAction&&playerActions[activePlayerAction])playerActions[activePlayerAction].fadeOut(0.18);
-   activePlayerAction=name;
-   playerActions[name].reset().fadeIn(0.18).play();
-  };
-  player.userData.chooseAction=chooseAction;
-  chooseAction("Idle");
-  say("Soldier character loaded. Explore Smoke City!");
- },
- undefined,
- error=>console.warn("Soldier character could not load; keeping the fallback character.",error)
-);
+let playerMixer=null,playerActions={},activePlayerAction="",playerMoving=false,playerModelType="soldier";
+const playerModels={};
+let sharedJumpClip=null;
+const playerLoader=new GLTFLoader();playerLoader.setDRACOLoader(dracoLoader);
+function installPlayerModel(type){
+ const gltf=playerModels[type];if(!gltf)return false;
+ if(playerMixer){playerMixer.stopAllAction();playerMixer=null;}
+ playerActions={};activePlayerAction="";
+ while(player.children.length)player.remove(player.children[0]);
+ const character=cloneSkinnedModel(gltf.scene);
+ character.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
+ if(type==="soldier"){
+  character.scale.setScalar(.95);character.position.y=0;character.rotation.y=Math.PI;
+ }else{
+  character.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(character),height=Math.max(.01,bounds.max.y-bounds.min.y),scale=1.85/height;
+  character.scale.setScalar(scale);character.position.y=-bounds.min.y*scale;
+ }
+ player.add(character);rebuildWeaponModels();
+ playerMixer=new THREE.AnimationMixer(character);
+ const clips=gltf.animations||[];
+ for(const clip of clips){
+  const name=clip.name==="Walk"?"Walking":clip.name==="Run"?"Running":clip.name;
+  playerActions[name]=playerMixer.clipAction(clip);
+ }
+ // Both characters use the same Mixamo-style rig, so the crowd pack's
+ // dedicated jump animation can be played on either selected character.
+ if(sharedJumpClip)playerActions.Jumping=playerMixer.clipAction(sharedJumpClip);
+ const chooseAction=name=>{
+  const action=playerActions[name];if(!action||activePlayerAction===name)return;
+  if(activePlayerAction&&playerActions[activePlayerAction])playerActions[activePlayerAction].fadeOut(.12);
+  activePlayerAction=name;
+  if(name==="Jumping"){action.reset();action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.fadeIn(.08).play();}
+  else{action.setLoop(THREE.LoopRepeat,Infinity);action.clampWhenFinished=false;action.reset().fadeIn(.16).play();}
+ };
+ player.userData.chooseAction=chooseAction;
+ playerModelType=type;
+ chooseAction("Idle");
+ say(type==="soldier"?"Soldier selected.":"T-shirt character selected.");
+ return true;
+}
+function swapPlayerModel(){
+ if(!started||inCar||inHelicopter)return;
+ const next=playerModelType==="soldier"?"tshirt":"soldier";
+ if(!playerModels[next]){say("That character is still loading. Try Z again in a moment.");return;}
+ installPlayerModel(next);
+}
+playerLoader.load("https://threejs.org/examples/models/gltf/Soldier.glb",gltf=>{
+ playerModels.soldier=gltf;
+ if(playerModelType==="soldier")installPlayerModel("soldier");
+},undefined,error=>console.warn("Soldier character could not load.",error));
+playerLoader.load("https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/crowd_spectator_man_blue_tshirt.glb",gltf=>{
+ playerModels.tshirt=gltf;
+ sharedJumpClip=(gltf.animations||[]).find(c=>c.name.toLowerCase().includes("pular")||c.name.toLowerCase().includes("jump"))||null;
+ if(sharedJumpClip&&playerModels[playerModelType])installPlayerModel(playerModelType);
+},undefined,error=>console.warn("T-shirt character could not load.",error));
 const playerPos=new THREE.Vector3(7,0,5);
 // Keep delivery destinations on clear, connected street intersections rather than inside building footprints.
 const storyMissions=[
@@ -658,7 +678,7 @@ document.getElementById('enterMobile').addEventListener('click',enter);document.
 function togglePhone(force){if(!started)return;phoneOpen=typeof force==="boolean"?force:!phoneOpen;phoneOverlay.classList.toggle("open",phoneOpen);phoneOverlay.setAttribute("aria-hidden",String(!phoneOpen));if(phoneOpen){for(const k in keys)keys[k]=false;document.getElementById("phoneCash").textContent="$"+cash;document.getElementById("phoneRep").textContent=rep+" REP";}}
 document.querySelectorAll("[data-phone-app]").forEach(button=>button.addEventListener("click",()=>{const app=button.dataset.phoneApp;if(app==="close"){togglePhone(false);return;}if(app==="map"){togglePhone(false);toggleMap(true);return;}if(app==="missions"){togglePhone(false);toggleMap(true);say("Open the mission panel to follow your next job.");return;}if(app==="stats"){document.getElementById("phoneCash").textContent="$"+cash;document.getElementById("phoneRep").textContent=rep+" REP";say("Your latest city stats are shown on your phone.");}}));
 document.getElementById("phoneCash").textContent="$"+cash;
-window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==="p"&&!e.repeat){togglePhone();e.preventDefault();return;}if(k==="escape"&&phoneOpen){togglePhone(false);return;}if(phoneOpen){e.preventDefault();return;}keys[k]=true;if(k==='m'&&!e.repeat){toggleMap();}if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k===' '&&!e.repeat&&!inCar&&started&&grounded){jumpVelocity=8.8;grounded=false;}if(k==='q'&&!e.repeat)openWheel();if(k==='e'&&!e.repeat)enter();if(k==='f'&&!e.repeat)shoot();if((k==='1'||k==='3')&&!e.repeat){cameraMode=k==='1'?1:3;say(cameraMode===1?'First-person camera':'Third-person camera');}if(k==='r'&&!e.repeat){if(inHelicopter&&activeHelicopter){activeHelicopter.mesh.position.set(-125,0,-105);activeHelicopter.altitude=0;activeHelicopter.velocity=0;activeHelicopter.heading=0;}else{car.position.set(4,0,5);heading=Math.PI;}speed=0;say('Vehicle recovered.');}});
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==="p"&&!e.repeat){togglePhone();e.preventDefault();return;}if(k==="escape"&&phoneOpen){togglePhone(false);return;}if(phoneOpen){e.preventDefault();return;}keys[k]=true;if(k==='m'&&!e.repeat){toggleMap();}if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k===' '&&!e.repeat&&!inCar&&started&&grounded){jumpVelocity=8.8;grounded=false;if(player.userData.chooseAction)player.userData.chooseAction('Jumping');}if(k==='q'&&!e.repeat)openWheel();if(k==='e'&&!e.repeat)enter();if(k==='f'&&!e.repeat)shoot();if((k==='1'||k==='3')&&!e.repeat){cameraMode=k==='1'?1:3;say(cameraMode===1?'First-person camera':'Third-person camera');}if(k==='r'&&!e.repeat){if(inHelicopter&&activeHelicopter){activeHelicopter.mesh.position.set(-125,0,-105);activeHelicopter.altitude=0;activeHelicopter.velocity=0;activeHelicopter.heading=0;}else{car.position.set(4,0,5);heading=Math.PI;}speed=0;say('Vehicle recovered.');}});
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if(k==='q')closeWheel();});
 document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const down=e=>{e.preventDefault();keys[k==='space'?' ':k]=true;};const up=e=>{e.preventDefault();keys[k==='space'?' ':k]=false;};btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointerleave',up);btn.addEventListener('pointercancel',up);});
 function resize(){const w=mount.clientWidth,h=mount.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(mount);resize();
@@ -736,7 +756,7 @@ function update(dt){updateDayNight(dt);
  const walk=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
  const sprinting=!!keys.shift&&walk!==0;
  playerMoving=walk!==0;
- if(player.userData.chooseAction)player.userData.chooseAction(playerMoving?(sprinting?'Running':'Walking'):'Idle');
+ if(player.userData.chooseAction){if(!grounded)player.userData.chooseAction('Jumping');else player.userData.chooseAction(playerMoving?(sprinting?'Running':'Walking'):'Idle');}
  const turn=(keys.a||keys.arrowleft?1:0)+(keys.d||keys.arrowright?-1:0);
  heading+=turn*dt*2.2;
  const footSpeed=sprinting?14:8;
