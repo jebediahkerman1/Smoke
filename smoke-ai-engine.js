@@ -33,7 +33,13 @@ let text=out.join(' ').replace(/\s+([.!?])/g,'$1');if(text&&!/[.!?]$/.test(text)
 let recentTopic='';
 function answer(b,question){const raw=tokens(question).filter(w=>/^[a-z]+$/.test(w));let q=raw.filter(w=>!stop.has(w));const lower=clean(question).toLowerCase();const ability=/\\bwhat\\s+(can|does)\\b/.test(lower)&&/\\b(do|does)\\s*\\??$/.test(lower);const definition=/\\bwhat\\s+is\\b/.test(lower)||/^who\\s+is\\b/.test(lower);const hasPronoun=raw.some(w=>['it','they','he','she','this','that'].includes(w));if(!q.length&&hasPronoun&&recentTopic)q=[recentTopic];if(!q.length)return {known:false,confidence:0,answer:'I am not sure what you are asking yet.',matches:[]};const topic=q[q.length-1];if(!hasPronoun)recentTopic=topic;
 let matches=b.sentences.map(sentence=>{const ws=tokens(sentence).filter(w=>/^[a-z]+$/.test(w));const unique=[...new Set(ws)];const hits=q.filter(w=>unique.includes(w));const hasTopic=hits.length>0;const text=' '+ws.join(' ')+' ';let relation=true;if(ability){const canAction=/\\b(can|could|does|do)\\s+[a-z]+\\b/.test(text);relation=hasTopic&&canAction;}else if(definition){relation=hasTopic&&/\\b(is|are|was|were)\\b/.test(text);}const precision=hits.length/q.length;const coverage=hits.length/Math.max(1,unique.length);const score=precision*.82+coverage*.18;return {sentence,score,hits,relation};}).filter(x=>x.hits.length>0&&x.relation).sort((a,c)=>c.score-a.score);
-const best=matches[0];if(best&&best.score>=.35){b.answers++;return {known:true,confidence:best.score,answer:best.sentence,matches:matches.slice(0,3)}}return {known:false,confidence:best?.score||0,answer:'I do not know that yet. I am still learning.',matches:matches.slice(0,3)};}
+const best=matches[0];if(best&&best.score>=.35){b.answers++;return {known:true,confidence:best.score,answer:best.sentence,matches:matches.slice(0,3)}}
+b.answers++;
+// When no strong fact match exists, make an explicitly uncertain guess from learned language.
+// Never echo the question as though it were an answer.
+const guess=generate(b,'',18);
+if(guess.text&&Object.keys(b.words).length){return {known:false,confidence:0,answer:'I think '+guess.text.replace(/[.!?]+$/,'')+'. But that is only my guess.',matches:matches.slice(0,3),trace:guess.trace,guess:true};}
+return {known:false,confidence:0,answer:'I think I need to hear more words before I can make a good guess.',matches:matches.slice(0,3),guess:true};}
 function respond(b,message){let t=clean(message);let w=tokens(t).filter(x=>/^[a-z]+$/.test(x));let looksQuestion=/\?\s*$/.test(t)||/^(why|what|who|where|when|how|is|are|can|do|does)\b/i.test(t);
 if(looksQuestion){let a=answer(b,t);return {...a,mode:'answer'};}
 if(w.length>=2){let result=learn(b,t);return {known:true,confidence:1,answer:'I heard you. I am learning those words.',mode:'learn',learned:result};}
