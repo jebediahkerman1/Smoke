@@ -1,57 +1,61 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b1018">
-<title>SMOKE AI — Brain Viewer</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1018">
+<title>SMOKE AI — Personal Brain</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1018;--panel:#111a27;--line:#26374b;--muted:#91a2b8;--cyan:#56e0ef;--pink:#ff64c8;--green:#79e2a2}
+:root{color-scheme:dark;--bg:#0b1018;--panel:#111a27;--line:#26374b;--muted:#91a2b8;--cyan:#56e0ef;--green:#79e2a2;--pink:#ff64c8}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#163247 0,transparent 42%),var(--bg);color:#edf5ff;font:15px/1.55 Inter,system-ui,Segoe UI,sans-serif}
-header{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100% - 1180px)/2));background:#0b1018dd;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
-.brand{font-weight:950;letter-spacing:4px;color:white;text-decoration:none;font-size:20px}.brand span{color:var(--cyan)}header a.back{color:var(--muted);text-decoration:none}
-main{max-width:1180px;margin:36px auto;padding:0 22px 70px}.eyebrow{color:var(--cyan);font:800 11px monospace;letter-spacing:2px}h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:10px 0}h1 em{font-style:normal;color:var(--cyan)}.intro{max-width:720px;color:var(--muted);margin:12px 0 26px}
-.status{display:inline-flex;gap:9px;align-items:center;border:1px solid #795b2c;background:#2a2114;color:#ffd58c;border-radius:99px;padding:7px 12px;font:700 11px monospace;letter-spacing:1px}.dot{width:7px;height:7px;border-radius:50%;background:#ffbd58;box-shadow:0 0 10px #ffbd58}
-.layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);gap:18px}.panel{background:linear-gradient(145deg,#141f2e,#101722);border:1px solid var(--line);border-radius:15px;padding:20px;min-width:0}.panel h2{font-size:15px;margin:0 0 13px;letter-spacing:.5px}.sub{color:var(--muted);font-size:12px;margin:-5px 0 14px}
-textarea{width:100%;min-height:116px;resize:vertical;background:#080e17;border:1px solid #34475d;border-radius:10px;color:white;padding:14px;font:15px/1.6 ui-monospace,monospace;outline:none}textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #56e0ef18}.actions{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}button{border:0;border-radius:9px;padding:11px 16px;font-weight:800;cursor:pointer;background:var(--cyan);color:#06131a}button.secondary{background:#202e40;color:#d9e9f7;border:1px solid #35485e}.hint{font-size:11px;color:var(--muted)}
-.trace{display:grid;gap:10px}.step{border:1px solid var(--line);background:#0b121d;border-radius:11px;padding:13px}.step-head{display:flex;align-items:center;gap:9px;font-weight:800;font-size:13px}.num{width:23px;height:23px;border-radius:7px;background:#183747;color:var(--cyan);display:grid;place-items:center;font:800 12px monospace}.step p{margin:7px 0 0;color:var(--muted);font-size:12px}.tokens{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}.token{padding:5px 8px;border:1px solid #315064;background:#102432;border-radius:7px;color:#a8f2fa;font:12px ui-monospace,monospace;max-width:100%;overflow-wrap:anywhere}.token b{color:#fff}.bytes{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.byte{font:11px ui-monospace,monospace;color:#d3c4ff;background:#211b35;border:1px solid #45366a;border-radius:5px;padding:4px 6px}.empty{color:#718399;font-size:12px;padding:12px;border:1px dashed #34465b;border-radius:8px}
-.arch{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px}.layer{border:1px solid #34465b;border-radius:8px;padding:10px 5px;text-align:center;color:#8fa2b9;font-size:10px;background:#0c1420}.layer strong{display:block;color:#e5f1fc;font-size:11px;margin-bottom:4px}.layer.pending{border-style:dashed;opacity:.65}.warning{margin-top:18px;border-left:3px solid #ffbd58;padding:10px 13px;background:#211c14;color:#e8d2a8;font-size:12px;border-radius:0 8px 8px 0}.side{display:grid;gap:18px;align-content:start}.metric{display:flex;justify-content:space-between;border-bottom:1px solid #26374b;padding:9px 0;font-size:12px}.metric span{color:var(--muted)}.metric strong{font-family:ui-monospace,monospace;color:#d9faff}
-footer{color:#687b91;text-align:center;font-size:11px;margin-top:28px}
-@media(max-width:800px){.layout{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}}@media(max-width:520px){.side{grid-template-columns:1fr}.panel{padding:15px}header{padding:0 16px}}
-</style>
-</head>
-<body>
+header{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100% - 1120px)/2));background:#0b1018dd;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}.brand{font-weight:950;letter-spacing:4px;color:white;text-decoration:none;font-size:20px}.brand span{color:var(--cyan)}header a.back{color:var(--muted);text-decoration:none}
+main{max-width:1120px;margin:34px auto;padding:0 22px 70px}.eyebrow{color:var(--cyan);font:800 11px monospace;letter-spacing:2px}h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:10px 0}h1 em{font-style:normal;color:var(--cyan)}.intro{max-width:760px;color:var(--muted);margin:12px 0 24px}
+.pill{display:inline-flex;gap:9px;align-items:center;border:1px solid #28634a;background:#10271e;color:#a3f3c2;border-radius:99px;padding:7px 12px;font:700 11px monospace;letter-spacing:1px}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:17px;margin-top:18px}.panel{background:linear-gradient(145deg,#141f2e,#101722);border:1px solid var(--line);border-radius:15px;padding:19px;min-width:0}.panel h2{font-size:14px;margin:0 0 7px;letter-spacing:.5px}.sub{color:var(--muted);font-size:12px;margin:0 0 13px}
+textarea,input{width:100%;background:#080e17;border:1px solid #34475d;border-radius:10px;color:white;padding:13px;font:14px/1.55 ui-monospace,monospace;outline:none}textarea{min-height:110px;resize:vertical}textarea:focus,input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #56e0ef18}.actions{display:flex;align-items:center;gap:9px;margin-top:10px;flex-wrap:wrap}button{border:0;border-radius:9px;padding:10px 14px;font-weight:850;cursor:pointer;background:var(--cyan);color:#06131a}button.secondary{background:#202e40;color:#d9e9f7;border:1px solid #35485e}button.danger{background:#321b25;color:#ffb8c8;border:1px solid #653143}button:disabled{opacity:.45;cursor:wait}.hint{font-size:11px;color:var(--muted)}
+.chat{display:flex;flex-direction:column;gap:9px;margin-top:14px;max-height:380px;overflow:auto}.bubble{padding:11px 13px;border-radius:11px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}.user{background:#173447;border:1px solid #28556b;align-self:flex-end;max-width:90%}.ai{background:#171f2c;border:1px solid #34465b;align-self:flex-start;max-width:95%}.ai small{display:block;color:var(--cyan);font:700 10px monospace;letter-spacing:1px;margin-bottom:5px}
+.side{display:grid;gap:17px;align-content:start}.metric{display:flex;justify-content:space-between;border-bottom:1px solid #26374b;padding:9px 0;font-size:12px}.metric span{color:var(--muted)}.metric strong{font-family:ui-monospace,monospace;color:#d9faff}.warning{margin-top:12px;border-left:3px solid #ffbd58;padding:10px 12px;background:#211c14;color:#e8d2a8;font-size:12px;border-radius:0 8px 8px 0}.trace{font:11px/1.6 ui-monospace,monospace;color:#b8d1e6;background:#080e17;border:1px solid #26374b;border-radius:9px;padding:11px;white-space:pre-wrap;overflow-wrap:anywhere}.status{color:var(--green);font:700 11px monospace}footer{color:#687b91;text-align:center;font-size:11px;margin-top:28px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}@media(max-width:520px){.panel{padding:15px}header{padding:0 16px}}
+</style></head><body>
 <header><a class="brand" href="index.html">SM<span>O</span>KE</a><a class="back" href="index.html">← Back to store</a></header>
-<main>
-<div class="eyebrow">SMOKE LABS / PERSONAL AI</div>
-<h1>Inside the <em>Brain</em></h1>
-<p class="intro">Inspect how a message is represented before a neural network processes it. This viewer exposes the input encoding and the model execution stages instead of inventing human-like inner thoughts.</p>
-<div class="status"><i class="dot"></i> MODEL ENGINE NOT CONNECTED YET</div>
-<div class="warning" style="margin:14px 0">ON-DEMAND SERVER FOUNDATION ADDED · The Cloud Run API and private per-user brain storage are now in the repository. The live server still needs to be deployed to a Google Cloud project, and SMOKE sign-in must be connected before personal brains can load.</div>
-<p class="hint"><a href="SMOKE-AI-CLOUD-RUN.md" style="color:var(--cyan)">Read the Cloud Run setup guide ↗</a></p>
-<div class="layout" style="margin-top:18px">
-<section class="panel">
-<h2>01 / INCOMING MESSAGE</h2><p class="sub">Type something. The viewer will show its exact UTF-8 byte representation.</p>
-<textarea id="message" maxlength="2000" placeholder="Type a message for your Personal AI…">Hello, how are you?</textarea>
-<div class="actions"><button id="inspect">INSPECT MESSAGE ↗</button><button class="secondary" id="clear">CLEAR</button><span class="hint">Live input encoding · no message is sent</span></div>
-<div class="trace" style="margin-top:20px">
-<div class="step"><div class="step-head"><span class="num">1</span> Text input</div><p id="raw">Waiting for input…</p></div>
-<div class="step"><div class="step-head"><span class="num">2</span> UTF-8 byte tokenizer</div><p>Each Unicode character is encoded into one or more UTF-8 bytes. These byte values are the actual input IDs in this prototype tokenizer.</p><div class="tokens" id="tokens"></div></div>
-<div class="step"><div class="step-head"><span class="num">3</span> Token ID sequence</div><div class="bytes" id="bytes"></div></div>
-<div class="step"><div class="step-head"><span class="num">4</span> Neural network execution trace</div><p id="engineMessage">The model server is not connected. No embeddings, attention activations, logits or predictions are being calculated yet.</p><div class="arch">
-<div class="layer"><strong>Embedding</strong>pending</div><div class="layer"><strong>Attention</strong>pending</div><div class="layer"><strong>MLP</strong>pending</div><div class="layer"><strong>Logits</strong>pending</div>
-</div></div>
-</div>
+<main><div class="eyebrow">SMOKE LABS / PERSONAL AI</div><h1>Your own <em>AI brain.</em></h1>
+<p class="intro">A tiny neural language model written in JavaScript. It initializes randomly, learns from text you provide, generates text on your device's CPU, and saves its weights locally. No cloud server, GPU, AI API, or Supabase required.</p>
+<div class="pill"><i class="dot"></i><span id="state">LOADING YOUR LOCAL BRAIN…</span></div>
+<div class="grid">
+<section class="panel"><h2>01 / CHAT WITH YOUR AI</h2><p class="sub">It starts untrained, so expect random or messy output. Teach it examples below to improve its text patterns.</p>
+<div id="chat" class="chat"><div class="bubble ai"><small>SMOKE · LOCAL MODEL</small>Your brain is being initialized on this device…</div></div>
+<div class="actions"><input id="prompt" maxlength="500" placeholder="Send a message to your AI…" style="flex:1;min-width:180px"><button id="send">SEND ↗</button></div>
+<p class="hint">Generation runs in this browser tab. It may take a moment on slower devices.</p>
+<div style="height:1px;background:#26374b;margin:20px 0"></div>
+<h2>02 / TEACH YOUR AI</h2><p class="sub">Paste example text or conversations. The model trains to predict the next character in the examples. Use repeated examples and corrections to reinforce patterns.</p>
+<textarea id="lesson" maxlength="12000" placeholder="Example:
+User: Hello!
+SMOKE: Hey! Nice to meet you.
+
+User: What is your name?
+SMOKE: My name is SMOKE."></textarea>
+<div class="actions"><button id="teach">TRAIN ON THIS TEXT</button><span class="hint" id="trainStatus">Training updates the weights saved in your browser.</span></div>
 </section>
 <aside class="side">
-<section class="panel"><h2>MESSAGE STATISTICS</h2><div class="metric"><span>Characters</span><strong id="chars">0</strong></div><div class="metric"><span>UTF-8 bytes</span><strong id="byteCount">0</strong></div><div class="metric"><span>Unique byte values</span><strong id="unique">0</strong></div><div class="metric"><span>Encoding</span><strong>UTF-8</strong></div></section>
-<section class="panel"><h2>WHAT THE MODEL WILL SHOW</h2><div class="metric"><span>Token embeddings</span><strong>Vectors</strong></div><div class="metric"><span>Attention</span><strong>Weight maps</strong></div><div class="metric"><span>Hidden layers</span><strong>Activations</strong></div><div class="metric"><span>Next-token output</span><strong>Logits</strong></div><div class="warning">This page currently demonstrates real message encoding only. It does not pretend an AI has replied or expose fabricated thought processes. The independent CPU model and live activation trace still need to be built and connected.</div></section>
-</aside>
-</div>
-<footer>SMOKE AI · EXPERIMENTAL BRAIN VIEWER · YOUR INPUT STAYS IN THIS BROWSER</footer>
-</main>
+<section class="panel"><h2>YOUR BRAIN / LIVE STATS</h2><div class="metric"><span>Model</span><strong>Char Neural Net</strong></div><div class="metric"><span>Parameters</span><strong id="params">—</strong></div><div class="metric"><span>Training examples</span><strong id="examples">0</strong></div><div class="metric"><span>Characters learned</span><strong id="learned">0</strong></div><div class="metric"><span>Training steps</span><strong id="steps">0</strong></div><div class="metric"><span>Weight storage</span><strong id="weightSize">—</strong></div><div class="metric"><span>Persistence</span><strong>IndexedDB</strong></div>
+<div class="actions"><button class="secondary" id="save">SAVE NOW</button><button class="secondary" id="export">EXPORT BRAIN</button><button class="secondary" id="import">IMPORT BRAIN</button><input type="file" id="file" accept="application/json" hidden></div>
+<div class="actions"><button class="danger" id="reset">RESET BRAIN</button></div><p class="hint" id="saveStatus">Autosaves after training. Your brain stays in this browser profile.</p></section>
+<section class="panel"><h2>03 / HOW IT PROCESSES TEXT</h2><p class="sub">This is a real computational trace, not hidden chain-of-thought.</p><div class="trace" id="trace">Waiting for a message…
+Input → UTF-8 byte IDs
+Context → 4 previous bytes
+Hidden layer → 48 tanh activations
+Output → 256 character probabilities
+Decoder → sampled next byte</div><div class="warning">This is a deliberately tiny learning experiment, not a ChatGPT-sized model. It can learn local character patterns from your examples, but it does not begin with language knowledge and may produce gibberish. Brains are saved per browser/device, not synced across devices.</div></section>
+</aside></div><footer>SMOKE AI · LOCAL CPU MODEL · YOUR TRAINING DATA STAYS IN THIS BROWSER</footer></main>
+<script src="smoke-ai-engine.js"></script>
 <script>
-const $=id=>document.getElementById(id),encoder=new TextEncoder();
-function inspect(){const text=$('message').value,bytes=encoder.encode(text),counts=new Set(bytes);$('raw').textContent=text||'(empty message)';$('tokens').replaceChildren();$('bytes').replaceChildren();let offset=0;for(const ch of text){const part=encoder.encode(ch),el=document.createElement('span');el.className='token';el.textContent=ch===' '?'␠':ch;el.title='UTF-8 bytes: '+Array.from(part,b=>b.toString(16).padStart(2,'0')).join(' ');$('tokens').append(el);offset+=part.length}for(const b of bytes){const el=document.createElement('span');el.className='byte';el.textContent='0x'+b.toString(16).padStart(2,'0').toUpperCase()+' · '+b;$('bytes').append(el)}$('chars').textContent=Array.from(text).length;$('byteCount').textContent=bytes.length;$('unique').textContent=counts.size}
-$('inspect').addEventListener('click',inspect);$('clear').addEventListener('click',()=>{$('message').value='';inspect();$('message').focus()});$('message').addEventListener('input',inspect);inspect();
-</script>
-</body></html>
+const $=id=>document.getElementById(id);let brain=null,busy=false;
+function setState(s){$('state').textContent=s}
+function fmt(n){return Number(n).toLocaleString()}
+function refresh(){const s=SMOKEAI.stats(brain);$('params').textContent=fmt(s.parameters);$('examples').textContent=fmt(s.examples);$('learned').textContent=fmt(s.trainedChars);$('steps').textContent=fmt(s.steps);$('weightSize').textContent=(s.bytes/1024).toFixed(1)+' KB'}
+function bubble(text,who){const el=document.createElement('div');el.className='bubble '+who;if(who==='ai'){const tag=document.createElement('small');tag.textContent='SMOKE · LOCAL MODEL';el.append(tag)}el.append(document.createTextNode(text));$('chat').append(el);$('chat').scrollTop=$('chat').scrollHeight}
+async function save(){await SMOKEAI.save(brain);$('saveStatus').textContent='Saved locally · '+new Date().toLocaleTimeString();refresh()}
+async function send(){if(busy)return;const msg=$('prompt').value.trim();if(!msg)return;$('prompt').value='';bubble(msg,'user');busy=true;$('send').disabled=true;setState('GENERATING ON YOUR CPU…');try{const prefix='User: '+msg+'\nSMOKE:';const result=SMOKEAI.generate(brain,prefix,240,.9);const answer=result.text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').trim()||'(The untrained model produced no readable text.)';bubble(answer,'ai');const p=Array.from(result.trace.prob).map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v).slice(0,8);$('trace').textContent='Input → '+new TextEncoder().encode(prefix).length+' UTF-8 bytes\nContext window → 4 previous bytes\nHidden layer → 48 tanh activations\nOutput layer → 256 logits / probabilities\nMost likely next bytes → '+p.map(x=>'0x'+x.i.toString(16).padStart(2,'0')+' ('+(x.v*100).toFixed(1)+'%)').join(', ')+'\nGenerated → '+answer.length+' characters';setState('LOCAL BRAIN READY')}catch(e){bubble('Error: '+e.message,'ai');setState('MODEL ERROR')}finally{busy=false;$('send').disabled=false}}
+async function teach(){if(busy)return;const text=$('lesson').value.trim();if(!text){$('trainStatus').textContent='Paste some example text first.';return}busy=true;$('teach').disabled=true;setState('TRAINING ON YOUR CPU…');$('trainStatus').textContent='Training… keep this tab open.';try{const result=SMOKEAI.train(brain,text,3);await save();$('trainStatus').textContent='Training complete · loss '+result.loss.toFixed(3)+' · '+fmt(result.samples)+' training steps';setState('TRAINING SAVED LOCALLY');bubble('I have trained on your new example text. Try asking me about it.','ai')}catch(e){$('trainStatus').textContent=e.message;setState('READY')}finally{busy=false;$('teach').disabled=false}}
+$('send').onclick=send;$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter')send()});$('teach').onclick=teach;$('save').onclick=()=>save().then(()=>setState('BRAIN SAVED'));
+$('reset').onclick=async()=>{if(!confirm('Permanently reset this browser’s SMOKE AI brain and all its learned weights?'))return;await SMOKEAI.reset();brain=await SMOKEAI.load();refresh();$('chat').replaceChildren();bubble('A new randomly initialized brain is ready.','ai');$('trace').textContent='Brain reset → random weights\nNo training examples yet.';setState('NEW BRAIN CREATED');$('saveStatus').textContent='Old local brain deleted.'};
+$('export').onclick=()=>{const data={format:'SMOKE-AI-BRAIN',version:1,brain:{...brain,w1:Array.from(brain.w1),b1:Array.from(brain.b1),w2:Array.from(brain.w2),b2:Array.from(brain.b2)}};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='smoke-ai-brain.json';a.click();URL.revokeObjectURL(url)};
+$('import').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='SMOKE-AI-BRAIN'||d.version!==1)throw Error('Not a compatible SMOKE brain file');const b=d.brain;for(const k of ['w1','b1','w2','b2'])b[k]=new Float32Array(b[k]);if(b.w1.length!==256*4*48||b.w2.length!==48*256)throw Error('Brain dimensions do not match');brain=b;await save();setState('BRAIN IMPORTED')}catch(err){alert('Import failed: '+err.message)}e.target.value=''};
+(async()=>{try{brain=await SMOKEAI.load();refresh();setState('LOCAL BRAIN READY');$('chat').replaceChildren();bubble(brain.steps?'Welcome back. Your saved brain has been restored.':'I am a new, untrained neural network. Teach me some examples to get started.','ai');$('saveStatus').textContent='Loaded from this browser’s IndexedDB storage.'}catch(e){setState('BROWSER STORAGE ERROR');$('saveStatus').textContent=e.message}})();
+</script></body></html>
