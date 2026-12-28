@@ -676,10 +676,54 @@ function updateWeaponHud(){
  ammoCountEl.textContent=currentWeapon==='unarmed'?'TAB · WEAPON WHEEL':reloadTimer>0?'RELOADING…':st.ammo+' / '+st.reserve+'  ·  R RELOAD';
  document.querySelectorAll('.weaponChoice').forEach(b=>b.classList.toggle('selected',b.dataset.weapon===currentWeapon));
 }
+const weaponAssetUrls={
+ pistol:'https://cdn.3dassets.dev/assets/33292/v1/model.glb',
+ smg:'https://cdn.3dassets.dev/assets/33302/v1/model.glb',
+ rifle:'https://cdn.3dassets.dev/assets/33316/v1/model.glb'
+};
+const weaponAssetCache={};
+const weaponAssetLoading={};
+const weaponTargetLengths={pistol:.27,smg:.57,rifle:.68};
+const weaponAssetLoader=new GLTFLoader();
+function loadWeaponAsset(type,pivot){
+ const install=template=>{
+  if(currentWeapon!==type||weaponPivot!==pivot)return;
+  const model=template.clone(true);
+  model.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const scale=weaponTargetLengths[type]/Math.max(size.z,.001);
+  model.scale.setScalar(scale);
+  model.position.set(-center.x*scale,-center.y*scale,-center.z*scale);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  const fallback=pivot.children.find(o=>o.userData.proceduralWeapon);
+  if(fallback)pivot.remove(fallback);
+  pivot.add(model);
+  const muzzle=new THREE.Object3D();
+  muzzle.position.set(0,0,weaponTargetLengths[type]*.5);
+  muzzle.name='WeaponMuzzle';
+  model.add(muzzle);
+  model.userData.muzzle=muzzle;
+ };
+ if(weaponAssetCache[type]){install(weaponAssetCache[type]);return;}
+ if(weaponAssetLoading[type]){weaponAssetLoading[type].push(install);return;}
+ weaponAssetLoading[type]=[install];
+ weaponAssetLoader.load(weaponAssetUrls[type],gltf=>{
+  weaponAssetCache[type]=gltf.scene;
+  const callbacks=weaponAssetLoading[type]||[];delete weaponAssetLoading[type];
+  callbacks.forEach(fn=>fn(gltf.scene));
+ },undefined,error=>{
+  console.warn('Weapon model failed to load:',type,error);
+  delete weaponAssetLoading[type];
+ });
+}
 function equipWeapon(type){
  if(!weaponDefs[type])return;currentWeapon=type;weaponRecoil=0;reloadTimer=0;
  if(weaponPivot){weaponMount.remove(weaponPivot);weaponPivot=null;}
- if(type!=='unarmed'&&weaponMount){weaponPivot=new THREE.Group();weaponPivot.position.set(.025,-.035,.015);weaponPivot.rotation.set(-.08,Math.PI,0);weaponMount.add(weaponPivot);weaponPivot.add(buildWeaponModel(type));}
+ if(type!=='unarmed'&&weaponMount){
+  weaponPivot=new THREE.Group();weaponPivot.position.set(.025,-.035,.015);weaponPivot.rotation.set(-.08,Math.PI,0);weaponMount.add(weaponPivot);
+  const fallback=buildWeaponModel(type);fallback.userData.proceduralWeapon=true;weaponPivot.add(fallback);
+  loadWeaponAsset(type,weaponPivot);
+ }
  updateWeaponHud();
 }
 function openWeaponWheel(){weaponWheelOpen=true;weaponWheel.classList.add('open');document.exitPointerLock?.();keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false;}
