@@ -2,21 +2,22 @@ import json
 import os
 from typing import Any
 
-import firebase_admin
-from firebase_admin import auth as firebase_auth
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from google.auth.transport import requests as google_requests
 from google.cloud import storage
+from google.oauth2 import id_token
 from pydantic import BaseModel, Field
 
 PROJECT_ID = os.environ.get("GOOGLE_CLOUD_PROJECT", "")
 BUCKET_NAME = os.environ.get("GCS_BUCKET", "")
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 ALLOWED_ORIGIN = os.environ.get(
     "ALLOWED_ORIGIN", "https://jebediahkerman1.github.io"
 ).rstrip("/")
 MAX_BRAIN_BYTES = 5_000_000
 
-app = FastAPI(title="SMOKE AI service", version="0.2.0")
+app = FastAPI(title="SMOKE AI service", version="0.3.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[ALLOWED_ORIGIN],
@@ -25,8 +26,8 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
-firebase_admin.initialize_app(options={"projectId": PROJECT_ID} if PROJECT_ID else None)
 storage_client = storage.Client(project=PROJECT_ID or None)
+google_token_request = google_requests.Request()
 
 
 class BrainUpdate(BaseModel):
@@ -39,16 +40,20 @@ def require_storage():
 
 
 def get_user_id(authorization: str | None) -> str:
+    if not GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=503, detail="Google sign-in is not configured on the server.")
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(status_code=401, detail="Sign in with Google to use your personal SMOKE AI brain.")
     token = authorization.split(" ", 1)[1].strip()
     if not token:
         raise HTTPException(status_code=401, detail="A Google sign-in token is required.")
     try:
-        decoded = firebase_auth.verify_id_token(token, check_revoked=True)
+        claims = id_token.verify_oauth2_token(token, google_token_request, GOOGLE_CLIENT_ID)
     except Exception:
         raise HTTPException(status_code=401, detail="Your Google sign-in session is invalid or expired.")
-    return str(decoded["uid"])
+    if not claims.get("sub"):
+        raise HTTPException(status_code=401, detail="Google did not provide a user identity.")
+    return str(claims["sub"])
 
 
 def brain_blob(user_id: str):
@@ -63,7 +68,7 @@ async def health():
         "service": "SMOKE AI",
         "status": "online",
         "storage_configured": bool(BUCKET_NAME),
-        "authentication": "Google Firebase Authentication",
+        "authentication": "Google OAuth 2.0",
         "engine": "not_connected_yet",
         "hosting": "Google Cloud Run scale-to-zero",
     }
