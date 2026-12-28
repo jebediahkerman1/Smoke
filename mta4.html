@@ -30,6 +30,9 @@ h1{font-size:42px;line-height:.95;letter-spacing:-.055em;margin:12px 0 9px}
 .controls{display:flex;gap:12px;flex-wrap:wrap;margin:17px 0 0;color:#c8d5dd;font-size:10px}
 kbd{padding:3px 6px;border:1px solid #ffffff35;border-radius:4px;background:#ffffff12;color:#fff}
 #loading{position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:.2em;color:#e7c39e}
+#interact{position:fixed;z-index:5;left:50%;bottom:12%;transform:translateX(-50%);padding:11px 16px;border:1px solid #ffffff45;border-radius:8px;background:#102431dc;color:#fff;font-size:12px;letter-spacing:.08em;display:none;pointer-events:none}
+#fade{position:fixed;inset:0;z-index:8;background:#05090d;opacity:0;pointer-events:none;transition:opacity .55s ease}
+#cinemaLabel{position:fixed;z-index:9;left:50%;bottom:9%;transform:translateX(-50%);font-size:11px;letter-spacing:.24em;color:#f2d5b2;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .3s;pointer-events:none}
 @media(max-width:650px){.brand{left:14px;top:13px}#mission{left:14px;bottom:14px}#stats{right:14px;bottom:14px}#settings{right:12px;top:12px}.panel{padding:24px}h1{font-size:36px}}
 </style>
 <script type="importmap">
@@ -45,7 +48,7 @@ kbd{padding:3px 6px;border:1px solid #ffffff35;border-radius:4px;background:#fff
  <div id="settings">QUALITY <select id="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
 </div>
 <div id="intro"><div class="panel"><div class="eyebrow">MTA 4 — FIRST LOOK</div><h1>PACIFIC<br>VISTA.</h1><p>A bright afternoon on the coast. This is the first playable slice of an original open-world city. Walk the boulevard, look around, and test the atmosphere.</p><button id="start">ENTER THE CITY</button><div class="controls"><span><kbd>WASD</kbd> MOVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>MOUSE</kbd> LOOK</span><span><kbd>ESC</kbd> RELEASE</span></div></div></div>
-<div id="loading">BUILDING PACIFIC VISTA…</div>
+<div id="interact">E  ENTER APARTMENT</div><div id="fade"></div><div id="cinemaLabel"></div><div id="loading">BUILDING PACIFIC VISTA…</div>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -397,18 +400,41 @@ for(let i=0;i<13;i++){
  for(let y=5;y<h-4;y+=5)box(scene,w*.88,.11,d*.88,metalMat,x,y,-470,false);
 }
 
+// Separate apartment 8B interior: elevator lobby, hallway and furnished home.
+const interiorRoot=new THREE.Group();interiorRoot.position.set(0,-120,0);scene.add(interiorRoot);
+const interiorFloor=new THREE.MeshStandardMaterial({color:0x9b9488,roughness:.92}),interiorWall=new THREE.MeshStandardMaterial({color:0xd7d0c3,roughness:.95});
+const darkWood=new THREE.MeshStandardMaterial({color:0x513b2c,roughness:.8}),fabric=new THREE.MeshStandardMaterial({color:0x687d7a,roughness:.96}),rugMat=new THREE.MeshStandardMaterial({color:0x9b765a,roughness:1});
+box(interiorRoot,24,.25,34,interiorFloor,0,0,1,false);box(interiorRoot,24,3.6,.35,interiorWall,0,1.8,-16,false);
+box(interiorRoot,.35,3.6,34,interiorWall,-12,1.8,1,false);box(interiorRoot,.35,3.6,34,interiorWall,12,1.8,1,false);box(interiorRoot,24,3.6,.35,interiorWall,0,1.8,18,false);
+const elevatorCabin=new THREE.Group();elevatorCabin.position.set(0,0,-12.2);interiorRoot.add(elevatorCabin);
+box(elevatorCabin,4.8,.12,4.2,metalMat,0,.12,0,false);box(elevatorCabin,4.8,3.4,.12,metalMat,0,1.8,-2,false);
+box(elevatorCabin,.12,3.4,4.2,metalMat,-2.4,1.8,0,false);box(elevatorCabin,.12,3.4,4.2,metalMat,2.4,1.8,0,false);
+const elevatorDoorL=box(elevatorCabin,1.15,3.1,.12,apartmentGlass,-.58,1.65,2.08,false),elevatorDoorR=box(elevatorCabin,1.15,3.1,.12,apartmentGlass,.58,1.65,2.08,false);
+box(elevatorCabin,.08,3.1,.16,metalMat,0,1.65,2.13,false);
+for(let z=-7;z<0;z+=3.2)box(interiorRoot,2.2,.08,1.1,windowLit,0,3.5,z,false);
+box(interiorRoot,3.1,3.25,.22,darkWood,0,1.62,.15,false);box(interiorRoot,2.5,2.8,.12,apartmentGlass,0,1.45,.29,false);
+box(interiorRoot,.12,3.2,.3,metalMat,-1.55,1.6,.2,false);box(interiorRoot,.12,3.2,.3,metalMat,1.55,1.6,.2,false);
+box(interiorRoot,9,.06,7,rugMat,0,.17,8,false);box(interiorRoot,5.2,.65,1.6,fabric,-4,.55,9,false);box(interiorRoot,5.2,.8,.3,fabric,-4,.95,9.65,false);
+for(const x of [-5.8,-2.2])box(interiorRoot,.22,.8,.22,darkWood,x,.4,8.4,false);
+box(interiorRoot,2.6,.22,1.3,darkWood,1,.55,10,false);box(interiorRoot,2.45,.08,1.2,metalMat,1,.7,10,false);
+box(interiorRoot,3.4,1.9,.18,metalMat,0,2.1,17.55,false);box(interiorRoot,3.1,1.65,.06,new THREE.MeshStandardMaterial({color:0x17272d,emissive:0x17272d}),0,2.1,17.42,false);
+box(interiorRoot,5.4,.85,2.6,darkWood,7,.48,5,false);box(interiorRoot,5.1,.18,2.4,new THREE.MeshStandardMaterial({color:0xd5d0c2}),7,.98,5,false);
+box(interiorRoot,4.5,.55,2.1,fabric,6.7,.45,-1,false);box(interiorRoot,5.8,.12,3.6,darkWood,-7,.9,2,false);
+for(let i=0;i<3;i++)box(interiorRoot,.12,.12,2.8,metalMat,-9.6+i*2.4,1.2,2,false);
 // Camera and responsive on-foot controller.
 let yaw=0,pitch=.12,cameraDistance=7.2,locked=false;
+let interiorMode=false,inCutscene=false;
 const keys={};let walkPhase=0,moveSpeed=0;
 const forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();
 const clock=new THREE.Clock();
-function onKey(e,down){keys[e.code]=down;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();}
+function onKey(e,down){keys[e.code]=down;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(down&&e.code==='KeyE'&&!e.repeat)tryUseApartment();}
 addEventListener('keydown',e=>onKey(e,true));addEventListener('keyup',e=>onKey(e,false));
 renderer.domElement.addEventListener('click',()=>{if(!locked && !document.getElementById('intro').classList.contains('hidden'))return;renderer.domElement.requestPointerLock?.();});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;});
 document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0023;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0017,-.22,.48);}});
 document.getElementById('start').addEventListener('click',()=>{document.getElementById('intro').classList.add('hidden');renderer.domElement.requestPointerLock?.();});
 function updateCharacter(dt){
+ if(inCutscene)return;
  forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));
  move.set(0,0,0);
  if(keys.KeyW||keys.ArrowUp)move.add(forward);
@@ -425,8 +451,8 @@ function updateCharacter(dt){
   const angleDelta=Math.atan2(Math.sin(targetYaw-character.rotation.y),Math.cos(targetYaw-character.rotation.y));
   character.rotation.y+=angleDelta*(1-Math.exp(-13*dt));
  }
- character.position.x=THREE.MathUtils.clamp(character.position.x,-7.7,7.7);
- character.position.z=THREE.MathUtils.clamp(character.position.z,-430,210);
+ character.position.x=THREE.MathUtils.clamp(character.position.x,interiorMode?-10:-170,interiorMode?10:170);
+ character.position.z=THREE.MathUtils.clamp(character.position.z,interiorMode?-14:-430,interiorMode?15:290);
  walkPhase+=dt*(moving?(sprint?10.5:7.2):0);
  const amp=moving?(sprint?.62:.43):0;
  legPivots[0].rotation.x=Math.sin(walkPhase)*amp;legPivots[1].rotation.x=-Math.sin(walkPhase)*amp;
@@ -437,6 +463,25 @@ function updateCharacter(dt){
  head.rotation.y=Math.sin(clock.elapsedTime*.7)*.035;
 }
 const desiredCam=new THREE.Vector3(),lookAt=new THREE.Vector3(),camOffset=new THREE.Vector3();
+const interactEl=document.getElementById('interact'),fadeEl=document.getElementById('fade'),cinemaLabel=document.getElementById('cinemaLabel');
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function fade(v){fadeEl.style.opacity=String(v);return sleep(600);}
+function setCinema(t){cinemaLabel.textContent=t;cinemaLabel.style.opacity=t?'1':'0';}
+function moveCameraTo(pos,target,duration=1000){const from=camera.position.clone(),to=new THREE.Vector3(...pos),start=performance.now();return new Promise(resolve=>{function step(now){const t=THREE.MathUtils.clamp((now-start)/duration,0,1),e=t*t*(3-2*t);camera.position.lerpVectors(from,to,e);camera.lookAt(target);if(t<1)requestAnimationFrame(step);else resolve();}requestAnimationFrame(step);});}
+async function tryUseApartment(){
+ if(inCutscene||interiorMode)return;const d=Math.hypot(character.position.x-apartmentEntrance.x,character.position.z-apartmentEntrance.z);if(d>3.8)return;
+ inCutscene=true;keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false;document.exitPointerLock?.();setCinema('PACIFIC HEIGHTS · RESIDENT ENTRY');
+ await fade(1);character.position.set(apartmentEntrance.x,0,apartmentEntrance.z+1.5);character.rotation.y=Math.PI;camera.position.set(apartmentEntrance.x,3.2,apartmentEntrance.z+10);camera.lookAt(apartmentEntrance.x,1.5,apartmentEntrance.z);await fade(0);await sleep(350);
+ setCinema('ELEVATOR · LEVEL 01');await fade(1);interiorMode=true;character.position.set(0,-120,-12.2);character.rotation.y=0;elevatorDoorL.position.x=-.58;elevatorDoorR.position.x=.58;camera.position.set(0,-116.8,-19);camera.lookAt(0,-118.3,-12);await fade(0);
+ await moveCameraTo([0,-116.4,-16],[0,-118,-12],650);await sleep(250);elevatorDoorL.position.x=-1.25;elevatorDoorR.position.x=1.25;
+ setCinema('ASCENDING · LEVEL 08');const rideStart=performance.now();await new Promise(resolve=>{function ride(now){const t=THREE.MathUtils.clamp((now-rideStart)/2300,0,1),bob=Math.sin(t*Math.PI*8)*.025;camera.position.set(0,-116.5+t*8.5+bob,-17);camera.lookAt(0,-118+t*8.5,-12);if(t<1)requestAnimationFrame(ride);else resolve();}requestAnimationFrame(ride);});
+ setCinema('LEVEL 08 · EXIT ELEVATOR');await fade(1);character.position.set(0,-120,-7.2);elevatorDoorL.position.x=-1.25;elevatorDoorR.position.x=1.25;camera.position.set(0,-116.8,-14);camera.lookAt(0,-118.4,-7);await fade(0);
+ await moveCameraTo([0,-116.4,-10],[0,-118.2,-1],1200);character.position.set(0,-120,-1.4);setCinema('PACIFIC HEIGHTS · APARTMENT 8B');await sleep(400);await fade(1);
+ character.position.set(0,-120,4);character.rotation.y=0;camera.position.set(0,-116.6,11);camera.lookAt(0,-118.4,5);await fade(0);await moveCameraTo([0,-116.4,10],[0,-118.2,7],900);
+ setCinema('WELCOME HOME');await sleep(850);setCinema('');inCutscene=false;interactEl.style.display='none';renderer.domElement.requestPointerLock?.();
+}
+function updateInteractionPrompt(){if(inCutscene){interactEl.style.display='none';return;}const d=Math.hypot(character.position.x-apartmentEntrance.x,character.position.z-apartmentEntrance.z);if(!interiorMode&&d<5){interactEl.textContent='E  ENTER PACIFIC HEIGHTS · APARTMENT LOBBY';interactEl.style.display='block';}else interactEl.style.display='none';}
+
 function updateCamera(dt){
  const dist=cameraDistance;
  camOffset.set(Math.sin(yaw)*dist*.28,2.65+pitch*3,Math.cos(yaw)*dist);
@@ -453,7 +498,7 @@ let elapsed=0;
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
- updateCharacter(dt);updateCamera(dt);
+ updateCharacter(dt);updateInteractionPrompt();updateCamera(dt);
  elapsed+=dt;
  if(elapsed>1){elapsed=0;const hour=12+Math.floor(clock.elapsedTime/90)%8;const minute=Math.floor((clock.elapsedTime%90)/1.5)%60;timeLabel.textContent=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+' PM  ·  SUNNY';}
  composer.render();
