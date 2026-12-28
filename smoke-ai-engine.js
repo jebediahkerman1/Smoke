@@ -131,10 +131,10 @@ function processView(b,message,result){
  const input=words(message),known=input.filter(w=>b.words[w]),memory=(result?.matches||[]).slice(0,5),transitions=(result?.trace||[]).slice(0,6),output=words(result?.answer||'');
  const mk=items=>items.slice(0,8).map(x=>typeof x==='string'?{label:x,value:1}:x);
  return {layers:[
-  {name:'INPUT',nodes:mk(input.map(w=>({label:w,value:b.words[w]?.95:.12})))},
+  {name:'INPUT',nodes:mk(input.map(w=>({label:w,value:b.words[w]?0.95:0.12})))},
   {name:'RECOGNITION',nodes:mk([{label:'known',value:input.length?known.length/input.length:0},{label:'new',value:input.length?(input.length-known.length)/input.length:0}])},
   {name:'FACT MEMORY',nodes:mk(memory.length?memory.map(x=>({label:x.sentence.slice(0,18),value:Math.max(0,Math.min(1,x.score))})):[{label:'no exact fact',value:.08}])},
-  {name:'PATTERN LEARNING',nodes:mk(transitions.length?transitions.map(x=>({label:x.chosen||'pattern',value:x.top?.[0]?.prob||.15})):[{label:result?.mode==='learn'?'relations updated':'no strong pattern',value:result?.mode==='learn'?.9:.08}])},
+  {name:'PATTERN LEARNING',nodes:mk(transitions.length?transitions.map(x=>({label:x.chosen||'pattern',value:x.top?.[0]?.prob||.15})):[{label:result?.mode==='learn'?'relations updated':'no strong pattern',value:result?.mode==='learn'?0.9:0.08}])},
   {name:'RESPONSE',nodes:mk(output.map(w=>({label:w,value:1})))}
  ],summary:{recognized:known.length,total:input.length,matches:memory.length,patterns:transitions.length,facts:b.facts.length,mode:result?.mode||'inspect'}}
 }
