@@ -43,7 +43,7 @@ Hidden layer → 48 tanh activations
 Output → 256 character probabilities
 Decoder → sampled next byte</div><div class="warning">This is a small experimental model, not ChatGPT. It learns character patterns from examples and may still make mistakes. It cannot produce broken UTF-8 characters. Brains are saved per browser/device, not synced across devices.</div></section>
 </aside></div><footer>SMOKE AI · LOCAL CPU MODEL · YOUR TRAINING DATA STAYS IN THIS BROWSER</footer></main>
-<script src="smoke-ai-engine.js"></script>
+<script src="smoke-ai-engine.js?v=2"></script>
 <script>
 const $=id=>document.getElementById(id);let brain=null,busy=false,lastQuestion='';
 function setState(s){$('state').textContent=s}
