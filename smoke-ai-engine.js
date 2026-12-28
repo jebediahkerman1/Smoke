@@ -57,7 +57,34 @@ function answer(b,question){if(!Array.isArray(b.facts))b.facts=[];const raw=toke
   b.answers++;
   return {known:false,confidence:0,answer:"I have not learned that quantity yet. Teach me how many "+wanted+" "+subject+" have.",matches:[],guess:false,relation:'quantity'};
  }
- let actionQuestion=normalized.match(/^what did (.+) do$/)||normalized.match(/^what does (.+) do$/);
+ let actionQuestion=normalized.match(/^what did (.+) do$/)||normalized.match(/^what does (.+) do$/)||normalized.match(/^what do (.+) do$/);
+ if(actionQuestion){
+  const subjectText=actionQuestion[1].replace(/^(the|a|an) /,'').trim();
+  const subject=tokens(subjectText).filter(w=>/^[a-z]+$/.test(w));
+  const memories=b.sentences.map(sentence=>({sentence,words:tokens(sentence)})).filter(item=>{
+   const words=item.words.filter(w=>/^[a-z]+$/.test(w));
+   if(words.length<4||!/[.!?]$/.test(item.sentence))return false;
+   for(let i=0;i<=words.length-subject.length;i++){
+    if(words.slice(i,i+subject.length).join(' ')!==subject.join(' '))continue;
+    const next=words[i+subject.length];
+    if(!next)return false;
+    // Reject incomplete auxiliaries such as "friends can".
+    if(['can','could','will','would','should','do','does','did','is','are','was','were','have','has'].includes(next)){
+     const after=words[i+subject.length+1];
+     if(!after||['.','?','!'].includes(after))return false;
+    }
+    return true;
+   }
+   return false;
+  });
+  if(memories.length){
+   const found=memories[memories.length-1];
+   b.answers++;
+   return {known:true,confidence:1,answer:found.sentence,matches:[{sentence:found.sentence,score:1,hits:subject,relation:true}],fact:true,relation:'action'};
+  }
+  b.answers++;
+  return {known:false,confidence:0,answer:"I have not learned what friends do yet. Teach me a complete sentence about friends.",matches:[],guess:false,relation:'action'};
+ }
  if(actionQuestion){
   const subject=actionQuestion[1].replace(/^(the|a|an) /,'').trim().split(/\\s+/);
   const actionMemories=b.sentences.map(sentence=>({sentence,words:tokens(sentence).filter(w=>/^[a-z]+$/.test(w))}))
@@ -92,6 +119,10 @@ b.answers++;
 return {known:false,confidence:0,answer:'I have not learned that relationship yet. Can you teach me?',matches:matches.slice(0,3),guess:false};}
 
 function respondCore(b,message){let t=clean(message);let w=tokens(t).filter(x=>/^[a-z]+$/.test(x));const phrase=t.toLowerCase().replace(/[.!?]+$/,'').trim();
+ // A direct "answer me" command is conversation control, not training text.
+ if(/^answer me(?: [a-z]+)?$/.test(phrase)){
+  return {known:false,confidence:0,answer:"I'm here. Ask me a question, and I'll try to answer.",mode:'prompt',trace:[{context:'answer request',source:'conversation rule',top:[],chosen:'invite a question'}]};
+ }
  // Greetings are a conversational act, not a prompt for random next-word generation.
  if(/^(hello|hi|hey|good morning|good afternoon|good evening)$/.test(phrase)){
   const greetingFact=Array.isArray(b.facts)&&b.facts.some(f=>f.subject===phrase.split(' ')[0]&&f.relation==='is_a'&&f.object==='greeting');
