@@ -654,22 +654,15 @@ function updateCharacter(dt){
   const angleDelta=Math.atan2(Math.sin(targetYaw-character.rotation.y),Math.cos(targetYaw-character.rotation.y));
   character.rotation.y+=angleDelta*(1-Math.exp(-13*dt));
  }
- // Jumping: tap Space for a responsive, gravity-driven jump.
- if(jumpRequested&&grounded&&!interiorMode&&!mantleState){verticalVelocity=7.6;grounded=false;}
- jumpRequested=false;
- if(!grounded&&!mantleState){
-  verticalVelocity-=20*dt;character.position.y+=verticalVelocity*dt;
-  if(character.position.y<=0){character.position.y=0;verticalVelocity=0;grounded=true;}
- }
  // Mantle: hold forward and tap Space at a low ledge to climb onto it.
  if(!mantleState&&moving&&keys.Space&&grounded&&!interiorMode){
   const origin=character.position.clone().add(new THREE.Vector3(0,1.05,0));
   climbRay.set(origin,move.clone());climbRay.far=1.25;
-  const hits=climbRay.intersectObjects(scene.children,true).filter(h=>h.object.visible&&h.point.y<2.25);
+  const hits=climbRay.intersectObjects(scene.children,true).filter(h=>h.object.visible&&!character.getObjectById(h.object.id)&&!trafficCars.some(c=>c.root.getObjectById(h.object.id))&&h.point.y<2.25);
   if(hits.length){
    const wall=hits[0],topOrigin=wall.point.clone().addScaledVector(move,.72).add(new THREE.Vector3(0,2.7,0));
    topRay.set(topOrigin,new THREE.Vector3(0,-1,0));topRay.far=3.0;
-   const tops=topRay.intersectObjects(scene.children,true).filter(h=>h.object.visible&&h.point.y>.38&&h.point.y<2.15);
+   const tops=topRay.intersectObjects(scene.children,true).filter(h=>h.object.visible&&!character.getObjectById(h.object.id)&&h.point.y>.38&&h.point.y<2.15);
    if(tops.length){mantleState={from:character.position.clone(),to:tops[0].point.clone().addScaledVector(move,.35),elapsed:0,duration:.48};grounded=false;verticalVelocity=0;}
   }
  }
@@ -677,6 +670,13 @@ function updateCharacter(dt){
   mantleState.elapsed+=dt;const t=THREE.MathUtils.clamp(mantleState.elapsed/mantleState.duration,0,1),e=t*t*(3-2*t);
   character.position.lerpVectors(mantleState.from,mantleState.to,e);
   if(t>=1){character.position.y=Math.max(0,character.position.y);mantleState=null;grounded=true;verticalVelocity=0;}
+ }
+ // Jumping: tap Space for a responsive, gravity-driven jump.
+ if(jumpRequested&&grounded&&!interiorMode&&!mantleState){verticalVelocity=7.6;grounded=false;}
+ jumpRequested=false;
+ if(!grounded&&!mantleState){
+  verticalVelocity-=20*dt;character.position.y+=verticalVelocity*dt;
+  if(character.position.y<=0){character.position.y=0;verticalVelocity=0;grounded=true;}
  }
  character.position.x=THREE.MathUtils.clamp(character.position.x,interiorMode?-10:-170,interiorMode?10:170);
  character.position.z=THREE.MathUtils.clamp(character.position.z,interiorMode?-14:-430,interiorMode?15:290);
