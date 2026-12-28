@@ -65,6 +65,27 @@ canvas{aspect-ratio:10/9}
  .handheld-controls{padding:12px 12px 2px}
 }
 
+/* Compact Game Boy body; the extra game dashboard sits beside it. */
+main{max-width:1040px}.hero{max-width:100%;margin:20px auto 14px}
+.layout{display:grid;grid-template-columns:minmax(350px,440px) minmax(270px,1fr);align-items:start;gap:22px;background:none;border:0;border-radius:0;padding:0;box-shadow:none}
+.layout:before{display:none}
+.console-shell{width:100%;padding:19px 16px 17px;border-radius:28px 28px 48px 48px;background:linear-gradient(145deg,#e5e7e9,#bcc2c8 68%,#a5adb5);border:2px solid #f7f8f9;box-shadow:inset 0 3px 7px #fff,inset 0 -7px 12px #66717b66,0 18px 38px #0007}
+.console-shell>.panel{border:0;background:transparent;box-shadow:none;border-radius:0;overflow:visible}
+.console-shell .panel-head{padding:5px 3px 10px;border:0}
+.console-shell .world-wrap{padding:10px;background:#29343c;border:8px solid #36414b;border-radius:15px}
+.console-shell canvas{aspect-ratio:1.12/1}
+.console-shell .world-foot{font-size:10px;gap:8px}
+.console-brand{font:900 11px monospace;letter-spacing:3px;color:#56616b;text-align:center;margin:12px 0 7px}
+.handheld-controls{display:flex;justify-content:space-between;align-items:center;padding:6px 12px 0;min-height:112px}
+.dpad{display:grid;grid-template-columns:34px 34px 34px;grid-template-rows:34px 34px 34px;gap:2px}
+.dpad button{border-radius:6px}.ab-cluster{gap:12px;transform:rotate(-24deg)}.ab-button{width:46px;height:46px}
+.layout>.right{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.layout>.right .panel:last-child{grid-column:1/-1}.layout>.right .panel{border-radius:13px}
+.layout>.right .team{grid-template-columns:repeat(2,minmax(0,1fr))}
+.layout>.right .inventory{grid-template-columns:repeat(4,minmax(0,1fr))}
+.layout>.right .actions{grid-template-columns:1fr 1fr}
+@media(max-width:760px){.layout{grid-template-columns:minmax(0,440px);justify-content:center;gap:16px}.layout>.right{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.layout{grid-template-columns:minmax(0,1fr)}.console-shell{padding:15px 11px;border-radius:23px 23px 39px 39px}.layout>.right{grid-template-columns:1fr}.layout>.right .panel:last-child{grid-column:auto}.layout>.right .team{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -72,16 +93,18 @@ canvas{aspect-ratio:10/9}
 <main>
 <section class="hero"><div><div class="eyebrow">A SMOKE ORIGINAL • CREATURE COLLECTING RPG</div><h1>BLOCK <span>EM ALL.</span></h1><p>Explore. Collect. Craft. Battle. Build your block squad.</p></div><div class="save-pill">● AUTO-SAVING LOCALLY</div></section>
 <div class="layout">
+<div class="console-shell">
 <section class="panel"><div class="panel-head"><strong>OVERWORLD // GREENHOLLOW</strong><span class="tiny" id="coords">SECTOR 01</span></div><div class="world-wrap"><div class="world-top"><span>TRAINER <b>YOU</b></span><span>BLOCKDEX <b id="dex">01 / 12</b></span><span>ORE <b id="ore">0</b></span></div><canvas id="world" width="760" height="490" aria-label="Clickable block world"></canvas><div class="world-foot"><span id="zone">GREENHOLLOW PLAINS</span><span><strong id="message">Ready to explore.</strong></span></div></div><div class="log" id="log">A new world of blocks is waiting.</div></section>
 <aside class="right">
 <section class="panel"><div class="panel-head"><strong>YOUR BLOCK SQUAD</strong><span class="tiny" id="teamCount">1 / 6</span></div><div class="team" id="team"></div></section>
 <section class="panel"><div class="panel-head"><strong>BLOCK COLLECTION</strong><span class="tiny">MATERIALS</span></div><div class="inventory" id="inventory"></div></section>
 <section class="panel"><div class="panel-head"><strong>FIELD ACTIONS</strong><span class="tiny">MOUSE ONLY</span></div><div class="actions"><button class="btn primary" id="scan">SCAN AREA</button><button class="btn" id="craft">CRAFT BLOCK</button><button class="btn" id="heal">REST SQUAD</button><button class="btn gold" id="build">BUILD BLOCK</button></div></section>
-</aside>
+</section>
 <div class="console-brand">SMOKE POCKET SYSTEM</div>
 <div class="handheld-controls" aria-label="Handheld controls">
 <div class="dpad"><button class="up" data-move="0,-1" aria-label="Move up">▲</button><button class="left" data-move="-1,0" aria-label="Move left">◀</button><button class="center" disabled>✚</button><button class="right" data-move="1,0" aria-label="Move right">▶</button><button class="down" data-move="0,1" aria-label="Move down">▼</button></div>
 <div class="ab-cluster"><button class="ab-button" id="handA">A<small>SELECT</small></button><button class="ab-button" id="handB">B<small>BACK</small></button></div>
+</div>
 </div>
 </div>
 </main>
