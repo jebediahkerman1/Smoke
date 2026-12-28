@@ -712,17 +712,53 @@ function updateTraffic(dt){
  }
 }
 let currentVehicle=null,vehicleSpeed=0,vehicleSteer=0;
+
+// Flyable light utility helicopter (CC0 GLB). The flight controller is kept
+// separate from road-car handling so aircraft never inherit car steering physics.
+const helicopter={kind:'helicopter',root:new THREE.Group(),velocity:new THREE.Vector3(),yaw:0,rotorRPM:0,mixer:null,rotors:[],visual:new THREE.Group(),loaded:false};
+helicopter.root.position.set(-42,.08,-370);
+helicopter.root.add(helicopter.visual);
+scene.add(helicopter.root);
+const helicopterLoader=new GLTFLoader();
+helicopterLoader.load('https://cdn.3dassets.dev/assets/28246/v1/model.glb',gltf=>{
+ const model=gltf.scene;
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const scale=5.8/Math.max(size.z,.001);
+ model.scale.setScalar(scale);
+ model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ model.traverse(o=>{
+  if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
+  if(o.isObject3D&&/main.?rotor|tail.?rotor|rotor.?blade/i.test(o.name))helicopter.rotors.push(o);
+ });
+ helicopter.visual.add(model);
+ if(gltf.animations?.length){
+  helicopter.mixer=new THREE.AnimationMixer(model);
+  const rotorClip=gltf.animations.find(a=>/rotor/i.test(a.name))||gltf.animations[0];
+  helicopter.mixer.clipAction(rotorClip).play();
+ }
+ helicopter.loaded=true;
+ console.info('MTA 4 helicopter loaded: CC0 light utility GLB',size.toArray());
+},undefined,error=>console.error('MTA 4 helicopter model failed to load:',error));
 function nearestCar(maxDistance=5.2){
  let best=null,bestD=maxDistance;
  for(const car of trafficCars){if(car===currentVehicle)continue;const d=Math.hypot(car.root.position.x-character.position.x,car.root.position.z-character.position.z);if(d<bestD){best=car;bestD=d;}}
+ if(helicopter.loaded&&helicopter!==currentVehicle){
+  const d=Math.hypot(helicopter.root.position.x-character.position.x,helicopter.root.position.z-character.position.z);
+  if(d<Math.max(bestD,7.5)){best=helicopter;bestD=d;}
+ }
  return best;
 }
 function enterVehicle(car){
  if(!car||currentVehicle||inCutscene||interiorMode)return;
  currentVehicle=car;vehicleSpeed=0;vehicleSteer=0;
  const heading=character.rotation.y;
- car.root.position.set(character.position.x,0,character.position.z);
- car.root.rotation.y=heading+Math.PI;
+ if(car.kind==='helicopter'){
+  car.root.position.set(character.position.x,Math.max(.08,character.position.y),character.position.z);
+  car.yaw=heading+Math.PI;car.root.rotation.y=car.yaw;car.velocity.set(0,0,0);
+ }else{
+  car.root.position.set(character.position.x,0,character.position.z);
+  car.root.rotation.y=heading+Math.PI;
+ }
  character.visible=false;
  document.exitPointerLock?.();
  interactEl.style.display='none';
@@ -730,14 +766,45 @@ function enterVehicle(car){
 function exitVehicle(){
  if(!currentVehicle)return;
  const car=currentVehicle;
+ if(car.kind==='helicopter'&&(car.root.position.y>1.35||car.velocity.length()>2.2)){
+  interactEl.textContent='LAND AND STABILIZE TO EXIT';interactEl.style.display='block';return;
+ }
  const side=new THREE.Vector3(Math.cos(car.root.rotation.y),0,-Math.sin(car.root.rotation.y));
- character.position.copy(car.root.position).addScaledVector(side,2.3);character.position.y=0;
+ character.position.copy(car.root.position).addScaledVector(side,car.kind==='helicopter'?4.2:2.3);character.position.y=0;
  character.rotation.y=car.root.rotation.y-Math.PI;character.visible=true;
  currentVehicle=null;vehicleSpeed=0;document.exitPointerLock?.();
 }
 function updateVehicle(dt){
  if(!currentVehicle)return;
  const car=currentVehicle;
+ if(car.kind==='helicopter'){
+  const lift=keys.Space?1:0,descend=keys.ControlLeft||keys.ControlRight?1:0;
+  car.rotorRPM=THREE.MathUtils.damp(car.rotorRPM,1,.85,dt);
+  car.mixer?.update(dt);
+  if(!car.mixer&&car.rotors.length){for(const rotor of car.rotors)rotor.rotation.y+=dt*(rotor.name.toLowerCase().includes('tail')?18:28);}
+  const yawInput=(keys.KeyQ||keys.ArrowLeft?-1:0)+(keys.KeyE||keys.ArrowRight?1:0);
+  car.yaw+=yawInput*1.25*dt;
+  car.root.rotation.y=car.yaw;
+  const forwardInput=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+  const strafeInput=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  const forwardDir=new THREE.Vector3(Math.sin(car.yaw),0,Math.cos(car.yaw));
+  const rightDir=new THREE.Vector3(Math.cos(car.yaw),0,-Math.sin(car.yaw));
+  const desiredHorizontal=forwardDir.multiplyScalar(forwardInput*13).addScaledVector(rightDir,strafeInput*9);
+  car.velocity.x=THREE.MathUtils.damp(car.velocity.x,desiredHorizontal.x,forwardInput||strafeInput?1.8:2.6,dt);
+  car.velocity.z=THREE.MathUtils.damp(car.velocity.z,desiredHorizontal.z,forwardInput||strafeInput?1.8:2.6,dt);
+  // Rotor lift balances gravity in a stable hover. Space/Ctrl command vertical thrust.
+  const verticalTarget=lift?5.8:descend?-4.2:0;
+  car.velocity.y=THREE.MathUtils.damp(car.velocity.y,verticalTarget,descend?2.8:lift?2.1:3.4,dt);
+  if(car.root.position.y<=.08&&!lift){car.root.position.y=.08;car.velocity.y=Math.max(0,car.velocity.y);}
+  car.root.position.addScaledVector(car.velocity,dt);
+  car.root.position.x=THREE.MathUtils.clamp(car.root.position.x,-168,168);
+  car.root.position.z=THREE.MathUtils.clamp(car.root.position.z,-428,288);
+  car.root.position.y=Math.max(.08,Math.min(115,car.root.position.y));
+  car.visual.rotation.x=THREE.MathUtils.damp(car.visual.rotation.x,-forwardInput*.13,3.2,dt);
+  car.visual.rotation.z=THREE.MathUtils.damp(car.visual.rotation.z,-strafeInput*.17,3.2,dt);
+  character.position.copy(car.root.position);
+  return;
+ }
  const accelerating=keys.KeyW||keys.ArrowUp,braking=keys.KeyS||keys.ArrowDown;
  if(accelerating)vehicleSpeed=Math.min(25,vehicleSpeed+13*dt);
  else if(braking)vehicleSpeed=Math.max(-8,vehicleSpeed-19*dt);
@@ -983,7 +1050,10 @@ async function tryUseApartment(){
 }
 function updateInteractionPrompt(){
  if(inCutscene){interactEl.style.display='none';return;}
- if(currentVehicle){interactEl.textContent='E  EXIT VEHICLE  ·  W/S DRIVE  ·  A/D STEER';interactEl.style.display='block';return;}
+ if(currentVehicle){
+  interactEl.textContent=currentVehicle.kind==='helicopter'?'SPACE ASCEND · CTRL DESCEND · W/S FORWARD · A/D STRAFE · Q/E TURN · LAND TO EXIT':'E  EXIT VEHICLE  ·  W/S DRIVE  ·  A/D STEER';
+  interactEl.style.display='block';return;
+ }
  const car=nearestCar();
  if(car){interactEl.textContent='E  ENTER VEHICLE';interactEl.style.display='block';return;}
  const d=Math.hypot(character.position.x-apartmentEntrance.x,character.position.z-apartmentEntrance.z);
@@ -994,11 +1064,12 @@ function updateInteractionPrompt(){
 function updateCamera(dt){
  if(inCutscene)return;
  const target=currentVehicle?currentVehicle.root.position:character.position;
- const dist=currentVehicle?11:cameraDistance;
- camOffset.set(Math.sin(yaw)*dist*.28, currentVehicle?4.1:2.65+pitch*3,Math.cos(yaw)*dist);
+ const aircraft=currentVehicle?.kind==='helicopter';
+ const dist=currentVehicle?(aircraft?16:11):cameraDistance;
+ camOffset.set(Math.sin(yaw)*dist*.28, currentVehicle?(aircraft?6.2:4.1):2.65+pitch*3,Math.cos(yaw)*dist);
  desiredCam.copy(target).add(camOffset);
  camera.position.lerp(desiredCam,1-Math.exp(-(currentVehicle?3.2:5.5)*dt));
- lookAt.copy(target).add(new THREE.Vector3(0,currentVehicle?1.35:1.45,0)).addScaledVector(forward,currentVehicle?2.5:1.4);
+ lookAt.copy(target).add(new THREE.Vector3(0,currentVehicle?(aircraft?2.3:1.35):1.45,0)).addScaledVector(forward,currentVehicle?(aircraft?3.2:2.5):1.4);
  camera.lookAt(lookAt);
 }
 function resize(){const w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);composer.setSize(w,h);}
