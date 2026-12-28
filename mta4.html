@@ -195,24 +195,26 @@ function makePalm(x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(.08,2,0),new THREE.Vector3(.22,4.2,0),new THREE.Vector3(.42,6.3,.06),new THREE.Vector3(.62,8.1,.12)]);
  const trunk=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.22,9,false),trunkMat);trunk.castShadow=true;g.add(trunk);
- for(let y=1;y<7.8;y+=.45){const ring=new THREE.Mesh(new THREE.TorusGeometry(.225-y*.006,.025,5,12),new THREE.MeshStandardMaterial({color:0x9a7952,roughness:1}));ring.rotation.x=Math.PI/2;ring.position.set(y*.075,y,0);g.add(ring);}
+ for(let y=1;y<7.8;y+=.55){const ring=new THREE.Mesh(new THREE.TorusGeometry(.225-y*.006,.022,4,10),trunkMat);ring.rotation.x=Math.PI/2;ring.position.set(y*.075,y,0);g.add(ring);}
  const crown=new THREE.Vector3(.62,8.1,.12);
  for(let i=0;i<9;i++){
-  const a=i*Math.PI*2/9;
-  const len=3.2+Math.random()*1.25;
-  const end=new THREE.Vector3(crown.x+Math.cos(a)*len,crown.y-.6-Math.random()*.65,crown.z+Math.sin(a)*len);
-  const mid=new THREE.Vector3(crown.x+Math.cos(a)*len*.55,crown.y+.65,crown.z+Math.sin(a)*len*.55);
+  const a=i*Math.PI*2/9,len=3.3+Math.random()*1.1;
+  const end=new THREE.Vector3(crown.x+Math.cos(a)*len,crown.y-.8-Math.random()*.55,crown.z+Math.sin(a)*len);
+  const mid=new THREE.Vector3(crown.x+Math.cos(a)*len*.55,crown.y+.58,crown.z+Math.sin(a)*len*.55);
   const cv=new THREE.QuadraticBezierCurve3(crown,mid,end);
-  const stem=new THREE.Mesh(new THREE.TubeGeometry(cv,12,.035,5,false),new THREE.MeshStandardMaterial({color:0x9a9b59,roughness:.9}));g.add(stem);
-  // Leaflets arranged along both sides of the curved rachis.
-  for(let t=.12;t<.92;t+=.095){
-   const p=cv.getPoint(t);const taper=Math.sin(Math.PI*t)*.72;
-   for(let s of [-1,1]){
-    const q=new THREE.Vector3(p.x+Math.cos(a+Math.PI/2)*s*taper,p.y-.38*taper,p.z+Math.sin(a+Math.PI/2)*s*taper);
-    const leafCurve=new THREE.QuadraticBezierCurve3(p,q,new THREE.Vector3(q.x+Math.cos(a)*.18,q.y-.2,q.z+Math.sin(a)*.18));
-    const leaf=new THREE.Mesh(new THREE.TubeGeometry(leafCurve,4,.025*(1-t*.5),4,false),leafMats[(i+Math.floor(t*10))%leafMats.length]);g.add(leaf);
-   }
+  const stem=new THREE.Mesh(new THREE.TubeGeometry(cv,14,.032,5,false),new THREE.MeshStandardMaterial({color:0x9a9b59,roughness:.9}));g.add(stem);
+  const side=new THREE.Vector3(-Math.sin(a),0,Math.cos(a));
+  const positions=[],indices=[],steps=18;
+  for(let j=0;j<=steps;j++){
+   const t=j/steps,p=cv.getPoint(t),width=Math.pow(Math.sin(Math.PI*t),.8)*.62;
+   const sag=Math.sin(Math.PI*t)*.22;
+   const left=p.clone().addScaledVector(side,width);left.y-=sag;
+   const right=p.clone().addScaledVector(side,-width);right.y-=sag;
+   positions.push(left.x,left.y,left.z,right.x,right.y,right.z);
+   if(j<steps){const n=j*2;indices.push(n,n+1,n+2,n+1,n+3,n+2);}
   }
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
+  const frond=new THREE.Mesh(geo,leafMats[i%leafMats.length]);frond.castShadow=true;g.add(frond);
  }
  cylinder(g,.45,.42,.5,trunkMat,.62,8.05,.12,10);
  return g;
