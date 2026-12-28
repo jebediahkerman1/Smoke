@@ -754,7 +754,7 @@ function enterVehicle(car){
  const heading=character.rotation.y;
  if(car.kind==='helicopter'){
   car.root.position.set(character.position.x,Math.max(.08,character.position.y),character.position.z);
-  car.yaw=heading+Math.PI;car.root.rotation.y=car.yaw;car.velocity.set(0,0,0);
+  car.yaw=heading+Math.PI;yaw=car.yaw;car.root.rotation.y=car.yaw;car.velocity.set(0,0,0);
  }else{
   car.root.position.set(character.position.x,0,character.position.z);
   car.root.rotation.y=heading+Math.PI;
@@ -784,7 +784,7 @@ function updateVehicle(dt){
   if(!car.mixer&&car.rotors.length){for(const rotor of car.rotors)rotor.rotation.y+=dt*(rotor.name.toLowerCase().includes('tail')?18:28);}
   const yawInput=(keys.KeyQ||keys.ArrowLeft?-1:0)+(keys.KeyE||keys.ArrowRight?1:0);
   car.yaw+=yawInput*1.25*dt;
-  car.root.rotation.y=car.yaw;
+  yaw=car.yaw;car.root.rotation.y=car.yaw;
   const forwardInput=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
   const strafeInput=(keys.KeyD?1:0)-(keys.KeyA?1:0);
   const forwardDir=new THREE.Vector3(Math.sin(car.yaw),0,Math.cos(car.yaw));
