@@ -46,6 +46,7 @@ kbd{padding:3px 6px;border:1px solid #ffffff35;border-radius:4px;background:#fff
 #cinemaLabel{position:fixed;z-index:9;left:50%;bottom:9%;transform:translateX(-50%);font-size:11px;letter-spacing:.24em;color:#f2d5b2;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .3s;pointer-events:none}
 @media(max-width:650px){.brand{left:14px;top:13px}#mission{left:14px;bottom:14px}#stats{right:14px;bottom:14px}#settings{right:12px;top:12px}.panel{padding:24px}h1{font-size:36px}}
 #crosshair{position:fixed;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none;z-index:5;opacity:.95;filter:drop-shadow(0 1px 2px #000)}#crosshair::before,#crosshair::after{content:"";position:absolute;background:#fff;border:1px solid rgba(12,20,28,.8);border-radius:2px}#crosshair::before{width:2px;height:18px;left:10px;top:2px}#crosshair::after{height:2px;width:18px;left:2px;top:10px}#crosshair span{position:absolute;width:4px;height:4px;left:9px;top:9px;background:#fff;border:1px solid #17212a;border-radius:50%}#weaponWheel.open~#crosshair{opacity:0}@media(prefers-reduced-motion:no-preference){#crosshair{transition:opacity .12s ease}}
+.assetCredit{display:block;margin-top:18px;color:rgba(226,235,239,.58);font-size:9px;letter-spacing:1.1px}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -60,7 +61,7 @@ kbd{padding:3px 6px;border:1px solid #ffffff35;border-radius:4px;background:#fff
  <div id="stats"><strong>12:40 PM&nbsp;&nbsp; SUNNY</strong><small>WALK · EXPLORE · TAKE IN THE VIEW</small></div>
  <div id="settings">QUALITY <select id="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
 </div>
-<div id="intro"><div class="panel"><div class="eyebrow">MTA 4 — FIRST LOOK</div><h1>PACIFIC<br>VISTA.</h1><p>A bright afternoon on the coast. This is the first playable slice of an original open-world city. Walk the boulevard, look around, and test the atmosphere.</p><button id="start">ENTER THE CITY</button><div class="controls"><span><kbd>WASD</kbd> MOVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>MOUSE</kbd> LOOK <kbd>TAB</kbd> WEAPONS <kbd>LMB</kbd> FIRE <kbd>R</kbd> RELOAD</span><span><kbd>ESC</kbd> RELEASE</span></div></div></div>
+<div id="intro"><div class="panel"><div class="eyebrow">MTA 4 — FIRST LOOK</div><h1>PACIFIC<br>VISTA.</h1><p>A bright afternoon on the coast. This is the first playable slice of an original open-world city. Walk the boulevard, look around, and test the atmosphere.</p><button id="start">ENTER THE CITY</button><div class="controls"><span><kbd>WASD</kbd> MOVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>MOUSE</kbd> LOOK <kbd>TAB</kbd> WEAPONS <kbd>LMB</kbd> FIRE <kbd>R</kbd> RELOAD</span><span><kbd>ESC</kbd> RELEASE</span></div><small class="assetCredit">PEDESTRIAN MODELS: VINISH.DEV · CC BY 4.0</small></div></div>
 
 <div id="weaponHud"><strong id="weaponName">UNARMED</strong><small id="ammoCount">TAB · WEAPON WHEEL</small></div>
 <div id="weaponWheel"><div class="wheelCore"><div class="wheelTitle"><b>WEAPON SELECT</b><small>CHOOSE YOUR LOADOUT</small></div>
