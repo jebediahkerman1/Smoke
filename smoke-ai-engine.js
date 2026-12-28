@@ -43,6 +43,20 @@ let recentTopic='';
 function answer(b,question){if(!Array.isArray(b.facts))b.facts=[];const raw=tokens(question).filter(w=>/^[a-z]+$/.test(w));let q=raw.filter(w=>!stop.has(w));const lower=clean(question).toLowerCase();const ability=/\\bwhat\\s+(can|does)\\b/.test(lower)&&/\\b(do|does)\\s*\\??$/.test(lower);const definition=/\\bwhat\\s+is\\b/.test(lower)||/^who\\s+is\\b/.test(lower);const hasPronoun=raw.some(w=>['it','they','he','she','this','that'].includes(w));if(!q.length&&hasPronoun&&recentTopic)q=[recentTopic];if(!q.length)return {known:false,confidence:0,answer:'I am not sure what you are asking yet.',matches:[]};const topic=q[q.length-1];if(!hasPronoun)recentTopic=topic;
  const normalized=lower.replace(/[?!.]+$/,'').trim();
  // "What did [subject] do?" requires an action memory about that subject.
+ // Quantity questions must match a stored "subject have/has number noun" fact.
+ let quantityQuestion=normalized.match(/^how many ([a-z]+) do ([a-z]+) have$/)||normalized.match(/^how many ([a-z]+) does ([a-z]+) have$/);
+ if(quantityQuestion){
+  const wanted=quantityQuestion[1],subject=quantityQuestion[2];
+  const numberWords=new Set(['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','dozen','hundred','thousand']);
+  const fact=b.facts.find(f=>{
+   if(f.subject!==subject||f.relation!=='has')return false;
+   const object=tokens(f.object).filter(w=>/^[a-z]+$/.test(w));
+   return object.some(w=>w===wanted||w===wanted.replace(/s$/,'')||w+'s'===wanted) && object.some(w=>numberWords.has(w));
+  });
+  if(fact){b.answers++;return {known:true,confidence:1,answer:fact.sentence,matches:[{sentence:fact.sentence,score:1,hits:[subject,wanted],relation:true}],fact:true,relation:'quantity'};}
+  b.answers++;
+  return {known:false,confidence:0,answer:"I have not learned that quantity yet. Teach me how many "+wanted+" "+subject+" have.",matches:[],guess:false,relation:'quantity'};
+ }
  let actionQuestion=normalized.match(/^what did (.+) do$/)||normalized.match(/^what does (.+) do$/);
  if(actionQuestion){
   const subject=actionQuestion[1].replace(/^(the|a|an) /,'').trim().split(/\\s+/);
