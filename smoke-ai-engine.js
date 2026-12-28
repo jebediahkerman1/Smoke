@@ -42,12 +42,14 @@ function extractFacts(b,sentence){
  for(const [verb,rel] of [['taste','tastes'],['tastes','tastes'],['smell','smells'],['smells','smells'],['feel','feels'],['feels','feels'],['look','looks'],['looks','looks'],['say','says'],['says','says'],['eat','eats'],['eats','eats'],['live','lives'],['lives','lives']]){
   const re=new RegExp('^(.+?) '+verb+' (.+)$');if((m=s.match(re))){addFact(b,m[1],rel,m[2],s);return}
  }
- // General subject-action statements. Avoid treating function words as actions.
- if((m=s.match(/^(.+?) ([a-z]+) (.+)$/))){
-  const subject=words(m[1]),verb=m[2],object=words(m[3]);
-  if(subject.length&&object.length&&!stop.has(verb)&&!auxiliaries.has(verb)){
-   addFact(b,m[1],'action',verb+' '+m[3],s);
-  }
+ // General subject-action statements. A small verb lexicon prevents adjectives
+ // (for example "quick" in "the quick fox jumps") being mistaken for verbs.
+ const actionVerbs=new Set(('help helps helped helping laugh laughs laughed play plays played playing talk talks talked walk walks walked run runs ran running jump jumps jumped jumping fly flies flew flying eat eats ate eating drink drinks drank drinking sleep sleeps slept sleeping see sees saw seeing hear hears heard hearing make makes made making build builds built building read reads reading write writes wrote writing sing sings sang singing dance dances danced dancing work works worked working cook cooks cooked cooking chase chases chased chasing catch catches caught catching find finds found finding give gives gave giving take takes took taking love loves loved loving like likes liked liking need needs needed needing want wants wanted wanting think thinks thought thinking learn learns learned learning teach teaches taught teaching say says said saying go goes went going come comes came coming move moves moved moving swim swims swam swimming bark barks barked meow meows fly flies').split(' '));
+ const parts=s.split(/\\s+/);
+ for(let i=1;i<parts.length;i++){
+  const verb=parts[i];if(!actionVerbs.has(verb))continue;
+  const subject=parts.slice(0,i).join(' '),object=parts.slice(i+1).join(' ');
+  if(subject&&object){addFact(b,subject,'action',verb+' '+object,s);return}
  }
 }
 function learn(b,text){
