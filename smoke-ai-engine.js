@@ -42,6 +42,30 @@ let text=out.join(' ').replace(/\s+([.!?])/g,'$1');if(text&&!/[.!?]$/.test(text)
 let recentTopic='';
 function answer(b,question){if(!Array.isArray(b.facts))b.facts=[];const raw=tokens(question).filter(w=>/^[a-z]+$/.test(w));let q=raw.filter(w=>!stop.has(w));const lower=clean(question).toLowerCase();const ability=/\\bwhat\\s+(can|does)\\b/.test(lower)&&/\\b(do|does)\\s*\\??$/.test(lower);const definition=/\\bwhat\\s+is\\b/.test(lower)||/^who\\s+is\\b/.test(lower);const hasPronoun=raw.some(w=>['it','they','he','she','this','that'].includes(w));if(!q.length&&hasPronoun&&recentTopic)q=[recentTopic];if(!q.length)return {known:false,confidence:0,answer:'I am not sure what you are asking yet.',matches:[]};const topic=q[q.length-1];if(!hasPronoun)recentTopic=topic;
  const normalized=lower.replace(/[?!.]+$/,'').trim();
+ // "What did [subject] do?" requires an action memory about that subject.
+ let actionQuestion=normalized.match(/^what did (.+) do$/)||normalized.match(/^what does (.+) do$/);
+ if(actionQuestion){
+  const subject=actionQuestion[1].replace(/^(the|a|an) /,'').trim().split(/\\s+/);
+  const actionMemories=b.sentences.map(sentence=>({sentence,words:tokens(sentence).filter(w=>/^[a-z]+$/.test(w))}))
+   .filter(item=>{
+    const words=item.words;
+    for(let i=0;i<=words.length-subject.length;i++){
+     const candidate=words.slice(i,i+subject.length);
+     if(candidate.join(' ')===subject.join(' ')){
+      const next=words[i+subject.length];
+      return !!next&&!stop.has(next);
+     }
+    }
+    return false;
+   });
+  if(actionMemories.length){
+   const found=actionMemories[actionMemories.length-1];
+   b.answers++;
+   return {known:true,confidence:1,answer:found.sentence,matches:[{sentence:found.sentence,score:1,hits:subject,relation:true}],fact:true,relation:'action'};
+  }
+  b.answers++;
+  return {known:false,confidence:0,answer:"I have not learned what that subject did yet. Teach me a sentence about it.",matches:[],guess:false,relation:'action'};
+ }
  let m=normalized.match(/^what is ([a-z]+)$/);
  if(m){const fact=b.facts.find(f=>f.subject===m[1]&&f.relation==='is_a');if(fact){b.answers++;return {known:true,confidence:1,answer:fact.sentence,matches:[{sentence:fact.sentence,score:1,hits:[m[1]],relation:true}],fact:true};}}
  m=normalized.match(/^what can ([a-z]+) do$/);
