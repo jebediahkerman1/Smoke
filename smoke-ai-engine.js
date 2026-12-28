@@ -7,15 +7,24 @@ const DB='smoke-ai-local',STORE='brains',KEY='child-learner-v6',MAX_WORDS=3000,M
 const clean=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/[^A-Za-z .,?!'\-:\n]/g,' ').replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').trim();
 const tokens=s=>clean(s).toLowerCase().match(/[a-z]+|[.!?]/g)||[];
 const stop=new Set(['the','a','an','is','are','was','were','do','does','did','what','why','how','who','where','when','which','can','could','would','should','you','your','i','we','they','he','she','it','of','to','in','on','at','for','and','or','but','because','be','am','this','that','these','those','my','our','their','with','from']);
-function fresh(){return {version:6,words:{},next1:{},next2:{},starts:{},sentences:[],totalWords:0,totalSentences:0,exposures:0,answers:0,history:[]}}
+function fresh(){return {version:6,words:{},next1:{},next2:{},starts:{},sentences:[],facts:[],totalWords:0,totalSentences:0,exposures:0,answers:0,history:[]}}
 function open(){return new Promise((ok,no)=>{let q=indexedDB.open(DB,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(STORE))q.result.createObjectStore(STORE)};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
 async function load(){let d=await open();return new Promise((ok,no)=>{let q=d.transaction(STORE).objectStore(STORE).get(KEY);q.onsuccess=()=>ok(q.result||fresh());q.onerror=()=>no(q.error)})}
 async function save(b){let d=await open();return new Promise((ok,no)=>{let t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(b,KEY);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 async function reset(){let d=await open();return new Promise((ok,no)=>{let t=d.transaction(STORE,'readwrite');t.objectStore(STORE).delete(KEY);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 function inc(map,key,word){if(!map[key])map[key]={};map[key][word]=(map[key][word]||0)+1}
 function splitSentences(text){return clean(text).split(/(?<=[.!?])|\n+/).map(x=>tokens(x)).filter(x=>x.some(t=>/^[a-z]+$/.test(t)))}
-function learn(b,text){let parts=splitSentences(text);if(!parts.length)throw Error('Give me a few English words or sentences first.');let seen=0;
-for(let s of parts){if(b.totalWords>=200000)break;for(let i=0;i<s.length;i++){let w=s[i];if(!/^[a-z]+$/.test(w)&&!['.','?','!'].includes(w))continue;if(/^[a-z]+$/.test(w)){if(!b.words[w]&&Object.keys(b.words).length<MAX_WORDS)b.words[w]=0;if(b.words[w]!==undefined)b.words[w]++;b.totalWords++;seen++;}
+function extractFact(sentence){
+ const s=clean(sentence).toLowerCase().replace(/[.!?]+$/,'').trim();let m;
+ if((m=s.match(/^([a-z]+) is (?:a|an) ([a-z]+)$/)))return {subject:m[1],relation:'is_a',object:m[2],sentence:s+'.'};
+ if((m=s.match(/^([a-z]+) has (.+)$/)))return {subject:m[1],relation:'has',object:m[2],sentence:s+'.'};
+ if((m=s.match(/^([a-z]+) have (.+)$/)))return {subject:m[1],relation:'has',object:m[2],sentence:s+'.'};
+ if((m=s.match(/^([a-z]+) can ([a-z]+)$/)))return {subject:m[1],relation:'can',object:m[2],sentence:s+'.'};
+ if((m=s.match(/^([a-z]+) cannot ([a-z]+)$/)))return {subject:m[1],relation:'cannot',object:m[2],sentence:s+'.'};
+ return null;
+}
+function learn(b,text){if(!Array.isArray(b.facts))b.facts=[];let parts=splitSentences(text);if(!parts.length)throw Error('Give me a few English words or sentences first.');let seen=0;
+for(let s of parts){const fact=extractFact(s.join(' '));if(fact&&!b.facts.some(f=>f.subject===fact.subject&&f.relation===fact.relation&&f.object===fact.object))b.facts.push(fact);if(b.totalWords>=200000)break;for(let i=0;i<s.length;i++){let w=s[i];if(!/^[a-z]+$/.test(w)&&!['.','?','!'].includes(w))continue;if(/^[a-z]+$/.test(w)){if(!b.words[w]&&Object.keys(b.words).length<MAX_WORDS)b.words[w]=0;if(b.words[w]!==undefined)b.words[w]++;b.totalWords++;seen++;}
 let prev=s[i-1]||'^',prev2=s[i-2]||'^';if(i===0)inc(b.starts,'^',w);inc(b.next1,prev,w);inc(b.next2,prev2+' '+prev,w);
 }
 if(b.sentences.length<MAX_SENTENCES)b.sentences.push(s.join(' '));b.totalSentences++;
@@ -31,15 +40,19 @@ let pick=choose(candidates,used.slice(-2));if(!pick)break;trace.push({context:ke
 }
 let text=out.join(' ').replace(/\s+([.!?])/g,'$1');if(text&&!/[.!?]$/.test(text))text+='.';return {text:text||'I am still learning how these words go together.',trace,known:recognized};}
 let recentTopic='';
-function answer(b,question){const raw=tokens(question).filter(w=>/^[a-z]+$/.test(w));let q=raw.filter(w=>!stop.has(w));const lower=clean(question).toLowerCase();const ability=/\\bwhat\\s+(can|does)\\b/.test(lower)&&/\\b(do|does)\\s*\\??$/.test(lower);const definition=/\\bwhat\\s+is\\b/.test(lower)||/^who\\s+is\\b/.test(lower);const hasPronoun=raw.some(w=>['it','they','he','she','this','that'].includes(w));if(!q.length&&hasPronoun&&recentTopic)q=[recentTopic];if(!q.length)return {known:false,confidence:0,answer:'I am not sure what you are asking yet.',matches:[]};const topic=q[q.length-1];if(!hasPronoun)recentTopic=topic;
+function answer(b,question){if(!Array.isArray(b.facts))b.facts=[];const raw=tokens(question).filter(w=>/^[a-z]+$/.test(w));let q=raw.filter(w=>!stop.has(w));const lower=clean(question).toLowerCase();const ability=/\\bwhat\\s+(can|does)\\b/.test(lower)&&/\\b(do|does)\\s*\\??$/.test(lower);const definition=/\\bwhat\\s+is\\b/.test(lower)||/^who\\s+is\\b/.test(lower);const hasPronoun=raw.some(w=>['it','they','he','she','this','that'].includes(w));if(!q.length&&hasPronoun&&recentTopic)q=[recentTopic];if(!q.length)return {known:false,confidence:0,answer:'I am not sure what you are asking yet.',matches:[]};const topic=q[q.length-1];if(!hasPronoun)recentTopic=topic;
+ const normalized=lower.replace(/[?!.]+$/,'').trim();
+ let m=normalized.match(/^what is ([a-z]+)$/);
+ if(m){const fact=b.facts.find(f=>f.subject===m[1]&&f.relation==='is_a');if(fact){b.answers++;return {known:true,confidence:1,answer:fact.sentence,matches:[{sentence:fact.sentence,score:1,hits:[m[1]],relation:true}],fact:true};}}
+ m=normalized.match(/^what can ([a-z]+) do$/);
+ if(m){const fact=b.facts.find(f=>f.subject===m[1]&&f.relation==='can');if(fact){b.answers++;return {known:true,confidence:1,answer:fact.sentence,matches:[{sentence:fact.sentence,score:1,hits:[m[1]],relation:true}],fact:true};}}
+
 let matches=b.sentences.map(sentence=>{const ws=tokens(sentence).filter(w=>/^[a-z]+$/.test(w));const unique=[...new Set(ws)];const hits=q.filter(w=>unique.includes(w));const hasTopic=hits.length>0;const text=' '+ws.join(' ')+' ';let relation=true;if(ability){const canAction=/\\b(can|could|does|do)\\s+[a-z]+\\b/.test(text);relation=hasTopic&&canAction;}else if(definition){relation=hasTopic&&/\\b(is|are|was|were)\\b/.test(text);}const precision=hits.length/q.length;const coverage=hits.length/Math.max(1,unique.length);const score=precision*.82+coverage*.18;return {sentence,score,hits,relation};}).filter(x=>x.hits.length>0&&x.relation).sort((a,c)=>c.score-a.score);
 const best=matches[0];if(best&&best.score>=.35){b.answers++;return {known:true,confidence:best.score,answer:best.sentence,matches:matches.slice(0,3)}}
 b.answers++;
-// When no strong fact match exists, make an explicitly uncertain guess from learned language.
-// Never echo the question as though it were an answer.
-const guess=generate(b,'',18);
-if(guess.text&&Object.keys(b.words).length){return {known:false,confidence:0,answer:'I think '+guess.text.replace(/[.!?]+$/,'')+'. But that is only my guess.',matches:matches.slice(0,3),trace:guess.trace,guess:true};}
-return {known:false,confidence:0,answer:'I think I need to hear more words before I can make a good guess.',matches:matches.slice(0,3),guess:true};}
+// Avoid presenting unrelated word patterns as factual answers.
+return {known:false,confidence:0,answer:'I have not learned that relationship yet. Can you teach me?',matches:matches.slice(0,3),guess:false};}
+
 function respondCore(b,message){let t=clean(message);let w=tokens(t).filter(x=>/^[a-z]+$/.test(x));let looksQuestion=/\?\s*$/.test(t)||/^(why|what|who|where|when|how|is|are|can|do|does)\b/i.test(t);
 if(looksQuestion){let a=answer(b,t);return {...a,mode:'answer'};}
 if(w.length>=2){let result=learn(b,t);return {known:true,confidence:1,answer:'I heard you. I am learning those words.',mode:'learn',learned:result};}
