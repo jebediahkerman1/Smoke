@@ -57,7 +57,7 @@ const mount=document.getElementById('game');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9fc5df);
 scene.fog=new THREE.FogExp2(0xa8c8d9,0.00155);
-const camera=new THREE.PerspectiveCamera( sixty= sixty= sixty|| sixty, 58, .1, 1500);
+const camera=new THREE.PerspectiveCamera(58, innerWidth/innerHeight, .1, 1500);
 camera.position.set(0,5,10);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
@@ -223,7 +223,6 @@ for(let z=-360;z<100;z+=22){makePalm(-15.7,z,.92+Math.random()*.15);makePalm(15.
 function makeLamp(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  cylinder(g,.11,.16,7.2,metalMat,0,3.6,0,10);
- const arm=new THREE.Mesh(new THREE.CatmullRomCurve3([new THREE.Vector3(0,7,0),new THREE.Vector3(.1,7.6,0),new THREE.Vector3(.8,7.8,0),new THREE.Vector3(1.7,7.8,0)]).getPoints(18).reduce((arr,p,i,a)=>{if(i)arr.push(a[i-1].distanceTo(p));return arr},[]).length?new THREE.BoxGeometry(.01,.01,.01):new THREE.BoxGeometry(.01,.01,.01),metalMat);g.add(arm);arm.visible=false;
  const bar=box(g,1.8,.09,.1,metalMat,.85,7.75,0,false);bar.rotation.z=-.08;
  const lamp=new THREE.Mesh(new THREE.BoxGeometry(.48,.12,.35),new THREE.MeshStandardMaterial({color:0xd4c9a9,emissive:0xffd9a1,emissiveIntensity:.25,roughness:.4}));lamp.position.set(1.65,7.68,0);g.add(lamp);
 }
