@@ -1,49 +1,45 @@
-/* SMOKE AI v4 — tiny train-from-scratch CPU language model.
-   A small causal neural next-word predictor. No pretrained weights, APIs, or server. */
+/* SMOKE AI v6 — developmental English learner.
+   Learns vocabulary, word transitions, sentence patterns and facts from exposure.
+   It is intentionally small and imperfect: no pretrained model, API, or server. */
 (() => {
 'use strict';
-const DB='smoke-ai-local',STORE='brains',KEY='personal-brain-v4',H=24,WINDOW=2,MAX_VOCAB=500,MAX_TOKENS=2500;
+const DB='smoke-ai-local',STORE='brains',KEY='child-learner-v6',MAX_WORDS=3000,MAX_SENTENCES=1200;
 const clean=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/[^A-Za-z .,?!'\-:\n]/g,' ').replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').trim();
-const tokenize=s=>clean(s).toLowerCase().match(/[a-z]+|[.!?]/g)||[];
+const tokens=s=>clean(s).toLowerCase().match(/[a-z]+|[.!?]/g)||[];
+const stop=new Set(['the','a','an','is','are','was','were','do','does','did','what','why','how','who','where','when','which','can','could','would','should','you','your','i','we','they','he','she','it','of','to','in','on','at','for','and','or','but','because','be','am','this','that','these','those','my','our','their','with','from']);
+function fresh(){return {version:6,words:{},next1:{},next2:{},starts:{},sentences:[],totalWords:0,totalSentences:0,exposures:0,answers:0,history:[]}}
 function open(){return new Promise((ok,no)=>{let q=indexedDB.open(DB,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(STORE))q.result.createObjectStore(STORE)};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
 async function load(){let d=await open();return new Promise((ok,no)=>{let q=d.transaction(STORE).objectStore(STORE).get(KEY);q.onsuccess=()=>ok(q.result||fresh());q.onerror=()=>no(q.error)})}
-async function save(b){let d=await open();return new Promise((ok,no)=>{let t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(b,KEY);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})}
+async function save(b){let d=await open();return new Promise((ok,no)=>{let t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(b,KEY);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 async function reset(){let d=await open();return new Promise((ok,no)=>{let t=d.transaction(STORE,'readwrite');t.objectStore(STORE).delete(KEY);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
-function fresh(){return {version:4,vocab:[],emb:[],out:[],bias:[],counts:[],trainedTokens:0,steps:0,loss:0,corpusCount:0,history:[]}}
-function rand(){return (Math.random()-.5)*.16}
-function addWords(b,words){let added=0;for(const w of words){if(b.vocab.includes(w)||b.vocab.length>=MAX_VOCAB)continue;const n=b.vocab.length;b.vocab.push(w);b.emb.push(Array.from({length:H},rand));b.out.push(Array.from({length:H},rand));b.bias.push(0);b.counts.push(0);added++}return added}
-const softmax=a=>{let m=Math.max(...a),e=a.map(x=>Math.exp(Math.max(-30,x-m))),z=e.reduce((x,y)=>x+y,0)||1;return e.map(x=>x/z)};
-function train(b,text,epochs=4,rate=.045){let toks=tokenize(text).slice(0,MAX_TOKENS);if(toks.length<3)throw Error('Add at least three words so I can learn word patterns.');let added=addWords(b,toks);if(!Array.isArray(b.counts))b.counts=b.vocab.map(()=>1);while(b.counts.length<b.vocab.length)b.counts.push(0);let ids=toks.map(w=>b.vocab.indexOf(w)).filter(id=>id>=0),totalLoss=0,steps=0;for(let id of ids)b.counts[id]=(b.counts[id]||0)+1;
-for(let ep=0;ep<epochs;ep++){for(let i=0;i<ids.length;i++){let target=ids[i],ctx=[];for(let j=Math.max(0,i-WINDOW);j<i;j++)ctx.push(ids[j]);if(!ctx.length)continue;
-let h=Array(H).fill(0);for(let id of ctx)for(let k=0;k<H;k++)h[k]+=b.emb[id][k]/ctx.length;
-let logits=b.out.map((row,v)=>row.reduce((s,w,k)=>s+w*h[k],b.bias[v]));let p=softmax(logits),pt=Math.max(1e-9,p[target]);totalLoss-=Math.log(pt);
-let grad=p.slice();grad[target]-=1;let gh=Array(H).fill(0);
-for(let v=0;v<b.vocab.length;v++){let g=grad[v];b.bias[v]-=rate*g;for(let k=0;k<H;k++){gh[k]+=g*b.out[v][k];b.out[v][k]-=rate*g*h[k]}}
-for(let id of ctx)for(let k=0;k<H;k++)b.emb[id][k]-=rate*gh[k]/ctx.length;
-steps++;
-}}
-b.trainedTokens+=toks.length;b.steps+=steps;b.loss=totalLoss/Math.max(1,steps);b.corpusCount++;b.history.unshift({date:Date.now(),tokens:toks.length,epochs,loss:b.loss});b.history=b.history.slice(0,20);
-return {tokens:toks.length,unique:b.vocab.length,added,steps,loss:b.loss};}
-function predict(b,context){let ids=tokenize(context).slice(-WINDOW).map(w=>b.vocab.indexOf(w)).filter(i=>i>=0);if(!ids.length||!b.vocab.length)return null;let h=Array(H).fill(0);for(let id of ids)for(let k=0;k<H;k++)h[k]+=b.emb[id][k]/ids.length;let p=softmax(b.out.map((row,v)=>row.reduce((s,w,k)=>s+w*h[k],b.bias[v])));return p.map((prob,id)=>({word:b.vocab[id],prob,id})).sort((a,c)=>c.prob-a.prob)}
-function generate(b,prompt,max=36){
-let promptWords=tokenize(prompt);if(!promptWords.length)throw Error('Type a prompt using Latin letters.');
-if(!b.vocab.length)return {text:'I have no learned vocabulary to generate from yet.',trace:[],known:false,promptTokens:promptWords.length};
-let known=promptWords.some(w=>b.vocab.includes(w)),words=promptWords.slice(),generated=[],trace=[];
-if(!known){let candidates=b.vocab.map((word,id)=>({word,id,count:(b.counts&&b.counts[id])||1})).filter(x=>/^[a-z]+$/.test(x.word)).sort((a,c)=>c.count-a.count);let seed=candidates[Math.floor(Math.random()*Math.min(8,candidates.length))]||candidates[0];if(seed){words.push(seed.word);generated.push(seed.word);trace.push({context:'(unmatched prompt; vocabulary seed)',top:candidates.slice(0,3).map(x=>({word:x.word,prob:x.count/(candidates.reduce((s,y)=>s+y.count,0)||1)})),chosen:seed.word,confidence:0});}}
-for(let n=0;n<max;n++){
-let ranked=predict(b,words.join(' '));
-if(!ranked){let fallback=b.vocab.filter(w=>/^[a-z]+$/.test(w));if(!fallback.length)break;let w=fallback[Math.floor(Math.random()*fallback.length)];generated.push(w);words.push(w);continue}
-let recent=words.slice(-4),adjusted=ranked.map(x=>({...x,score:x.prob*(recent.includes(x.word)?0.06:1)}));
-if(generated.length<5)adjusted=adjusted.filter(x=>!['.','?','!'].includes(x.word));
-if(!adjusted.length)adjusted=ranked.filter(x=>/^[a-z]+$/.test(x.word));
-adjusted.sort((a,c)=>c.score-a.score);
-let pool=adjusted.slice(0,Math.min(8,adjusted.length)),sum=pool.reduce((s,x)=>s+x.score,0),r=Math.random()*(sum||1),chosen=pool[pool.length-1];
-for(let x of pool){r-=x.score;if(r<=0){chosen=x;break}}
-trace.push({context:words.slice(-WINDOW).join(' '),top:ranked.slice(0,3),chosen:chosen.word,confidence:chosen.prob});
-if(['.','?','!'].includes(chosen.word)){if(generated.length>=5){generated.push(chosen.word);break}continue}
-generated.push(chosen.word);words.push(chosen.word);
+function inc(map,key,word){if(!map[key])map[key]={};map[key][word]=(map[key][word]||0)+1}
+function splitSentences(text){return clean(text).split(/(?<=[.!?])|\n+/).map(x=>tokens(x)).filter(x=>x.some(t=>/^[a-z]+$/.test(t)))}
+function learn(b,text){let parts=splitSentences(text);if(!parts.length)throw Error('Give me a few English words or sentences first.');let seen=0;
+for(let s of parts){if(b.totalWords>=200000)break;for(let i=0;i<s.length;i++){let w=s[i];if(!/^[a-z]+$/.test(w))continue;if(!b.words[w]&&Object.keys(b.words).length<MAX_WORDS)b.words[w]=0;if(b.words[w]!==undefined)b.words[w]++;b.totalWords++;seen++;
+let prev=s[i-1]||'^',prev2=s[i-2]||'^';if(i===0)inc(b.starts,'^',w);inc(b.next1,prev,w);inc(b.next2,prev2+' '+prev,w);
 }
-let text=generated.join(' ').replace(/\\s+([.!?])/g,'$1');
-if(!text)text='I cannot form a sentence from these learned word patterns yet.';
-return {text,trace,known,promptTokens:promptWords.length}
-};
+if(b.sentences.length<MAX_SENTENCES)b.sentences.push(s.join(' '));b.totalSentences++;
+}
+b.exposures++;b.history.unshift({time:Date.now(),sentences:parts.length,words:seen});b.history=b.history.slice(0,30);
+return {sentences:parts.length,words:seen,vocabulary:Object.keys(b.words).length};}
+function ranked(map,key){let row=map[key];if(!row)return [];let sum=Object.values(row).reduce((a,x)=>a+x,0)||1;return Object.entries(row).map(([word,count])=>({word,count,prob:count/sum})).sort((a,b)=>b.count-a.count)}
+function choose(list,avoid=[]){let opts=list.filter(x=>!avoid.includes(x.word));if(!opts.length)opts=list;if(!opts.length)return null;let top=opts.slice(0,Math.min(5,opts.length));let weights=top.map(x=>x.count/(1+avoid.filter(w=>w===x.word).length*10));let total=weights.reduce((a,x)=>a+x,0),r=Math.random()*total;for(let i=0;i<top.length;i++){r-=weights[i];if(r<=0)return top[i]}return top[0]}
+function generate(b,prompt,max=32){let seed=tokens(prompt).filter(w=>/^[a-z]+$/.test(w));let out=[],trace=[],context=seed.slice(-2);let used=[];if(!Object.keys(b.words).length)return {text:'I do not know any English words yet. I need to hear and read some first.',trace,known:false};
+let recognized=seed.some(w=>b.words[w]);if(!recognized){let start=choose(ranked(b.starts,'^'));if(start){out.push(start.word);context=[start.word];trace.push({context:'starting a thought',top:ranked(b.starts,'^').slice(0,3),chosen:start.word});}}
+for(let i=0;i<max;i++){let key=context.slice(-2).join(' ');let candidates=ranked(b.next2,key);let source='two-word pattern';if(!candidates.length&&context.length){candidates=ranked(b.next1,context[context.length-1]);source='one-word pattern'}if(!candidates.length){candidates=ranked(b.starts,'^');source='learned sentence beginnings'}if(!candidates.length)break;
+let pick=choose(candidates,used.slice(-2));if(!pick)break;trace.push({context:key||'(start)',source,top:candidates.slice(0,3),chosen:pick.word});if(['.','?','!'].includes(pick.word)){if(out.length>=4){out.push(pick.word);break}continue;}out.push(pick.word);context.push(pick.word);used.push(pick.word);if(context.length>2)context.shift();
+}
+let text=out.join(' ').replace(/\s+([.!?])/g,'$1');if(text&&!/[.!?]$/.test(text))text+='.';return {text:text||'I am still learning how these words go together.',trace,known:recognized};}
+function answer(b,question){let q=tokens(question).filter(w=>/^[a-z]+$/.test(w)&&!stop.has(w));if(!q.length)return {known:false,confidence:0,answer:'I am not sure what you are asking yet.',matches:[]};
+let matches=b.sentences.map(sentence=>{let ws=tokens(sentence).filter(w=>/^[a-z]+$/.test(w));let unique=[...new Set(ws)];let hits=q.filter(w=>unique.includes(w));let precision=hits.length/q.length;let coverage=hits.length/Math.max(1,unique.length);let score=precision*.82+coverage*.18;return {sentence,score,hits}}).filter(x=>x.hits.length>0).sort((a,c)=>c.score-a.score);
+let best=matches[0];if(best&&best.score>=.52&&best.hits.length>=Math.min(1,q.length)){b.answers++;return {known:true,confidence:best.score,answer:best.sentence,matches:matches.slice(0,3)}}
+return {known:false,confidence:best?.score||0,answer:'I do not know that yet. I am still learning.',matches:matches.slice(0,3)};}
+function respond(b,message){let t=clean(message);let w=tokens(t).filter(x=>/^[a-z]+$/.test(x));let looksQuestion=/\?\s*$/.test(t)||/^(why|what|who|where|when|how|is|are|can|do|does)\b/i.test(t);
+if(looksQuestion){let a=answer(b,t);return {...a,mode:'answer'};}
+if(w.length>=2){let result=learn(b,t);return {known:true,confidence:1,answer:'I heard you. I am learning those words.',mode:'learn',learned:result};}
+let g=generate(b,t,22);return {known:false,confidence:0,answer:g.text,mode:'generate',trace:g.trace};}
+function stats(b){return {vocabulary:Object.keys(b.words).length,words:b.totalWords,sentences:b.totalSentences,exposures:b.exposures,answers:b.answers}}
+function exportData(b){return {format:'SMOKE-CHILD-LEARNER',version:6,brain:b}}
+function importData(d){if(d?.format!=='SMOKE-CHILD-LEARNER'||d.version!==6||!d.brain?.words||!d.brain?.next1||!d.brain?.sentences)throw Error('Not a compatible SMOKE v6 learner backup.');return d.brain}
+window.SMOKEAI={clean,tokens,load,save,reset,learn,generate,answer,respond,stats,exportData,importData};
+})();
