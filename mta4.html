@@ -52,6 +52,7 @@ kbd{padding:3px 6px;border:1px solid #ffffff35;border-radius:4px;background:#fff
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -364,6 +365,7 @@ for(let i=0;i<34;i++){
 
 // Human character with tailored clothing, articulated limbs, face, hair and shoes.
 const character=new THREE.Group();character.position.set(-2,0,18);scene.add(character);
+const proceduralVisual=new THREE.Group();character.add(proceduralVisual);
 const skin=new THREE.MeshStandardMaterial({color:0xb98260,roughness:.72});
 const skinLight=new THREE.MeshStandardMaterial({color:0xc99572,roughness:.68});
 const jacket=new THREE.MeshStandardMaterial({color:0x263c43,roughness:.82});
@@ -379,7 +381,7 @@ function capsuleBetween(parent,a,b,r1,r2,mat,segments=10){
 function sphere(parent,r,mat,pos,scale=[1,1,1],seg=16){
  const m=new THREE.Mesh(new THREE.SphereGeometry(r,seg,12),mat);m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
-const torso=new THREE.Group();torso.position.y=1.35;character.add(torso);
+const torso=new THREE.Group();torso.position.y=1.35;proceduralVisual.add(torso);
 const body=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.66,5,12),jacket);body.scale.set(1,.95,.72);body.castShadow=true;torso.add(body);
 const chest=box(torso,.66,.28,.49,jacketTrim,0,.28,0,false);
 const neck=cylinder(torso,.13,.15,.23,skin,0,.76,0,12);
@@ -399,7 +401,7 @@ for(let s of [-1,1]){
  sphere(arm,.125,jacket,[s*.06,-.42,0],[1,1,.95],12);
  capsuleBetween(arm,[s*.06,-.42,0],[s*.04,-.82,.02],.105,.075,skin,10);
  sphere(arm,.09,skin,[s*.04,-.87,.035],[.8,.8,.75],12);
- const leg=new THREE.Group();leg.position.set(s*.19,.93,0);character.add(leg);legPivots.push(leg);
+ const leg=new THREE.Group();leg.position.set(s*.19,.93,0);proceduralVisual.add(leg);legPivots.push(leg);
  capsuleBetween(leg,[0,0,0],[s*.015,-.47,0],.19,.145,trousers,12);
  sphere(leg,.15,trousers,[s*.015,-.47,0],[1,.95,.95],12);
  capsuleBetween(leg,[s*.015,-.47,0],[s*.015,-.91,.01],.125,.09,trousers,10);
@@ -450,6 +452,30 @@ for(const arm of armPivots){
 detailBox(torso,.19,.07,.025,goldMat,.18,-.18,.22);
 
 character.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+// Imported rigged player: Polyfork "Man walking", 3,922 triangles, 22-bone rig.
+// Commercial-use game licence; no attribution required.
+let playerMixer=null,playerActions={},activePlayerAction=null;
+const playerLoader=new GLTFLoader();
+playerLoader.load('https://polyfork.dev/cdn/man-walking-base.glb',gltf=>{
+ const model=gltf.scene;
+ model.scale.setScalar(1);
+ model.position.set(0,0,0);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ character.add(model);
+ proceduralVisual.visible=false;
+ playerMixer=new THREE.AnimationMixer(model);
+ const clips=gltf.animations||[];
+ const idleClip=clips.find(c=>/idle|stand/i.test(c.name))||clips.find(c=>!/walk|run|jog/i.test(c.name));
+ const walkClip=clips.find(c=>/walk/i.test(c.name))||clips[0];
+ const runClip=clips.find(c=>/run|sprint|jog/i.test(c.name))||walkClip;
+ if(idleClip)playerActions.idle=playerMixer.clipAction(idleClip);
+ if(walkClip)playerActions.walk=playerMixer.clipAction(walkClip);
+ if(runClip)playerActions.run=playerMixer.clipAction(runClip);
+ for(const action of Object.values(playerActions)){action.setLoop(THREE.LoopRepeat,Infinity);action.clampWhenFinished=false;}
+ const initial=playerActions.idle||playerActions.walk||playerActions.run;
+ if(initial){initial.reset().fadeIn(.15).play();activePlayerAction=initial;}
+ console.info('MTA 4 player model loaded:',clips.map(c=>c.name));
+},undefined,error=>{console.warn('MTA 4 external player model failed to load; using built-in fallback.',error);});
 
 // Small raised planting beds and ornamental grasses.
 function shrub(x,z){
@@ -560,6 +586,15 @@ function updateCharacter(dt){
  torso.rotation.x=moving?-.035:0;
  torso.position.y=1.35+(moving?Math.abs(Math.sin(walkPhase*2))*.035:Math.sin(clock.elapsedTime*1.4)*.012);
  head.rotation.y=Math.sin(clock.elapsedTime*.7)*.035;
+ if(playerMixer){
+  const desiredAction=!moving?playerActions.idle:(sprint?playerActions.run:playerActions.walk);
+  if(desiredAction&&desiredAction!==activePlayerAction){
+   desiredAction.reset().fadeIn(.2).play();
+   if(activePlayerAction)activePlayerAction.fadeOut(.2);
+   activePlayerAction=desiredAction;
+  }
+  playerMixer.update(dt);
+ }
 }
 const desiredCam=new THREE.Vector3(),lookAt=new THREE.Vector3(),camOffset=new THREE.Vector3();
 const interactEl=document.getElementById('interact'),fadeEl=document.getElementById('fade'),cinemaLabel=document.getElementById('cinemaLabel');
