@@ -31,6 +31,17 @@ h1{font-size:42px;line-height:.95;letter-spacing:-.055em;margin:12px 0 9px}
 kbd{padding:3px 6px;border:1px solid #ffffff35;border-radius:4px;background:#ffffff12;color:#fff}
 #loading{position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:.2em;color:#e7c39e}
 #interact{position:fixed;z-index:5;left:50%;bottom:12%;transform:translateX(-50%);padding:11px 16px;border:1px solid #ffffff45;border-radius:8px;background:#102431dc;color:#fff;font-size:12px;letter-spacing:.08em;display:none;pointer-events:none}
+
+#weaponHud{position:fixed;right:28px;bottom:28px;z-index:5;text-align:right;pointer-events:none;text-shadow:0 2px 8px #000}
+#weaponHud strong{display:block;font-size:15px;letter-spacing:.12em}#weaponHud small{display:block;margin-top:5px;color:#d8e2e8;font-size:11px;letter-spacing:.12em}
+#weaponWheel{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(4,12,18,.22),rgba(4,12,18,.76));backdrop-filter:blur(5px)}
+#weaponWheel.open{display:flex}.wheelCore{position:relative;width:min(440px,88vw);aspect-ratio:1;border:1px solid #ffffff55;border-radius:50%;background:radial-gradient(circle,#142b3b 0 24%,#0b1823df 25% 62%,#ffffff12 63% 64%,#0b1823cc 65%);box-shadow:0 20px 80px #0009}
+.wheelTitle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}.wheelTitle b{display:block;font-size:12px;letter-spacing:.22em}.wheelTitle small{display:block;margin-top:7px;color:#b6c8d4;font-size:9px;letter-spacing:.14em}
+.weaponChoice{position:absolute;width:37%;height:30%;border:1px solid #ffffff35;border-radius:12px;background:#152b3bdc;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;transition:.15s}
+.weaponChoice:hover,.weaponChoice.selected{border-color:#f2bd82;background:#38516a;box-shadow:0 0 24px #e7ad6b55}.weaponChoice b{font-size:11px;letter-spacing:.1em}.weaponChoice small{font-size:9px;color:#c4d0d9}.weaponChoice .weaponGlyph{font-size:25px;color:#f0c18c}
+.weaponChoice[data-weapon="unarmed"]{left:31.5%;top:3%}.weaponChoice[data-weapon="pistol"]{right:3%;top:35%}.weaponChoice[data-weapon="smg"]{left:31.5%;bottom:3%}.weaponChoice[data-weapon="rifle"]{left:3%;top:35%}
+#wheelHint{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.18em;color:#d7e2e8}
+@media(max-width:650px){#weaponHud{right:14px;bottom:14px}.wheelCore{width:92vw}}
 #fade{position:fixed;inset:0;z-index:8;background:#05090d;opacity:0;pointer-events:none;transition:opacity .55s ease}
 #cinemaLabel{position:fixed;z-index:9;left:50%;bottom:9%;transform:translateX(-50%);font-size:11px;letter-spacing:.24em;color:#f2d5b2;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .3s;pointer-events:none}
 @media(max-width:650px){.brand{left:14px;top:13px}#mission{left:14px;bottom:14px}#stats{right:14px;bottom:14px}#settings{right:12px;top:12px}.panel{padding:24px}h1{font-size:36px}}
@@ -47,7 +58,15 @@ kbd{padding:3px 6px;border:1px solid #ffffff35;border-radius:4px;background:#fff
  <div id="stats"><strong>12:40 PM&nbsp;&nbsp; SUNNY</strong><small>WALK · EXPLORE · TAKE IN THE VIEW</small></div>
  <div id="settings">QUALITY <select id="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
 </div>
-<div id="intro"><div class="panel"><div class="eyebrow">MTA 4 — FIRST LOOK</div><h1>PACIFIC<br>VISTA.</h1><p>A bright afternoon on the coast. This is the first playable slice of an original open-world city. Walk the boulevard, look around, and test the atmosphere.</p><button id="start">ENTER THE CITY</button><div class="controls"><span><kbd>WASD</kbd> MOVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>MOUSE</kbd> LOOK</span><span><kbd>ESC</kbd> RELEASE</span></div></div></div>
+<div id="intro"><div class="panel"><div class="eyebrow">MTA 4 — FIRST LOOK</div><h1>PACIFIC<br>VISTA.</h1><p>A bright afternoon on the coast. This is the first playable slice of an original open-world city. Walk the boulevard, look around, and test the atmosphere.</p><button id="start">ENTER THE CITY</button><div class="controls"><span><kbd>WASD</kbd> MOVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>MOUSE</kbd> LOOK <kbd>TAB</kbd> WEAPONS <kbd>LMB</kbd> FIRE <kbd>R</kbd> RELOAD</span><span><kbd>ESC</kbd> RELEASE</span></div></div></div>
+
+<div id="weaponHud"><strong id="weaponName">UNARMED</strong><small id="ammoCount">TAB · WEAPON WHEEL</small></div>
+<div id="weaponWheel"><div class="wheelCore"><div class="wheelTitle"><b>WEAPON SELECT</b><small>CHOOSE YOUR LOADOUT</small></div>
+<button class="weaponChoice" data-weapon="unarmed"><span class="weaponGlyph">✊</span><b>UNARMED</b><small>FISTS</small></button>
+<button class="weaponChoice" data-weapon="pistol"><span class="weaponGlyph">▰</span><b>PISTOL</b><small>12 / 72</small></button>
+<button class="weaponChoice" data-weapon="smg"><span class="weaponGlyph">▰</span><b>SMG</b><small>30 / 180</small></button>
+<button class="weaponChoice" data-weapon="rifle"><span class="weaponGlyph">▰</span><b>ASSAULT RIFLE</b><small>30 / 180</small></button>
+</div><div id="wheelHint">CLICK A WEAPON · TAB OR ESC TO CLOSE</div></div>
 <div id="interact">E  ENTER APARTMENT</div><div id="fade"></div><div id="cinemaLabel"></div><div id="loading">BUILDING PACIFIC VISTA…</div>
 <script type="module">
 import * as THREE from 'three';
@@ -473,6 +492,7 @@ playerLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',gltf=>{
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  character.add(model);
  proceduralVisual.visible=false;
+ attachWeaponToSoldier(model);
  playerMixer=new THREE.AnimationMixer(model);
  const clips=gltf.animations||[];
  const idleClip=clips.find(c=>/^idle$/i.test(c.name.trim()));
@@ -620,6 +640,83 @@ function updateTraffic(dt){
  }
 }
 
+
+// --- Combat foundation: original procedural weapons, wheel, firing and reloads.
+const weaponDefs={
+ unarmed:{label:'UNARMED',mag:0,reserve:0,rate:0,damage:0,recoil:0},
+ pistol:{label:'PISTOL',mag:12,reserve:72,rate:.28,damage:24,recoil:.12},
+ smg:{label:'SUBMACHINE GUN',mag:30,reserve:180,rate:.085,damage:12,recoil:.075},
+ rifle:{label:'ASSAULT RIFLE',mag:30,reserve:180,rate:.105,damage:18,recoil:.095}
+};
+const weaponState={unarmed:{ammo:0,reserve:0},pistol:{ammo:12,reserve:72},smg:{ammo:30,reserve:180},rifle:{ammo:30,reserve:180}};
+let currentWeapon='unarmed',weaponMount=null,weaponPivot=null,weaponCooldown=0,weaponRecoil=0,reloadTimer=0,weaponWheelOpen=false;
+const weaponHud=document.getElementById('weaponHud'),weaponNameEl=document.getElementById('weaponName'),ammoCountEl=document.getElementById('ammoCount'),weaponWheel=document.getElementById('weaponWheel');
+const gunMetal=new THREE.MeshStandardMaterial({color:0x252b30,metalness:.82,roughness:.3}),gunDark=new THREE.MeshStandardMaterial({color:0x101419,metalness:.48,roughness:.42}),gunAccent=new THREE.MeshStandardMaterial({color:0x665b4b,metalness:.55,roughness:.4});
+function gunBox(parent,w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
+function buildWeaponModel(type){
+ const root=new THREE.Group();
+ if(type==='pistol'){
+  gunBox(root,.105,.13,.32,gunMetal,0,0,0);gunBox(root,.09,.18,.12,gunDark,0,-.13,.07);
+  gunBox(root,.055,.045,.23,gunDark,0,.075,.08);gunBox(root,.035,.04,.1,gunAccent,0,.025,-.2);
+ }else if(type==='smg'){
+  gunBox(root,.13,.15,.48,gunMetal,0,0,0);gunBox(root,.09,.22,.13,gunDark,0,-.16,.04);
+  gunBox(root,.045,.045,.27,gunDark,0,.015,-.34);gunBox(root,.09,.12,.16,gunDark,0,-.12,-.12);
+  gunBox(root,.035,.04,.11,gunAccent,0,.1,.12);
+ }else{
+  gunBox(root,.14,.16,.62,gunMetal,0,0,0);gunBox(root,.105,.22,.15,gunDark,0,-.16,.08);
+  gunBox(root,.06,.06,.42,gunDark,0,.015,-.48);gunBox(root,.12,.16,.2,gunAccent,0,-.04,.28);
+  gunBox(root,.065,.19,.12,gunDark,0,-.16,-.12);gunBox(root,.035,.045,.12,gunAccent,0,.105,.16);
+ }
+ const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),new THREE.MeshBasicMaterial({color:0xffbd66,transparent:true,opacity:0}));
+ muzzle.position.z=type==='pistol'?.34:type==='smg'?.56:.72;root.add(muzzle);root.userData.muzzle=muzzle;
+ return root;
+}
+function updateWeaponHud(){
+ const def=weaponDefs[currentWeapon],st=weaponState[currentWeapon];weaponNameEl.textContent=def.label;
+ ammoCountEl.textContent=currentWeapon==='unarmed'?'TAB · WEAPON WHEEL':reloadTimer>0?'RELOADING…':st.ammo+' / '+st.reserve+'  ·  R RELOAD';
+ document.querySelectorAll('.weaponChoice').forEach(b=>b.classList.toggle('selected',b.dataset.weapon===currentWeapon));
+}
+function equipWeapon(type){
+ if(!weaponDefs[type])return;currentWeapon=type;weaponRecoil=0;reloadTimer=0;
+ if(weaponPivot){weaponMount.remove(weaponPivot);weaponPivot=null;}
+ if(type!=='unarmed'&&weaponMount){weaponPivot=new THREE.Group();weaponPivot.position.set(.025,-.035,.015);weaponPivot.rotation.set(-.08,Math.PI,0);weaponMount.add(weaponPivot);weaponPivot.add(buildWeaponModel(type));}
+ updateWeaponHud();
+}
+function openWeaponWheel(){weaponWheelOpen=true;weaponWheel.classList.add('open');document.exitPointerLock?.();keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false;}
+function closeWeaponWheel(){weaponWheelOpen=false;weaponWheel.classList.remove('open');}
+weaponWheel.querySelectorAll('.weaponChoice').forEach(b=>b.addEventListener('click',()=>{equipWeapon(b.dataset.weapon);closeWeaponWheel();renderer.domElement.requestPointerLock?.();}));
+function attachWeaponToSoldier(model){
+ let hand=null;model.traverse(o=>{if(o.isBone&&/(right.?hand|hand.?r|mixamorig.*hand\.?r)/i.test(o.name))hand=o;});
+ weaponMount=new THREE.Group();
+ if(hand){hand.add(weaponMount);weaponMount.position.set(0,-.015,.025);weaponMount.rotation.set(-Math.PI/2,0,Math.PI/2);}
+ else{character.add(weaponMount);weaponMount.position.set(.34,1.28,.28);weaponMount.rotation.set(-.12,0,0);}
+ equipWeapon(currentWeapon);
+}
+function shootWeapon(){
+ if(currentWeapon==='unarmed'||weaponWheelOpen||reloadTimer>0||weaponCooldown>0||!locked)return;
+ const def=weaponDefs[currentWeapon],st=weaponState[currentWeapon];if(st.ammo<=0){reloadWeapon();return;}
+ st.ammo--;weaponCooldown=def.rate;weaponRecoil=Math.min(.3,weaponRecoil+def.recoil);updateWeaponHud();
+ const origin=camera.position.clone(),direction=camera.getWorldDirection(new THREE.Vector3());
+ const ray=new THREE.Raycaster(origin,direction,0,180);
+ const hits=ray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&!character.getObjectById(h.object.id)&&!trafficCars.some(c=>c.root.getObjectById(h.object.id)));
+ const end=hits.length?hits[0].point:origin.clone().addScaledVector(direction,150);
+ const lineGeo=new THREE.BufferGeometry().setFromPoints([origin.clone().addScaledVector(direction,.7),end]);
+ const tracer=new THREE.Line(lineGeo,new THREE.LineBasicMaterial({color:0xffd18a,transparent:true,opacity:.9}));
+ scene.add(tracer);setTimeout(()=>{scene.remove(tracer);lineGeo.dispose();tracer.material.dispose();},75);
+ if(hits.length){const hit=hits[0],spark=new THREE.Mesh(new THREE.SphereGeometry(.07,7,7),new THREE.MeshBasicMaterial({color:0xffb45f}));spark.position.copy(hit.point);scene.add(spark);setTimeout(()=>{scene.remove(spark);spark.geometry.dispose();spark.material.dispose();},180);}
+ if(weaponPivot?.children[0]?.userData.muzzle){const flash=weaponPivot.children[0].userData.muzzle;flash.material.opacity=1;setTimeout(()=>flash.material.opacity=0,55);}
+}
+function reloadWeapon(){
+ if(currentWeapon==='unarmed'||reloadTimer>0)return;const st=weaponState[currentWeapon],def=weaponDefs[currentWeapon];
+ if(st.ammo>=def.mag||st.reserve<=0)return;reloadTimer=currentWeapon==='rifle'?1.75:currentWeapon==='smg'?1.55:1.25;updateWeaponHud();
+}
+function updateWeapon(dt){
+ weaponCooldown=Math.max(0,weaponCooldown-dt);weaponRecoil=Math.max(0,weaponRecoil-dt*.8);
+ if(reloadTimer>0){reloadTimer=Math.max(0,reloadTimer-dt);if(reloadTimer===0){const st=weaponState[currentWeapon],def=weaponDefs[currentWeapon],need=def.mag-st.ammo,take=Math.min(need,st.reserve);st.ammo+=take;st.reserve-=take;updateWeaponHud();}}
+ if(weaponPivot){weaponPivot.position.z=.015+weaponRecoil*.22;weaponPivot.rotation.x=-.08-weaponRecoil*1.7+(reloadTimer>0?Math.sin((1-reloadTimer/1.75)*Math.PI)*.55:0);}
+}
+addEventListener('mousedown',e=>{if(e.button===0&&locked&&!weaponWheelOpen)shootWeapon();});
+
 // Camera and responsive on-foot controller.
 let yaw=0,pitch=.12,cameraDistance=7.2,locked=false;
 let interiorMode=false,inCutscene=false;
@@ -627,14 +724,14 @@ const keys={};let walkPhase=0,moveSpeed=0,verticalVelocity=0,grounded=true,jumpR
 const climbRay=new THREE.Raycaster(),topRay=new THREE.Raycaster();
 const forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();
 const clock=new THREE.Clock();
-function onKey(e,down){keys[e.code]=down;if(down&&e.code==='Space'&&!e.repeat)jumpRequested=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(down&&e.code==='KeyE'&&!e.repeat)tryUseApartment();}
+function onKey(e,down){keys[e.code]=down;if(down&&e.code==='Tab'){e.preventDefault();if(!e.repeat){if(weaponWheelOpen)closeWeaponWheel();else openWeaponWheel();}return;}if(down&&e.code==='Escape'&&weaponWheelOpen){closeWeaponWheel();return;}if(down&&e.code==='KeyR'&&!e.repeat){reloadWeapon();return;}if(down&&/^Digit[1-4]$/.test(e.code)){equipWeapon(['unarmed','pistol','smg','rifle'][Number(e.code.slice(-1))-1]);}if(down&&e.code==='Space'&&!e.repeat)jumpRequested=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(down&&e.code==='KeyE'&&!e.repeat)tryUseApartment();}
 addEventListener('keydown',e=>onKey(e,true));addEventListener('keyup',e=>onKey(e,false));
 renderer.domElement.addEventListener('click',()=>{if(!locked && !document.getElementById('intro').classList.contains('hidden'))return;renderer.domElement.requestPointerLock?.();});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;});
 document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0023;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0017,-.22,.48);}});
 document.getElementById('start').addEventListener('click',()=>{document.getElementById('intro').classList.add('hidden');renderer.domElement.requestPointerLock?.();});
 function updateCharacter(dt){
- if(inCutscene)return;
+ if(inCutscene||weaponWheelOpen)return;
  forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));
  move.set(0,0,0);
  if(keys.KeyW||keys.ArrowUp)move.add(forward);
@@ -735,7 +832,7 @@ let elapsed=0;
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
- updateCharacter(dt);updateInteractionPrompt();updateCamera(dt);updateTraffic(dt);
+ updateCharacter(dt);updateWeapon(dt);updateInteractionPrompt();updateCamera(dt);updateTraffic(dt);
  elapsed+=dt;
  if(elapsed>1){elapsed=0;const hour=12+Math.floor(clock.elapsedTime/90)%8;const minute=Math.floor((clock.elapsedTime%90)/1.5)%60;timeLabel.textContent=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+' PM  ·  SUNNY';}
  composer.render();
