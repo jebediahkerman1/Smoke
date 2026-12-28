@@ -166,6 +166,8 @@ function makeBuilding(side,z,index,lot=0){
  const g=new THREE.Group();scene.add(g);
  const width=8+Math.random()*5,depth=18+Math.random()*12,height=12+Math.random()*19;
  const x=side*(28+width/2+lot*31);
+ // Keep the complete building footprint in its assigned roadside lot.
+ g.position.x=x;
  const mat=buildingMats[index%buildingMats.length];
  const body=box(g,width,height,depth,mat,0,height/2,z,false);
  const floorCount=Math.max(2,Math.floor(height/3.4));
