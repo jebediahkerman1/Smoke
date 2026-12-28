@@ -32,7 +32,7 @@ kbd{padding:3px 6px;border:1px solid #ffffff35;border-radius:4px;background:#fff
 #loading{position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:.2em;color:#e7c39e}
 #interact{position:fixed;z-index:5;left:50%;bottom:12%;transform:translateX(-50%);padding:11px 16px;border:1px solid #ffffff45;border-radius:8px;background:#102431dc;color:#fff;font-size:12px;letter-spacing:.08em;display:none;pointer-events:none}
 
-#weaponHud{position:fixed;right:28px;bottom:28px;z-index:5;text-align:right;pointer-events:none;text-shadow:0 2px 8px #000}
+#weaponHud{position:fixed;left:28px;bottom:112px;z-index:5;text-align:left;pointer-events:none;text-shadow:0 2px 8px #000}
 #weaponHud strong{display:block;font-size:15px;letter-spacing:.12em}#weaponHud small{display:block;margin-top:5px;color:#d8e2e8;font-size:11px;letter-spacing:.12em}
 #weaponWheel{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(4,12,18,.22),rgba(4,12,18,.76));backdrop-filter:blur(5px)}
 #weaponWheel.open{display:flex}.wheelCore{position:relative;width:min(440px,88vw);aspect-ratio:1;border:1px solid #ffffff55;border-radius:50%;background:radial-gradient(circle,#142b3b 0 24%,#0b1823df 25% 62%,#ffffff12 63% 64%,#0b1823cc 65%);box-shadow:0 20px 80px #0009}
@@ -41,7 +41,7 @@ kbd{padding:3px 6px;border:1px solid #ffffff35;border-radius:4px;background:#fff
 .weaponChoice:hover,.weaponChoice.selected{border-color:#f2bd82;background:#38516a;box-shadow:0 0 24px #e7ad6b55}.weaponChoice b{font-size:11px;letter-spacing:.1em}.weaponChoice small{font-size:9px;color:#c4d0d9}.weaponChoice .weaponGlyph{font-size:25px;color:#f0c18c}
 .weaponChoice[data-weapon="unarmed"]{left:31.5%;top:3%}.weaponChoice[data-weapon="pistol"]{right:3%;top:35%}.weaponChoice[data-weapon="smg"]{left:31.5%;bottom:3%}.weaponChoice[data-weapon="rifle"]{left:3%;top:35%}
 #wheelHint{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.18em;color:#d7e2e8}
-@media(max-width:650px){#weaponHud{right:14px;bottom:14px}.wheelCore{width:92vw}}
+@media(max-width:650px){#weaponHud{left:14px;bottom:94px}.wheelCore{width:92vw}}
 #fade{position:fixed;inset:0;z-index:8;background:#05090d;opacity:0;pointer-events:none;transition:opacity .55s ease}
 #cinemaLabel{position:fixed;z-index:9;left:50%;bottom:9%;transform:translateX(-50%);font-size:11px;letter-spacing:.24em;color:#f2d5b2;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .3s;pointer-events:none}
 @media(max-width:650px){.brand{left:14px;top:13px}#mission{left:14px;bottom:14px}#stats{right:14px;bottom:14px}#settings{right:12px;top:12px}.panel{padding:24px}h1{font-size:36px}}
