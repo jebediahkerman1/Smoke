@@ -167,7 +167,7 @@ for(const z of [-320,-200,-80,40,160,280]){
  // Curbs stop at the boulevard instead of crossing its asphalt.
  for(const side of [-1,1]){
   box(scene,160,.12,.22,curbMat,side*90,.025,z-6.7,false);box(scene,160,.12,.22,curbMat,side*90,.025,z+6.7,false);
-  box(scene,77.5,.1,2.2,sidewalkMat,side*53.75,.015,z+side*8.2,false);
+  box(scene,155,.1,2.2,sidewalkMat,side*92.5,.015,z+side*8.2,false);
  }
  for(let x=-165;x<170;x+=18)roadStripe(x,z,.12,5,whiteLine);
  for(let x=-165;x<165;x+=13)box(scene,4,.025,.12,yellowLine,x,.055,z,false);
@@ -184,7 +184,7 @@ function makeRoadRibbon(curve,width,material,y,offset=0,t0=0,t1=1,segments=64){
   const nx=tan.z,nz=-tan.x,cx=p.x+nx*offset,cz=p.z+nz*offset;
   positions.push(cx-nx*width/2,y,cz-nz*width/2,cx+nx*width/2,y,cz+nz*width/2);
   uvs.push(0,i/segments*8,1,i/segments*8);
-  if(i<segments){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+  if(i<segments){const a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);}
  }
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
  const mesh=new THREE.Mesh(geo,material);mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh);return mesh;
