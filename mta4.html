@@ -739,7 +739,7 @@ function onKey(e,down){keys[e.code]=down;if(down&&e.code==='Tab'){e.preventDefau
 addEventListener('keydown',e=>onKey(e,true));addEventListener('keyup',e=>onKey(e,false));
 renderer.domElement.addEventListener('click',()=>{if(!locked && !document.getElementById('intro').classList.contains('hidden'))return;renderer.domElement.requestPointerLock?.();});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;});
-document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0023;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0017,-.22,.48);}});
+document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0023;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0017,-.72,1.05);}});
 document.getElementById('start').addEventListener('click',()=>{document.getElementById('intro').classList.add('hidden');renderer.domElement.requestPointerLock?.();});
 function updateCharacter(dt){
  if(inCutscene||weaponWheelOpen)return;
