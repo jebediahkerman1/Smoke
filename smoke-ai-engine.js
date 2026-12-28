@@ -15,7 +15,7 @@ async function reset(){let d=await open();return new Promise((ok,no)=>{let t=d.t
 function inc(map,key,word){if(!map[key])map[key]={};map[key][word]=(map[key][word]||0)+1}
 function splitSentences(text){return clean(text).split(/(?<=[.!?])|\n+/).map(x=>tokens(x)).filter(x=>x.some(t=>/^[a-z]+$/.test(t)))}
 function learn(b,text){let parts=splitSentences(text);if(!parts.length)throw Error('Give me a few English words or sentences first.');let seen=0;
-for(let s of parts){if(b.totalWords>=200000)break;for(let i=0;i<s.length;i++){let w=s[i];if(!/^[a-z]+$/.test(w))continue;if(!b.words[w]&&Object.keys(b.words).length<MAX_WORDS)b.words[w]=0;if(b.words[w]!==undefined)b.words[w]++;b.totalWords++;seen++;
+for(let s of parts){if(b.totalWords>=200000)break;for(let i=0;i<s.length;i++){let w=s[i];if(!/^[a-z]+$/.test(w)&&!['.','?','!'].includes(w))continue;if(/^[a-z]+$/.test(w)){if(!b.words[w]&&Object.keys(b.words).length<MAX_WORDS)b.words[w]=0;if(b.words[w]!==undefined)b.words[w]++;b.totalWords++;seen++;}
 let prev=s[i-1]||'^',prev2=s[i-2]||'^';if(i===0)inc(b.starts,'^',w);inc(b.next1,prev,w);inc(b.next2,prev2+' '+prev,w);
 }
 if(b.sentences.length<MAX_SENTENCES)b.sentences.push(s.join(' '));b.totalSentences++;
