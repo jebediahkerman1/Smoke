@@ -2,7 +2,7 @@
    A small causal neural next-word predictor. No pretrained weights, APIs, or server. */
 (() => {
 'use strict';
-const DB='smoke-ai-local',STORE='brains',KEY='personal-brain-v4',H=24,WINDOW=2;
+const DB='smoke-ai-local',STORE='brains',KEY='personal-brain-v4',H=24,WINDOW=2,MAX_VOCAB=500,MAX_TOKENS=2500;
 const clean=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/[^A-Za-z .,?!'\-:\n]/g,' ').replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').trim();
 const tokenize=s=>clean(s).toLowerCase().match(/[a-z]+|[.!?]/g)||[];
 function open(){return new Promise((ok,no)=>{let q=indexedDB.open(DB,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(STORE))q.result.createObjectStore(STORE)};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
@@ -11,9 +11,9 @@ async function save(b){let d=await open();return new Promise((ok,no)=>{let t=d.t
 async function reset(){let d=await open();return new Promise((ok,no)=>{let t=d.transaction(STORE,'readwrite');t.objectStore(STORE).delete(KEY);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 function fresh(){return {version:4,vocab:[],emb:[],out:[],bias:[],trainedTokens:0,steps:0,loss:0,corpusCount:0,history:[]}}
 function rand(){return (Math.random()-.5)*.16}
-function addWords(b,words){let added=0;for(const w of words){if(b.vocab.includes(w))continue;const n=b.vocab.length;b.vocab.push(w);b.emb.push(Array.from({length:H},rand));b.out.push(Array.from({length:H},rand));b.bias.push(0);added++}return added}
+function addWords(b,words){let added=0;for(const w of words){if(b.vocab.includes(w)||b.vocab.length>=MAX_VOCAB)continue;const n=b.vocab.length;b.vocab.push(w);b.emb.push(Array.from({length:H},rand));b.out.push(Array.from({length:H},rand));b.bias.push(0);added++}return added}
 const softmax=a=>{let m=Math.max(...a),e=a.map(x=>Math.exp(Math.max(-30,x-m))),z=e.reduce((x,y)=>x+y,0)||1;return e.map(x=>x/z)};
-function train(b,text,epochs=4,rate=.045){let toks=tokenize(text);if(toks.length<3)throw Error('Add at least three words so I can learn word patterns.');let added=addWords(b,toks),ids=toks.map(w=>b.vocab.indexOf(w)),totalLoss=0,steps=0;
+function train(b,text,epochs=4,rate=.045){let toks=tokenize(text).slice(0,MAX_TOKENS);if(toks.length<3)throw Error('Add at least three words so I can learn word patterns.');let added=addWords(b,toks),ids=toks.map(w=>b.vocab.indexOf(w)),totalLoss=0,steps=0;
 for(let ep=0;ep<epochs;ep++){for(let i=0;i<ids.length;i++){let target=ids[i],ctx=[];for(let j=Math.max(0,i-WINDOW);j<i;j++)ctx.push(ids[j]);if(!ctx.length)continue;
 let h=Array(H).fill(0);for(let id of ctx)for(let k=0;k<H;k++)h[k]+=b.emb[id][k]/ctx.length;
 let logits=b.out.map((row,v)=>row.reduce((s,w,k)=>s+w*h[k],b.bias[v]));let p=softmax(logits),pt=Math.max(1e-9,p[target]);totalLoss-=Math.log(pt);
