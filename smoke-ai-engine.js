@@ -61,7 +61,7 @@
   function train(brain,text,epochs=2,progress=()=>{}){
     const data=Array.from(new TextEncoder().encode(text));
     if(data.length<3)throw new Error('Add at least 3 characters of teaching text.');
-    if(data.length>12000)throw new Error('Teaching text is limited to 12,000 UTF-8 bytes per lesson.');
+    if(data.length>2500)throw new Error('Teaching text is limited to 2,500 UTF-8 bytes per lesson so training stays manageable on a CPU.');
     const start=CONTEXT, end=data.length, samples=end-start;
     const rate=.025, w1=brain.w1,b1=brain.b1,w2=brain.w2,b2=brain.b2;
     let totalLoss=0,total=0;
