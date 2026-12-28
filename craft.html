@@ -435,13 +435,23 @@ function updateDayNight(dt){
  scene.background.copy(skyColor);scene.fog.color.copy(skyColor);
  sunOrb.visible=elevation>-.12;moonOrb.visible=elevation<.18;
 }
-const defs=[['Grass',0x62ad3e],['Lava',0xff4a08],['Obsidian',0x21152f],['Flint and Steel',0x9b9b9b],['Hell Block',0x4b1018],['Demon Sand',0x8a292d],['Tall Grass',0x579b37],['Seaweed',0x287d49],['Dirt',0x8a5a36],['Stone',0x888888],['Deepslate',0x454b55],['BlockiaStone',0x171923],['Cobblestone',0x777777],['Stick',0x9a7044],['Wooden Pickaxe',0x9b754b],['Oak Planks',0xb98a50],['Oak Stairs',0xa9824b],['Oak Fence',0x9a6b39],['Oak Log',0x80552d],['Cherry Log',0x9b685e],['Cherry Planks',0xe6a0b8],['Cherry Leaves',0xf18db2],['Snow Layer',0xf4f7fa],['Powdered Snow',0xdcecf2],['Leaves',0x3e8836],['Sand',0xd9c17b],['Bricks',0x9c5142],['Birch Planks',0xd8c99a],['Birch Log',0xe4dfc8],['Birch Leaves',0x6ca84b],['Spruce Planks',0x79502f],['Spruce Log',0x62452f],['Spruce Leaves',0x285b3c],['Jungle Planks',0xb77b43],['Jungle Log',0x98623b],['Jungle Leaves',0x278044],['Sandstone',0xc9ad73],['Cactus',0x32834a],['Snow',0xeaf5fa],['Ice',0x9bd9ec],['Blue Ice',0x4b9de8],['Gravel',0x77736d],['Clay',0x9aa6a8],['Rail',0xb8b8b8],['Minecart',0x454545],['Piston',0x9b8b68],['Sticky Piston',0x8cae70],['Piston Head',0xb99a6b],['Redstone Block',0x9f2424],['Crafting Table',0x9a7044],['Farmland',0x76502f],['Wheat Crop',0xd8bd4f],['Carrot Crop',0xe58a32],['Potato Crop',0xb58a55],['Hoe',0x8b6540],['Wheat Seeds',0x9fc45a],['Carrot Seeds',0xe98b35],['Potato Seeds',0xb58c59],['Wheat',0xd9c16b],['Potato',0xb99468],['Carrot',0xf08024],['Steak',0x8d3828],['Chicken',0xe4c5a1],['Rabbit',0xb88c69],['Bunny',0xb88c69],['Vegetable Stew',0xb56c32],['Rabbit Stew',0x9a593b],['Bread',0xc99748],['Porkchop',0xb96b62],['Mutton',0xc17b68],['Wool',0xe8e3d8],['Bone',0xe5dfc9],['Bucket',0xb8c2c9],['Water Bucket',0x438ee8],['Totem of Life',0xb4d86b]];
+const defs=[['Grass',0x62ad3e],['Lava',0xff4a08],['Obsidian',0x21152f],['Flint and Steel',0x9b9b9b],['Hell Block',0x4b1018],['Demon Sand',0x8a292d],['Tall Grass',0x579b37],['Seaweed',0x287d49],['Dirt',0x8a5a36],['Stone',0x888888],['Deepslate',0x454b55],['Coal Ore',0x777777],['Iron Ore',0x888078],['Copper Ore',0x9a7458],['Gold Ore',0x9a8756],['Redstone Ore',0x805b5b],['Lapis Ore',0x626b88],['Diamond Ore',0x6f9995],['Emerald Ore',0x66836a],['Deepslate Coal Ore',0x454b50],['Deepslate Iron Ore',0x55565a],['Deepslate Copper Ore',0x62534d],['Deepslate Gold Ore',0x625b4c],['Deepslate Redstone Ore',0x594044],['Deepslate Lapis Ore',0x454e68],['Deepslate Diamond Ore',0x405e60],['Deepslate Emerald Ore',0x405747],['BlockiaStone',0x171923],['Cobblestone',0x777777],['Stick',0x9a7044],['Wooden Pickaxe',0x9b754b],['Oak Planks',0xb98a50],['Oak Stairs',0xa9824b],['Oak Fence',0x9a6b39],['Oak Log',0x80552d],['Cherry Log',0x9b685e],['Cherry Planks',0xe6a0b8],['Cherry Leaves',0xf18db2],['Snow Layer',0xf4f7fa],['Powdered Snow',0xdcecf2],['Leaves',0x3e8836],['Sand',0xd9c17b],['Bricks',0x9c5142],['Birch Planks',0xd8c99a],['Birch Log',0xe4dfc8],['Birch Leaves',0x6ca84b],['Spruce Planks',0x79502f],['Spruce Log',0x62452f],['Spruce Leaves',0x285b3c],['Jungle Planks',0xb77b43],['Jungle Log',0x98623b],['Jungle Leaves',0x278044],['Sandstone',0xc9ad73],['Cactus',0x32834a],['Snow',0xeaf5fa],['Ice',0x9bd9ec],['Blue Ice',0x4b9de8],['Gravel',0x77736d],['Clay',0x9aa6a8],['Rail',0xb8b8b8],['Minecart',0x454545],['Piston',0x9b8b68],['Sticky Piston',0x8cae70],['Piston Head',0xb99a6b],['Redstone Block',0x9f2424],['Crafting Table',0x9a7044],['Farmland',0x76502f],['Wheat Crop',0xd8bd4f],['Carrot Crop',0xe58a32],['Potato Crop',0xb58a55],['Hoe',0x8b6540],['Wheat Seeds',0x9fc45a],['Carrot Seeds',0xe98b35],['Potato Seeds',0xb58c59],['Wheat',0xd9c16b],['Potato',0xb99468],['Carrot',0xf08024],['Steak',0x8d3828],['Chicken',0xe4c5a1],['Rabbit',0xb88c69],['Bunny',0xb88c69],['Vegetable Stew',0xb56c32],['Rabbit Stew',0x9a593b],['Bread',0xc99748],['Porkchop',0xb96b62],['Mutton',0xc17b68],['Wool',0xe8e3d8],['Bone',0xe5dfc9],['Bucket',0xb8c2c9],['Water Bucket',0x438ee8],['Totem of Life',0xb4d86b]];
 function pixelTexture(name,base){
  const cv=document.createElement('canvas');cv.width=cv.height=16;const g=cv.getContext('2d');
  const rgb=[(base>>16)&255,(base>>8)&255,base&255];g.fillStyle='#'+base.toString(16).padStart(6,'0');g.fillRect(0,0,16,16);
  let seed= name.split('').reduce((a,ch)=>a+ch.charCodeAt(0),17);
  for(let i=0;i<100;i++){seed=(seed*9301+49297)%233280;const v=(seed/233280-.5)*54;const col=rgb.map(x=>Math.max(0,Math.min(255,Math.round(x+v))));g.fillStyle='rgb('+col.join(',')+')';const x=(seed*7|0)%16,y=(seed*13|0)%16;g.fillRect(x,y,1+(seed%3|0),1+(seed%2|0));}
  if(name==='Grass'){g.fillStyle='#4b9234';for(let i=0;i<16;i+=3)g.fillRect(i,0,2,2)}
+ if(name.includes('Ore')){
+  const oreColors={
+   Coal:['#24272a','#111315'],Iron:['#d6b49a','#f0d7c3'],Copper:['#d77b4b','#f2a06b'],Gold:['#f6d34b','#fff09a'],Redstone:['#c92828','#ff5555'],Lapis:['#2856c7','#5687f4'],Diamond:['#36d5d0','#9afff3'],Emerald:['#20a64b','#72ef79']
+  };
+  const key=Object.keys(oreColors).find(k=>name.includes(k))||'Coal',palette=oreColors[key],deep=name.startsWith('Deepslate');
+  g.fillStyle=deep?'#30343b':'#777b7d';g.fillRect(0,0,16,16);
+  for(let i=0;i<34;i++){const x=(i*13+3)%16,y=(i*7+5)%16;g.fillStyle=deep?(i%2?'#424750':'#252a31'):(i%2?'#929697':'#656a6d');g.fillRect(x,y,1+(i%3===0?1:0),1)}
+  const clusters=[[2,3],[8,2],[11,7],[4,10],[12,13],[7,6]];
+  clusters.forEach(([x,y],i)=>{if((i*5+key.length)%3===0||i<3){g.fillStyle=palette[0];g.fillRect(x,y,2,2);g.fillRect(x+1,y-1,2,2);g.fillStyle=palette[1];g.fillRect(x+1,y,1,1)}});
+ }
  if(name==='Hell Block'){g.fillStyle='#26070d';for(let y=0;y<16;y+=4){g.fillRect(0,y,16,1);for(let x=(y%8);x<16;x+=7)g.fillRect(x,y+1,2,2)}g.fillStyle='#76202a';g.fillRect(2,3,3,2);g.fillRect(10,8,4,2);g.fillRect(5,13,2,2);g.fillStyle='#a6383e';g.fillRect(3,4,1,1);g.fillRect(11,9,2,1)}
  if(name==='Demon Sand'){g.fillStyle='#4b111c';for(let i=0;i<34;i++){const x=(i*7+3)%16,y=(i*11+5)%16;g.fillRect(x,y,1+(i%3===0?1:0),1)}g.fillStyle='#c04448';g.fillRect(2,3,2,1);g.fillRect(11,6,2,1);g.fillRect(6,13,3,1);g.fillStyle='#260912';g.fillRect(4,8,2,2);g.fillRect(13,12,2,2)}
  if(name.endsWith(' Bark')){g.fillStyle='rgba(35,20,12,.42)';for(let x=1;x<16;x+=3){g.fillRect(x,0,1,16);if(x%2)g.fillRect(x+1,3,1,9)}g.fillStyle='rgba(225,174,104,.45)';for(let x=0;x<16;x+=5){g.fillRect(x,2+(x%4),1,5);g.fillRect((x+2)%16,11,1,3)}g.fillStyle='rgba(40,24,15,.55)';g.fillRect(6,4,3,1);g.fillRect(7,5,1,4);g.fillRect(4,12,4,1)}
@@ -691,7 +701,21 @@ function* generateChunk(cx,cz,worldVersion=worldGenerationVersion){
    const shaftFloor=mineshaftFloorAt(x,z,rawH);
    if(y!==h-128&&(isCavernAt(x,y,z,rawH)||isMineshaftSpaceAt(x,y,z,rawH)))continue;
    const depthBelowSurface=h-y;
-   const type=hellDimension?(y===h-128?'BlockiaStone':y===h?top:depthBelowSurface>=64?'Deepslate':'Hell Block'):y===h-128?'BlockiaStone':(seaWater||lake||iceLake)&&y===waterBed?'Sand':shaftFloor!==null&&y===shaftFloor?'Oak Planks':y===h?(iceLake?'Ice':top):y>=h-3?'Dirt':biome==='desert'&&y>=h-6?'Sandstone':depthBelowSurface>=64?'Deepslate':'Stone';
+   const oreRoll=seededNoise(x+Math.imul(y,17)+worldSeed%997,z-Math.imul(y,31)-worldSeed%613);
+   const deepslate=depthBelowSurface>=64;
+   let generatedOre=null;
+   if(!hellDimension&&depthBelowSurface>=5){
+    if(oreRoll>.9978)generatedOre='Diamond Ore';
+    else if(oreRoll>.9965)generatedOre='Emerald Ore';
+    else if(oreRoll>.9935)generatedOre='Gold Ore';
+    else if(oreRoll>.9895)generatedOre='Lapis Ore';
+    else if(oreRoll>.983)generatedOre='Redstone Ore';
+    else if(oreRoll>.972)generatedOre='Iron Ore';
+    else if(oreRoll>.955)generatedOre='Copper Ore';
+    else if(oreRoll>.925)generatedOre='Coal Ore';
+    if(generatedOre&&deepslate)generatedOre='Deepslate '+generatedOre;
+   }
+   const type=hellDimension?(y===h-128?'BlockiaStone':y===h?top:depthBelowSurface>=64?'Deepslate':'Hell Block'):y===h-128?'BlockiaStone':(seaWater||lake||iceLake)&&y===waterBed?'Sand':shaftFloor!==null&&y===shaftFloor?'Oak Planks':y===h?(iceLake?'Ice':top):y>=h-3?'Dirt':biome==='desert'&&y>=h-6?'Sandstone':generatedOre||(deepslate?'Deepslate':'Stone');
    addBlock(x,y,z,type);
   }
   if(iceLake)addBlock(x,h,z,'Ice');
