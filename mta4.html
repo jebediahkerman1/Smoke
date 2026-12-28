@@ -483,6 +483,7 @@ async function tryUseApartment(){
 function updateInteractionPrompt(){if(inCutscene){interactEl.style.display='none';return;}const d=Math.hypot(character.position.x-apartmentEntrance.x,character.position.z-apartmentEntrance.z);if(!interiorMode&&d<5){interactEl.textContent='E  ENTER PACIFIC HEIGHTS · APARTMENT LOBBY';interactEl.style.display='block';}else interactEl.style.display='none';}
 
 function updateCamera(dt){
+ if(inCutscene)return;
  const dist=cameraDistance;
  camOffset.set(Math.sin(yaw)*dist*.28,2.65+pitch*3,Math.cos(yaw)*dist);
  desiredCam.copy(character.position).add(camOffset);
