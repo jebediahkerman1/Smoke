@@ -25,7 +25,9 @@ footer{color:#687b91;text-align:center;font-size:11px;margin-top:28px}
 <div class="eyebrow">SMOKE LABS / PERSONAL AI</div>
 <h1>Inside the <em>Brain</em></h1>
 <p class="intro">Inspect how a message is represented before a neural network processes it. This viewer exposes the input encoding and the model execution stages instead of inventing human-like inner thoughts.</p>
-<div class="status"><i class="dot"></i> MODEL SERVER NOT CONNECTED</div>
+<div class="status"><i class="dot"></i> MODEL ENGINE NOT CONNECTED YET</div>
+<div class="warning" style="margin:14px 0">ON-DEMAND SERVER FOUNDATION ADDED · The Cloud Run API and private per-user brain storage are now in the repository. The live server still needs to be deployed to a Google Cloud project, and SMOKE sign-in must be connected before personal brains can load.</div>
+<p class="hint"><a href="SMOKE-AI-CLOUD-RUN.md" style="color:var(--cyan)">Read the Cloud Run setup guide ↗</a></p>
 <div class="layout" style="margin-top:18px">
 <section class="panel">
 <h2>01 / INCOMING MESSAGE</h2><p class="sub">Type something. The viewer will show its exact UTF-8 byte representation.</p>
@@ -42,7 +44,7 @@ footer{color:#687b91;text-align:center;font-size:11px;margin-top:28px}
 </section>
 <aside class="side">
 <section class="panel"><h2>MESSAGE STATISTICS</h2><div class="metric"><span>Characters</span><strong id="chars">0</strong></div><div class="metric"><span>UTF-8 bytes</span><strong id="byteCount">0</strong></div><div class="metric"><span>Unique byte values</span><strong id="unique">0</strong></div><div class="metric"><span>Encoding</span><strong>UTF-8</strong></div></section>
-<section class="panel"><h2>WHAT THE MODEL WILL SHOW</h2><div class="metric"><span>Token embeddings</span><strong>Vectors</strong></div><div class="metric"><span>Attention</span><strong>Weight maps</strong></div><div class="metric"><span>Hidden layers</span><strong>Activations</strong></div><div class="metric"><span>Next-token output</span><strong>Logits</strong></div><div class="warning">This page currently demonstrates real message encoding only. It does not pretend an AI has replied or expose fabricated thought processes. The independent CPU model and live activation trace still need to be deployed.</div></section>
+<section class="panel"><h2>WHAT THE MODEL WILL SHOW</h2><div class="metric"><span>Token embeddings</span><strong>Vectors</strong></div><div class="metric"><span>Attention</span><strong>Weight maps</strong></div><div class="metric"><span>Hidden layers</span><strong>Activations</strong></div><div class="metric"><span>Next-token output</span><strong>Logits</strong></div><div class="warning">This page currently demonstrates real message encoding only. It does not pretend an AI has replied or expose fabricated thought processes. The independent CPU model and live activation trace still need to be built and connected.</div></section>
 </aside>
 </div>
 <footer>SMOKE AI · EXPERIMENTAL BRAIN VIEWER · YOUR INPUT STAYS IN THIS BROWSER</footer>
