@@ -744,7 +744,7 @@ function nearestCar(maxDistance=5.2){
  for(const car of trafficCars){if(car===currentVehicle)continue;const d=Math.hypot(car.root.position.x-character.position.x,car.root.position.z-character.position.z);if(d<bestD){best=car;bestD=d;}}
  if(helicopter.loaded&&helicopter!==currentVehicle){
   const d=Math.hypot(helicopter.root.position.x-character.position.x,helicopter.root.position.z-character.position.z);
-  if(d<Math.max(bestD,7.5)){best=helicopter;bestD=d;}
+  if(d<7.5&&(!best||d<bestD)){best=helicopter;bestD=d;}
  }
  return best;
 }
