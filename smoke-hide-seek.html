@@ -13,7 +13,19 @@
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 (()=>{
-const canvas=document.getElementById('map'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id),W=18,H=12,CW=50,CH=50;
+const $=id=>document.getElementById(id),W=18,H=12,CELL=2.5;
+const world=$('world');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x101d29);scene.fog=new THREE.Fog(0x101d29,34,66);
+const camera=new THREE.PerspectiveCamera(43,1,.1,150);camera.position.set(24,25,29);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;world.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb9e7ff,0x273443,2));
+const sun=new THREE.DirectionalLight(0xffe1b5,2.5);sun.position.set(-12,24,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(W*CELL,H*CELL),new THREE.MeshStandardMaterial({color:0x243d43,roughness:.95}));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(W*CELL,W,0x45606b,0x344b55);grid.position.y=-.055;scene.add(grid);
+const dynamic=new THREE.Group();scene.add(dynamic);
+function pos(x,y){return {x:(x-(W-1)/2)*CELL,z:(y-(H-1)/2)*CELL}}
+function resize3d(){const w=world.clientWidth,h=world.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize3d);resize3d();
 let brain=null,agents=[],objects=[],turn=0,running=false,ended=false,timer=null,lastDecision=null;
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]],key=(x,y)=>x+','+y,inside=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 function log(s){const p=document.createElement('p');p.textContent='T'+turn+' · '+s;$('feed').prepend(p);while($('feed').children.length>45)$('feed').lastChild.remove()}
