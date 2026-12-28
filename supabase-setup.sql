@@ -46,3 +46,42 @@ create policy "Anyone can create community posts"
     and char_length(title) between 1 and 90
     and char_length(body) between 1 and 1200
   );
+
+
+-- Private, persistent SMOKE AI brain storage.
+-- Each authenticated user can only read and change their own row.
+create table if not exists public.smoke_ai_brains (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  brain_data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  constraint smoke_ai_brains_object check (jsonb_typeof(brain_data) = 'object')
+);
+
+alter table public.smoke_ai_brains enable row level security;
+drop policy if exists "Users can read their own SMOKE AI brain" on public.smoke_ai_brains;
+create policy "Users can read their own SMOKE AI brain"
+  on public.smoke_ai_brains for select to authenticated
+  using (auth.uid() = user_id);
+
+drop policy if exists "Users can create their own SMOKE AI brain" on public.smoke_ai_brains;
+create policy "Users can create their own SMOKE AI brain"
+  on public.smoke_ai_brains for insert to authenticated
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can update their own SMOKE AI brain" on public.smoke_ai_brains;
+create policy "Users can update their own SMOKE AI brain"
+  on public.smoke_ai_brains for update to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop trigger if exists set_smoke_ai_brains_updated_at on public.smoke_ai_brains;
+create or replace function public.set_smoke_ai_brains_updated_at()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+create trigger set_smoke_ai_brains_updated_at
+before update on public.smoke_ai_brains
+for each row execute function public.set_smoke_ai_brains_updated_at();
