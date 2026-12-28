@@ -696,11 +696,22 @@ function shootWeapon(){
  if(currentWeapon==='unarmed'||weaponWheelOpen||reloadTimer>0||weaponCooldown>0||!locked)return;
  const def=weaponDefs[currentWeapon],st=weaponState[currentWeapon];if(st.ammo<=0){reloadWeapon();return;}
  st.ammo--;weaponCooldown=def.rate;weaponRecoil=Math.min(.3,weaponRecoil+def.recoil);updateWeaponHud();
- const origin=camera.position.clone(),direction=camera.getWorldDirection(new THREE.Vector3());
+ // Aim through the centre of the camera view, but launch the round at the gun muzzle.
+ scene.updateMatrixWorld(true);
+ const cameraOrigin=camera.position.clone(),cameraDirection=camera.getWorldDirection(new THREE.Vector3());
+ const aimRay=new THREE.Raycaster(cameraOrigin,cameraDirection,0,180);
+ const ignored=o=>!o.visible||character.getObjectById(o.id)||trafficCars.some(c=>c.root.getObjectById(o.id));
+ const aimHits=aimRay.intersectObjects(scene.children,true).filter(h=>!ignored(h.object));
+ const aimPoint=aimHits.length?aimHits[0].point:cameraOrigin.clone().addScaledVector(cameraDirection,150);
+ let origin=new THREE.Vector3();
+ const muzzle=weaponPivot?.children[0]?.userData.muzzle;
+ if(muzzle)muzzle.getWorldPosition(origin);
+ else origin.copy(character.position).add(new THREE.Vector3(0,1.38,0)).addScaledVector(forward,.48);
+ const direction=aimPoint.clone().sub(origin).normalize();
  const ray=new THREE.Raycaster(origin,direction,0,180);
- const hits=ray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&!character.getObjectById(h.object.id)&&!trafficCars.some(c=>c.root.getObjectById(h.object.id)));
+ const hits=ray.intersectObjects(scene.children,true).filter(h=>!ignored(h.object));
  const end=hits.length?hits[0].point:origin.clone().addScaledVector(direction,150);
- const lineGeo=new THREE.BufferGeometry().setFromPoints([origin.clone().addScaledVector(direction,.7),end]);
+ const lineGeo=new THREE.BufferGeometry().setFromPoints([origin,end]);
  const tracer=new THREE.Line(lineGeo,new THREE.LineBasicMaterial({color:0xffd18a,transparent:true,opacity:.9}));
  scene.add(tracer);setTimeout(()=>{scene.remove(tracer);lineGeo.dispose();tracer.material.dispose();},75);
  if(hits.length){const hit=hits[0],spark=new THREE.Mesh(new THREE.SphereGeometry(.07,7,7),new THREE.MeshBasicMaterial({color:0xffb45f}));spark.position.copy(hit.point);scene.add(spark);setTimeout(()=>{scene.remove(spark);spark.geometry.dispose();spark.material.dispose();},180);}
