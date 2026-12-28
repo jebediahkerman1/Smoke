@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")
-ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "https://jebediahkerman1.github.io/Smoke").rstrip("/")
+ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "https://jebediahkerman1.github.io").rstrip("/")
 MAX_BRAIN_BYTES = 500_000
 
 app = FastAPI(title="SMOKE AI service", version="0.1.0")
