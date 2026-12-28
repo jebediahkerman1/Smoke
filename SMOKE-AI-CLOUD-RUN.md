@@ -20,7 +20,7 @@ Enable Supabase Authentication providers in the Supabase dashboard. The current 
 
 1. Open https://console.cloud.google.com/
 2. Create or select a project and attach a billing account. Cloud Run may have a free usage allowance, but Google requires billing to be enabled for deployment and usage beyond free allowances can cost money.
-3. Enable the Cloud Run and Artifact Registry APIs.
+3. Enable the Cloud Run, Cloud Build, and Artifact Registry APIs.
 4. Install the Google Cloud CLI and run `gcloud auth login`, then `gcloud config set project YOUR_PROJECT_ID`.
 
 ## 3. Deploy from this repository
@@ -38,7 +38,7 @@ gcloud run deploy smoke-ai-api \
   --memory 512Mi \
   --concurrency 10 \
   --timeout 60 \
-  --set-env-vars "SUPABASE_URL=https://YOUR_PROJECT.supabase.co,ALLOWED_ORIGIN=https://jebediahkerman1.github.io/Smoke"
+  --set-env-vars "SUPABASE_URL=https://YOUR_PROJECT.supabase.co,ALLOWED_ORIGIN=https://jebediahkerman1.github.io"
 ```
 
 Then set the public Supabase publishable/anon key as a Cloud Run environment variable (not a service-role key):
