@@ -40,12 +40,38 @@ b.answers++;
 const guess=generate(b,'',18);
 if(guess.text&&Object.keys(b.words).length){return {known:false,confidence:0,answer:'I think '+guess.text.replace(/[.!?]+$/,'')+'. But that is only my guess.',matches:matches.slice(0,3),trace:guess.trace,guess:true};}
 return {known:false,confidence:0,answer:'I think I need to hear more words before I can make a good guess.',matches:matches.slice(0,3),guess:true};}
-function respond(b,message){let t=clean(message);let w=tokens(t).filter(x=>/^[a-z]+$/.test(x));let looksQuestion=/\?\s*$/.test(t)||/^(why|what|who|where|when|how|is|are|can|do|does)\b/i.test(t);
+function respondCore(b,message){let t=clean(message);let w=tokens(t).filter(x=>/^[a-z]+$/.test(x));let looksQuestion=/\?\s*$/.test(t)||/^(why|what|who|where|when|how|is|are|can|do|does)\b/i.test(t);
 if(looksQuestion){let a=answer(b,t);return {...a,mode:'answer'};}
 if(w.length>=2){let result=learn(b,t);return {known:true,confidence:1,answer:'I heard you. I am learning those words.',mode:'learn',learned:result};}
 let g=generate(b,t,22);return {known:false,confidence:0,answer:g.text,mode:'generate',trace:g.trace};}
-function stats(b){return {vocabulary:Object.keys(b.words).length,words:b.totalWords,sentences:b.totalSentences,exposures:b.exposures,answers:b.answers}}
+
+function processView(b,message,result){
+ const input=tokens(message).filter(w=>/^[a-z]+$/.test(w));
+ const known=input.filter(w=>b.words[w]);
+ const memory=(result?.matches||[]).slice(0,5);
+ const transitions=(result?.trace||[]).slice(0,6);
+ const output=tokens(result?.answer||'').filter(w=>/^[a-z]+$/.test(w));
+ const make=(items)=>items.slice(0,8).map(x=>typeof x==='string'?({label:x,value:1}):x);
+ const inputNodes=make(input.map(w=>({label:w,value:b.words[w]?0.95:0.12})));
+ const recognitionNodes=make([
+  {label:'known',value:input.length?known.length/input.length:0},
+  {label:'new',value:input.length?(input.length-known.length)/input.length:0},
+  {label:'vocabulary',value:Math.min(1,Object.keys(b.words).length/500)}
+ ]);
+ const memoryNodes=make(memory.length?memory.map(x=>({label:x.sentence.slice(0,18),value:Math.max(0,Math.min(1,x.score))})):[{label:'no close match',value:0.08}]);
+ const patternNodes=make(transitions.length?transitions.map(x=>({label:x.chosen||'pattern',value:Math.max(0,Math.min(1,x.top?.[0]?.prob||0.15))})):[{label:result?.mode==='learn'?'word links updated':'no strong pattern',value:result?.mode==='learn'?0.9:0.08}]);
+ const outputNodes=make(output.map(w=>({label:w,value:1})));
+ return {layers:[
+  {name:'INPUT',nodes:inputNodes.length?inputNodes:[{label:'waiting',value:0.05}]},
+  {name:'WORD RECOGNITION',nodes:recognitionNodes},
+  {name:'MEMORY SEARCH',nodes:memoryNodes},
+  {name:'WORD PATTERNS',nodes:patternNodes},
+  {name:'RESPONSE',nodes:outputNodes.length?outputNodes:[{label:'learning',value:0.1}]}
+ ],summary:{recognized:known.length,total:input.length,matches:memory.length,patterns:transitions.length,mode:result?.mode||'inspect'}};
+}
+function respond(b,message){const result=respondCore(b,message);result.brain=processView(b,message,result);return result;}
+\nfunction stats(b){return {vocabulary:Object.keys(b.words).length,words:b.totalWords,sentences:b.totalSentences,exposures:b.exposures,answers:b.answers}}
 function exportData(b){return {format:'SMOKE-CHILD-LEARNER',version:6,brain:b}}
 function importData(d){if(d?.format!=='SMOKE-CHILD-LEARNER'||d.version!==6||!d.brain?.words||!d.brain?.next1||!d.brain?.sentences)throw Error('Not a compatible SMOKE v6 learner backup.');return d.brain}
-window.SMOKEAI={clean,tokens,load,save,reset,learn,generate,answer,respond,stats,exportData,importData};
+window.SMOKEAI={clean,tokens,load,save,reset,learn,generate,answer,respond,processView,stats,exportData,importData};
 })();
