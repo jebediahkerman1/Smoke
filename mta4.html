@@ -141,6 +141,15 @@ box(scene,9,.12,650,grassMat,-18,.0,-100,false);
 box(scene,9,.12,650,grassMat,18,.0,-100,false);
 for(let z=-410;z<220;z+=24){roadStripe(-.12,z, .13,11,yellowLine);roadStripe(.12,z,.13,11,yellowLine);}
 for(let z=-410;z<220;z+=17){roadStripe(-5.6,z, .11,7);roadStripe(5.6,z,.11,7);}
+// Connected cross streets and sidewalks form a proper city grid.
+const crossRoadMat=new THREE.MeshStandardMaterial({color:0x343b3d,roughness:.96});
+for(const z of [-320,-200,-80,40,160,280]){
+ box(scene,340,.17,13,crossRoadMat,0,-.045,z,false);
+ box(scene,340,.12,.22,curbMat,0,.025,z-6.7,false);box(scene,340,.12,.22,curbMat,0,.025,z+6.7,false);
+ for(let x=-165;x<170;x+=18)roadStripe(x,z,.12,5,whiteLine);
+ for(let x=-165;x<165;x+=13)box(scene,4,.025,.12,yellowLine,x,.055,z,false);
+ for(const side of [-1,1])box(scene,340,.1,2.2,sidewalkMat,0,.015,z+side*8.2,false);
+}
 for(let z=-390;z<160;z+=75){
  for(let x of [-1,1]){const crack=new THREE.Mesh(new THREE.PlaneGeometry(.018,3+Math.random()*3),new THREE.MeshBasicMaterial({color:0x171c1d,transparent:true,opacity:.65}));crack.rotation.x=-Math.PI/2;crack.rotation.z=(Math.random()-.5)*.3;crack.position.set(x*(2+Math.random()*4),.025,z+Math.random()*20);scene.add(crack);}
 }
@@ -150,10 +159,10 @@ for(let z=-350;z<140;z+=45){
 }
 
 // Low-rise West Coast blocks with recessed window bays, parapets, balconies and varied rooflines.
-function makeBuilding(side,z,index){
+function makeBuilding(side,z,index,lot=0){
  const g=new THREE.Group();scene.add(g);
- const width=8+Math.random()*5,depth=18+Math.random()*15,height=12+Math.random()*19;
- const x=side*(28+width/2); // building footprint starts outside the boulevard and sidewalk
+ const width=8+Math.random()*5,depth=18+Math.random()*12,height=12+Math.random()*19;
+ const x=side*(28+width/2+lot*31);
  const mat=buildingMats[index%buildingMats.length];
  const body=box(g,width,height,depth,mat,0,height/2,z,false);
  const floorCount=Math.max(2,Math.floor(height/3.4));
@@ -188,12 +197,25 @@ function buildingLotIsClear(x,z,width,depth){
  if(z-depth/2 < -430 || z+depth/2 > 220)return false;
  return true;
 }
-for(let i=0,z=-385;z<180;z+=29,i++){
- for(const side of [-1,1]){
-  const width=8+Math.random()*5,depth=18+Math.random()*15,x=side*(28+width/2);
-  if(buildingLotIsClear(x,z,width,depth))makeBuilding(side,z,i+(side===1?2:0));
- }
+// Non-overlapping lots between cross streets, three rows deep on both sides.
+for(let row=0,z=-260;z<=220;z+=120,row++)for(const side of [-1,1])for(let lot=0;lot<3;lot++){
+ if(row===3&&lot===0&&side===-1)continue;
+ const width=8+Math.random()*5,depth=18+Math.random()*12,x=side*(28+width/2+lot*31);
+ if(buildingLotIsClear(x,z,width,depth))makeBuilding(side,z,row*7+lot+(side===1?2:0),lot);
 }
+
+// Pacific Heights apartment tower with glass lobby, balconies and marked entrance.
+const apartmentEntrance=new THREE.Vector3(-36,0,113.5);
+const apartmentBlock=new THREE.Group();apartmentBlock.position.set(-36,0,100);scene.add(apartmentBlock);
+const apartmentFacade=new THREE.MeshStandardMaterial({color:0xb9aa91,roughness:.83});
+const apartmentGlass=new THREE.MeshPhysicalMaterial({color:0x567b83,metalness:.22,roughness:.24,clearcoat:.8});
+box(apartmentBlock,19,34,27,apartmentFacade,0,17,0,false);box(apartmentBlock,19.7,.55,27.7,curbMat,0,34.2,0,false);
+for(let floor=0;floor<9;floor++){const y=2.2+floor*3.55;for(let col=0;col<5;col++){const x=-7.2+col*3.6;box(apartmentBlock,2.25,2.1,.12,apartmentGlass,x,y,13.58,false);box(apartmentBlock,2.45,.12,.35,metalMat,x,y-1.13,13.68,false);box(apartmentBlock,.08,2.1,.18,metalMat,x,y,13.72,false);}if(floor>0)box(apartmentBlock,18.8,.16,.7,curbMat,0,y-1.45,13.9,false);}
+box(apartmentBlock,8.2,3.4,.2,apartmentGlass,-4.6,1.9,13.62,false);box(apartmentBlock,3.4,3.3,.24,metalMat,1.8,1.8,13.68,false);
+box(apartmentBlock,7.5,.28,2.2,metalMat,-3.8,3.85,14.5,false);
+box(apartmentBlock,4.8,.8,.18,new THREE.MeshStandardMaterial({color:0x263f43,emissive:0x10292b,emissiveIntensity:.35}),-4.3,5.2,13.72,false);
+for(const sx of [-1,1])for(let floor=0;floor<8;floor++){const y=3+floor*3.7;box(apartmentBlock,2.7,.12,1.5,metalMat,sx*6.4,y,14.4,false);box(apartmentBlock,.1,1.05,.1,metalMat,sx*7.65,y+.52,15.1,false);}
+const doorMarker=new THREE.Mesh(new THREE.BoxGeometry(3.2,3.1,.16),new THREE.MeshBasicMaterial({color:0xe9bd83,transparent:true,opacity:.18}));doorMarker.position.set(apartmentEntrance.x,1.55,apartmentEntrance.z);scene.add(doorMarker);
 
 // Beach-side distant ocean and soft hills beyond the end of the avenue.
 const oceanMat=new THREE.MeshStandardMaterial({color:0x4c91a6,roughness:.32,metalness:.08});
