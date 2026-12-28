@@ -1,17 +1,22 @@
+import json
 import os
 from typing import Any
 
-import httpx
-from fastapi import FastAPI, Header, HTTPException, Request
+import firebase_admin
+from firebase_admin import auth as firebase_auth
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from google.cloud import storage
 from pydantic import BaseModel, Field
 
-SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
-SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")
-ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "https://jebediahkerman1.github.io").rstrip("/")
-MAX_BRAIN_BYTES = 500_000
+PROJECT_ID = os.environ.get("GOOGLE_CLOUD_PROJECT", "")
+BUCKET_NAME = os.environ.get("GCS_BUCKET", "")
+ALLOWED_ORIGIN = os.environ.get(
+    "ALLOWED_ORIGIN", "https://jebediahkerman1.github.io"
+).rstrip("/")
+MAX_BRAIN_BYTES = 5_000_000
 
-app = FastAPI(title="SMOKE AI service", version="0.1.0")
+app = FastAPI(title="SMOKE AI service", version="0.2.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[ALLOWED_ORIGIN],
@@ -20,51 +25,36 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+firebase_admin.initialize_app(options={"projectId": PROJECT_ID} if PROJECT_ID else None)
+storage_client = storage.Client(project=PROJECT_ID or None)
+
 
 class BrainUpdate(BaseModel):
     brain_data: dict[str, Any] = Field(default_factory=dict)
 
 
-def require_config() -> None:
-    if not SUPABASE_URL or not SUPABASE_ANON_KEY:
-        raise HTTPException(status_code=503, detail="SMOKE AI storage is not configured on the server.")
+def require_storage():
+    if not BUCKET_NAME:
+        raise HTTPException(status_code=503, detail="Google Cloud Storage is not configured.")
 
 
-async def authenticated_user(authorization: str | None) -> tuple[str, str]:
-    require_config()
+def get_user_id(authorization: str | None) -> str:
     if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=401, detail="Sign in to use your personal SMOKE AI brain.")
-    access_token = authorization.split(" ", 1)[1].strip()
-    if not access_token:
-        raise HTTPException(status_code=401, detail="A valid sign-in token is required.")
-
-    headers = {"apikey": SUPABASE_ANON_KEY, "Authorization": f"Bearer {access_token}"}
+        raise HTTPException(status_code=401, detail="Sign in with Google to use your personal SMOKE AI brain.")
+    token = authorization.split(" ", 1)[1].strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="A Google sign-in token is required.")
     try:
-        async with httpx.AsyncClient(timeout=10) as client:
-            response = await client.get(f"{SUPABASE_URL}/auth/v1/user", headers=headers)
-    except httpx.HTTPError:
-        raise HTTPException(status_code=503, detail="Could not reach the sign-in service.")
-    if response.status_code != 200:
-        raise HTTPException(status_code=401, detail="Your sign-in session is invalid or expired.")
-    user = response.json()
-    user_id = user.get("id")
-    if not user_id:
-        raise HTTPException(status_code=401, detail="The sign-in service did not return a user.")
-    return str(user_id), access_token
+        decoded = firebase_auth.verify_id_token(token, check_revoked=True)
+    except Exception:
+        raise HTTPException(status_code=401, detail="Your Google sign-in session is invalid or expired.")
+    return str(decoded["uid"])
 
 
-async def supabase_request(method: str, path: str, access_token: str, **kwargs: Any) -> httpx.Response:
-    headers = {
-        "apikey": SUPABASE_ANON_KEY,
-        "Authorization": f"Bearer {access_token}",
-        "Content-Type": "application/json",
-    }
-    headers.update(kwargs.pop("headers", {}))
-    try:
-        async with httpx.AsyncClient(timeout=15) as client:
-            return await client.request(method, f"{SUPABASE_URL}/rest/v1/{path}", headers=headers, **kwargs)
-    except httpx.HTTPError:
-        raise HTTPException(status_code=503, detail="Could not reach SMOKE AI storage.")
+def brain_blob(user_id: str):
+    require_storage()
+    bucket = storage_client.bucket(BUCKET_NAME)
+    return bucket.blob(f"brains/{user_id}/brain.json")
 
 
 @app.get("/health")
@@ -72,41 +62,44 @@ async def health():
     return {
         "service": "SMOKE AI",
         "status": "online",
-        "storage_configured": bool(SUPABASE_URL and SUPABASE_ANON_KEY),
+        "storage_configured": bool(BUCKET_NAME),
+        "authentication": "Google Firebase Authentication",
         "engine": "not_connected_yet",
-        "hosting": "Cloud Run scale-to-zero",
+        "hosting": "Google Cloud Run scale-to-zero",
     }
 
 
 @app.get("/v1/brain")
 async def get_brain(authorization: str | None = Header(default=None)):
-    _, token = await authenticated_user(authorization)
-    response = await supabase_request(
-        "GET", "smoke_ai_brains?select=brain_data,updated_at&limit=1", token
-    )
-    if response.status_code >= 400:
-        raise HTTPException(status_code=502, detail="Could not load your saved brain.")
-    rows = response.json()
-    if not rows:
-        return {"brain_data": {}, "updated_at": None, "is_new": True}
-    return {**rows[0], "is_new": False}
+    user_id = get_user_id(authorization)
+    blob = brain_blob(user_id)
+    try:
+        if not blob.exists():
+            return {"brain_data": {}, "updated_at": None, "is_new": True}
+        data = json.loads(blob.download_as_text())
+        return {
+            "brain_data": data,
+            "updated_at": blob.updated.isoformat() if blob.updated else None,
+            "is_new": False,
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Could not load your saved brain from Google Cloud Storage.")
 
 
 @app.put("/v1/brain")
 async def save_brain(payload: BrainUpdate, authorization: str | None = Header(default=None)):
-    user_id, token = await authenticated_user(authorization)
-    import json
-    encoded = json.dumps(payload.brain_data, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    if len(encoded) > MAX_BRAIN_BYTES:
-        raise HTTPException(status_code=413, detail="Brain save is too large (500 KB maximum for this prototype).")
-    response = await supabase_request(
-        "POST",
-        "smoke_ai_brains?on_conflict=user_id",
-        token,
-        headers={"Prefer": "resolution=merge-duplicates,return=representation"},
-        json={"user_id": user_id, "brain_data": payload.brain_data},
-    )
-    if response.status_code >= 400:
-        raise HTTPException(status_code=502, detail="Could not save your brain. Check the SMOKE AI database setup.")
-    rows = response.json()
-    return {"saved": True, "updated": rows[0] if rows else None}
+    user_id = get_user_id(authorization)
+    encoded = json.dumps(payload.brain_data, separators=(",", ":"), ensure_ascii=False)
+    if len(encoded.encode("utf-8")) > MAX_BRAIN_BYTES:
+        raise HTTPException(status_code=413, detail="Brain save is too large (5 MB maximum for this prototype).")
+    blob = brain_blob(user_id)
+    try:
+        blob.upload_from_string(encoded, content_type="application/json")
+        blob.reload()
+        return {"saved": True, "updated_at": blob.updated.isoformat() if blob.updated else None}
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Could not save your brain to Google Cloud Storage.")
