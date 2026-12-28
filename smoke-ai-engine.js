@@ -53,7 +53,13 @@ b.answers++;
 // Avoid presenting unrelated word patterns as factual answers.
 return {known:false,confidence:0,answer:'I have not learned that relationship yet. Can you teach me?',matches:matches.slice(0,3),guess:false};}
 
-function respondCore(b,message){let t=clean(message);let w=tokens(t).filter(x=>/^[a-z]+$/.test(x));let looksQuestion=/\?\s*$/.test(t)||/^(why|what|who|where|when|how|is|are|can|do|does)\b/i.test(t);
+function respondCore(b,message){let t=clean(message);let w=tokens(t).filter(x=>/^[a-z]+$/.test(x));const phrase=t.toLowerCase().replace(/[.!?]+$/,'').trim();
+ // Greetings are a conversational act, not a prompt for random next-word generation.
+ if(/^(hello|hi|hey|good morning|good afternoon|good evening)$/.test(phrase)){
+  const greetingFact=Array.isArray(b.facts)&&b.facts.some(f=>f.subject===phrase.split(' ')[0]&&f.relation==='is_a'&&f.object==='greeting');
+  return {known:true,confidence:1,answer:phrase.startsWith('good ')?'Good day to you!':'Hello! Nice to talk to you.',mode:'greeting',fact:greetingFact,trace:[{context:'greeting detected',source:'conversation rule',top:[{word:'greeting',count:1,prob:1}],chosen:'friendly greeting'}]};
+ }
+ let looksQuestion=/\?\s*$/.test(t)||/^(why|what|who|where|when|how|is|are|can|do|does)\b/i.test(t);
 if(looksQuestion){let a=answer(b,t);return {...a,mode:'answer'};}
 if(w.length>=2){let result=learn(b,t);return {known:true,confidence:1,answer:'I heard you. I am learning those words.',mode:'learn',learned:result};}
 let g=generate(b,t,22);return {known:false,confidence:0,answer:g.text,mode:'generate',trace:g.trace};}
