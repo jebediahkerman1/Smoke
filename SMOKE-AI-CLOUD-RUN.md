@@ -1,31 +1,55 @@
-# SMOKE AI — on-demand backend setup
+# SMOKE AI — Google Cloud deployment
 
-This adds the first backend layer for SMOKE AI. The website remains on GitHub Pages; Google Cloud Run runs the API only while requests are being handled and can scale to zero when idle.
+SMOKE AI uses Google Cloud services only for its backend and personal-brain storage. It does not use Supabase.
 
-## What this first backend does
+## Architecture
 
-- Provides a health endpoint.
-- Requires a valid Supabase Auth access token for personal brain data.
-- Reads and saves one private JSON brain record per signed-in Supabase user.
-- Uses the visitor's own JWT for database requests, so Supabase Row Level Security remains in force.
-- Does not contain an external AI API or a finished neural network yet. The model engine and the website sign-in/chat integration are the next development stage.
+- GitHub Pages hosts the SMOKE website.
+- Cloud Run runs the custom Python API on demand and scales to zero when idle.
+- Google Cloud Storage permanently stores each user's brain at `brains/{Firebase-UID}/brain.json`.
+- Firebase Authentication (Google sign-in) supplies identity tokens. The API verifies each token before accessing that user's object.
+- The AI engine is still a separate development step. This service currently provides health checks and private brain save/load; it does not yet generate answers or train a neural network.
 
-## 1. Prepare Supabase storage
+## 1. Create/select a Google Cloud project
 
-Open the Supabase SQL Editor for the project already configured in `supabase-config.js` and run the new section titled **SMOKE AI private personal brains** from `supabase-setup.sql`.
+Open https://console.cloud.google.com/ and create or select a project. Attach a billing account. Cloud Run can scale to zero, but Google Cloud requires billing setup and usage may incur charges.
 
-Enable Supabase Authentication providers in the Supabase dashboard. The current SMOKE demo sign-in button is not a real account system; the API deliberately refuses requests without a valid Supabase access token.
+Enable these APIs:
 
-## 2. Create a Google Cloud project
+```bash
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com storage.googleapis.com
+```
 
-1. Open https://console.cloud.google.com/
-2. Create or select a project and attach a billing account. Cloud Run may have a free usage allowance, but Google requires billing to be enabled for deployment and usage beyond free allowances can cost money.
-3. Enable the Cloud Run, Cloud Build, and Artifact Registry APIs.
-4. Install the Google Cloud CLI and run `gcloud auth login`, then `gcloud config set project YOUR_PROJECT_ID`.
+## 2. Create the storage bucket
 
-## 3. Deploy from this repository
+Choose a globally unique bucket name and a location close to your users:
 
-From the repository root, run:
+```bash
+gcloud storage buckets create gs://YOUR_UNIQUE_BUCKET_NAME --location=europe-west1 --uniform-bucket-level-access
+```
+
+Keep the bucket private. Do not grant public access.
+
+## 3. Set up Google sign-in
+
+In the Firebase console for the same Google Cloud project, enable Authentication and the Google sign-in provider. Add the SMOKE GitHub Pages origin to the authorized domains. The frontend must use the Firebase web SDK to sign in and obtain an ID token; send it to this API as `Authorization: Bearer ID_TOKEN`.
+
+The API verifies the ID token with the Firebase Admin SDK. It never trusts a user ID supplied by the browser.
+
+## 4. Give Cloud Run access to the bucket
+
+Use a dedicated runtime service account:
+
+```bash
+gcloud iam service-accounts create smoke-ai-runtime
+gcloud storage buckets add-iam-policy-binding gs://YOUR_UNIQUE_BUCKET_NAME \
+  --member="serviceAccount:smoke-ai-runtime@YOUR_PROJECT_ID.iam.gserviceaccount.com" \
+  --role="roles/storage.objectUser"
+```
+
+## 5. Deploy the API
+
+Run from the repository root:
 
 ```bash
 gcloud run deploy smoke-ai-api \
@@ -38,22 +62,18 @@ gcloud run deploy smoke-ai-api \
   --memory 512Mi \
   --concurrency 10 \
   --timeout 60 \
-  --set-env-vars "SUPABASE_URL=https://YOUR_PROJECT.supabase.co,ALLOWED_ORIGIN=https://jebediahkerman1.github.io"
+  --service-account smoke-ai-runtime@YOUR_PROJECT_ID.iam.gserviceaccount.com \
+  --set-env-vars "GOOGLE_CLOUD_PROJECT=YOUR_PROJECT_ID,GCS_BUCKET=YOUR_UNIQUE_BUCKET_NAME,ALLOWED_ORIGIN=https://jebediahkerman1.github.io"
 ```
 
-Then set the public Supabase publishable/anon key as a Cloud Run environment variable (not a service-role key):
+The API is publicly reachable so the browser can call it, but personal brain routes require a valid Google/Firebase ID token. The Cloud Run service account accesses the private bucket. Do not make the bucket public and do not put service-account keys in the website or repository.
 
-```bash
-gcloud run services update smoke-ai-api \
-  --region europe-west1 \
-  --update-env-vars "SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY"
-```
+## 6. Check it
 
-Cloud Run's URL is shown after deployment. Check it by opening `https://YOUR_CLOUD_RUN_URL/health`. The expected response reports `status: online` and `engine: not_connected_yet`.
+Open the Cloud Run URL followed by `/health`. It should report the service online, Google authentication, Google Cloud Storage configured, and `engine: not_connected_yet`.
 
-## 4. Important
+## Current status and next work
 
-- Keep `--min 0` so idle instances can scale down. The first request after idle may take longer while a new instance starts.
-- Do not add a Supabase service-role key to GitHub Pages or commit it to this repository.
-- The current frontend has no real sign-in flow, so the private brain endpoints are not usable from the page until Supabase Auth is wired into SMOKE.
-- This is a deployment-ready storage/API foundation, not a deployed service. A Google Cloud project and account authorization are required to create the live Cloud Run service.
+This is a Google Cloud storage/authentication foundation, not a deployed service or finished AI. Deployment requires access to your Google Cloud project. Next, connect Firebase Google sign-in to `smoke-ai.html`, point the page at the deployed API, then implement and test the from-scratch CPU model and its training loop.
+
+Existing non-AI SMOKE features may still have their own integrations; this document describes the SMOKE AI backend only.
