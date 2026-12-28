@@ -461,30 +461,33 @@ for(const arm of armPivots){
 detailBox(torso,.19,.07,.025,goldMat,.18,-.18,.22);
 
 character.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-// Imported rigged player: Polyfork "Man walking", 3,922 triangles, 22-bone rig.
-// Commercial-use game licence; no attribution required.
+// Main protagonist: Grab3D "Man in T-Shirt and Jeans".
+// High-detail textured humanoid, rigged walk/run GLB. CC0 1.0: commercial use allowed.
 let playerMixer=null,playerActions={},activePlayerAction=null;
 const playerLoader=new GLTFLoader();
-playerLoader.load('https://polyfork.dev/cdn/man-walking-base.glb',gltf=>{
+playerLoader.load('https://grab3d.com/dl/man-in-t-shirt-rigged/man-in-t-shirt-rigged.glb',gltf=>{
  const model=gltf.scene;
- model.scale.setScalar(1);
  model.position.set(0,0,0);
- model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material.roughness=Math.max(.28,o.material.roughness??.7);}});
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+ const targetHeight=1.88,scale=targetHeight/Math.max(size.y,.001);
+ model.scale.setScalar(scale);
+ model.position.y=-bounds.min.y*scale;
  character.add(model);
  proceduralVisual.visible=false;
  playerMixer=new THREE.AnimationMixer(model);
  const clips=gltf.animations||[];
- const idleClip=clips.find(c=>/idle|stand/i.test(c.name))||clips.find(c=>!/walk|run|jog/i.test(c.name));
+ const idleClip=clips.find(c=>/idle|stand|breath/i.test(c.name));
  const walkClip=clips.find(c=>/walk/i.test(c.name))||clips[0];
- const runClip=clips.find(c=>/run|sprint|jog/i.test(c.name))||walkClip;
+ const runClip=clips.find(c=>/run|sprint|jog/i.test(c.name))||clips[1]||walkClip;
  if(idleClip)playerActions.idle=playerMixer.clipAction(idleClip);
  if(walkClip)playerActions.walk=playerMixer.clipAction(walkClip);
  if(runClip)playerActions.run=playerMixer.clipAction(runClip);
  for(const action of Object.values(playerActions)){action.setLoop(THREE.LoopRepeat,Infinity);action.clampWhenFinished=false;}
  const initial=playerActions.idle||playerActions.walk||playerActions.run;
- if(initial){initial.reset().fadeIn(.15).play();activePlayerAction=initial;}
- console.info('MTA 4 player model loaded:',clips.map(c=>c.name));
-},undefined,error=>{console.warn('MTA 4 external player model failed to load; using built-in fallback.',error);});
+ if(initial){initial.reset().fadeIn(.15).play();activePlayerAction=initial;if(!playerActions.idle)initial.paused=true;}
+ console.info('MTA 4 protagonist loaded at',targetHeight,'m:',clips.map(c=>c.name));
+},undefined,error=>{console.warn('MTA 4 external protagonist failed to load; using built-in fallback.',error);});
 
 // Small raised planting beds and ornamental grasses.
 function shrub(x,z){
@@ -646,6 +649,8 @@ function updateCharacter(dt){
    if(activePlayerAction)activePlayerAction.fadeOut(.2);
    activePlayerAction=desiredAction;
   }
+  if(activePlayerAction&&!playerActions.idle&&!moving)activePlayerAction.paused=true;
+  else if(activePlayerAction)activePlayerAction.paused=false;
   playerMixer.update(dt);
  }
 }
