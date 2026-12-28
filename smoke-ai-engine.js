@@ -70,7 +70,7 @@ function processView(b,message,result){
  ],summary:{recognized:known.length,total:input.length,matches:memory.length,patterns:transitions.length,mode:result?.mode||'inspect'}};
 }
 function respond(b,message){const result=respondCore(b,message);result.brain=processView(b,message,result);return result;}
-\nfunction stats(b){return {vocabulary:Object.keys(b.words).length,words:b.totalWords,sentences:b.totalSentences,exposures:b.exposures,answers:b.answers}}
+function stats(b){return {vocabulary:Object.keys(b.words).length,words:b.totalWords,sentences:b.totalSentences,exposures:b.exposures,answers:b.answers}}
 function exportData(b){return {format:'SMOKE-CHILD-LEARNER',version:6,brain:b}}
 function importData(d){if(d?.format!=='SMOKE-CHILD-LEARNER'||d.version!==6||!d.brain?.words||!d.brain?.next1||!d.brain?.sentences)throw Error('Not a compatible SMOKE v6 learner backup.');return d.brain}
 window.SMOKEAI={clean,tokens,load,save,reset,learn,generate,answer,respond,processView,stats,exportData,importData};
