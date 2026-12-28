@@ -19,11 +19,11 @@ async function reset(){let d=await open();return new Promise((ok,no)=>{let t=d.t
 function inc(map,key,word){if(!map[key])map[key]={};map[key][word]=(map[key][word]||0)+1}
 function splitSentences(text){return clean(text).split(/(?<=[.!?])|\n+/).map(x=>tokens(x)).filter(x=>x.some(t=>/^[a-z]+$/.test(t)))}
 function addFact(b,subject,relation,object,sentence,negative=false){
- subject=words(subject).join(' ');object=words(object).join(' ');if(!subject||!object)return;
+ subject=words(subject).join(' ').replace(/^(the|a|an) /,'');object=words(object).join(' ');if(!subject||!object)return;
  const key=f=>f.subject===subject&&f.relation===relation&&f.object===object&&!!f.negative===negative;
  if(b.facts.some(key))return;
  // Explicit corrections remove the exact positive fact they negate.
- if(negative)b.facts=b.facts.filter(f=>!key(f));
+ if(negative)b.facts=b.facts.filter(f=>!(f.subject===subject&&f.relation===relation&&f.object===object&&!f.negative));
  b.facts.push({subject,relation,object,sentence:clean(sentence).replace(/[.!?]*$/,'')+'.',negative,source:'user',createdAt:Date.now()});
  if(b.facts.length>MAX_FACTS)b.facts.splice(0,b.facts.length-MAX_FACTS);
 }
