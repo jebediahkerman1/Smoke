@@ -74,6 +74,7 @@ kbd{padding:3px 6px;border:1px solid #ffffff35;border-radius:4px;background:#fff
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -508,6 +509,69 @@ playerLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',gltf=>{
  if(initial){initial.reset().fadeIn(.15).play();activePlayerAction=initial;if(!playerActions.idle)initial.paused=true;}
  console.info('MTA 4 Soldier protagonist loaded:',clips.map(c=>c.name));
 },undefined,error=>{console.warn('Soldier.glb failed to load; using built-in fallback.',error);});
+
+// Detailed CC BY 4.0 pedestrian pack by vinish.dev.
+// Eight textured, skinned people with authored Idle, Walk and Run clips.
+const npcAssets=[
+ {name:'Casual Man',url:'https://models.vinish.dev/people/casual-man.glb'},
+ {name:'Casual Woman',url:'https://models.vinish.dev/people/casual-woman.glb'},
+ {name:'Business Man',url:'https://models.vinish.dev/people/business-man.glb'},
+ {name:'Business Woman',url:'https://models.vinish.dev/people/business-woman.glb'},
+ {name:'Construction Worker',url:'https://models.vinish.dev/people/construction-worker.glb'},
+ {name:'Soldier',url:'https://models.vinish.dev/people/soldier.glb'},
+ {name:'Doctor',url:'https://models.vinish.dev/people/doctor.glb'},
+ {name:'Runner',url:'https://models.vinish.dev/people/runner-woman.glb'}
+];
+const npcLoader=new GLTFLoader(),npcTemplates=[],pedestrians=[];
+const npcSidewalkBlocks=[[-410,-330],[-310,-210],[-190,-90],[-70,30],[50,150],[170,220]];
+function npcAction(npc,name,fade=.2){
+ const next=npc.actions[name]||npc.actions.walk||npc.actions.idle;
+ if(!next||npc.activeAction===next)return;
+ next.reset().fadeIn(fade).play();
+ if(npc.activeAction)npc.activeAction.fadeOut(fade);
+ npc.activeAction=next;
+}
+function spawnPedestrians(){
+ if(!npcTemplates.length)return;
+ for(let sideIndex=0;sideIndex<2;sideIndex++)for(let blockIndex=0;blockIndex<npcSidewalkBlocks.length;blockIndex++){
+  const side=sideIndex===0?-1:1,block=npcSidewalkBlocks[blockIndex];
+  const template=npcTemplates[(blockIndex*2+sideIndex)%npcTemplates.length];
+  const model=cloneSkinned(template.scene);
+  const root=new THREE.Group();root.position.set(side*12,0,block[0]+5+Math.random()*(block[1]-block[0]-10));
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  root.add(model);scene.add(root);
+  const mixer=new THREE.AnimationMixer(model),actions={};
+  for(const clip of template.animations){
+   const key=/^idle/i.test(clip.name)?'idle':/^walk/i.test(clip.name)?'walk':/^run/i.test(clip.name)?'run':null;
+   if(key&&!actions[key]){actions[key]=mixer.clipAction(clip);actions[key].setLoop(THREE.LoopRepeat,Infinity);}
+  }
+  const direction=Math.random()<.5?-1:1;
+  const npc={root,mixer,actions,activeAction:null,speed:1.05+Math.random()*.38,direction,targetZ:direction>0?block[1]-5:block[0]+5,block,pause:Math.random()*1.4,modelName:template.name};
+  npcAction(npc,'idle',0);pedestrians.push(npc);
+ }
+ console.info('MTA 4 detailed pedestrians spawned:',pedestrians.length,npcTemplates.map(t=>t.name));
+}
+Promise.allSettled(npcAssets.map(asset=>npcLoader.loadAsync(asset.url).then(gltf=>({name:asset.name,scene:gltf.scene,animations:gltf.animations||[]}))))
+ .then(results=>{
+  for(let i=0;i<results.length;i++){const result=results[i];if(result.status==='fulfilled')npcTemplates.push(result.value);else console.warn('Pedestrian model failed:',npcAssets[i].name,result.reason);}
+  spawnPedestrians();
+ });
+function updatePedestrians(dt){
+ for(const npc of pedestrians){
+  npc.mixer.update(dt);
+  if(npc.pause>0){npc.pause-=dt;if(npc.pause<=0)npcAction(npc,'walk');continue;}
+  const remaining=npc.targetZ-npc.root.position.z;
+  if(Math.abs(remaining)<.3){
+   npc.direction*=-1;npc.pause=.7+Math.random()*2.2;
+   npc.targetZ=npc.direction>0?npc.block[1]-5:npc.block[0]+5;
+   npc.root.rotation.y=npc.direction>0?0:Math.PI;
+   npcAction(npc,'idle');
+  }else{
+   npc.root.position.z+=npc.direction*npc.speed*dt;
+   npc.root.rotation.y=npc.direction>0?0:Math.PI;
+  }
+ }
+}
 
 // Small raised planting beds and ornamental grasses.
 function shrub(x,z){
@@ -944,7 +1008,7 @@ let elapsed=0;
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
- updateCharacter(dt);updateVehicle(dt);updateWeapon(dt);updateInteractionPrompt();updateCamera(dt);updateTraffic(dt);
+ updateCharacter(dt);updateVehicle(dt);updateWeapon(dt);updateInteractionPrompt();updateCamera(dt);updateTraffic(dt);updatePedestrians(dt);
  elapsed+=dt;
  if(elapsed>1){elapsed=0;const hour=12+Math.floor(clock.elapsedTime/90)%8;const minute=Math.floor((clock.elapsedTime%90)/1.5)%60;timeLabel.textContent=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+' PM  ·  SUNNY';}
  composer.render();
