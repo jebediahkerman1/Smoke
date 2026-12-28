@@ -1,51 +1,33 @@
-/* SMOKE AI v3 — local associative learning engine.
-   It learns user-taught question/answer pairs and recalls them by similarity.
-   Latin alphabet only. No API, server, pretrained model, or external library. */
+/* SMOKE AI v4 — tiny train-from-scratch CPU language model.
+   A small causal neural next-word predictor. No pretrained weights, APIs, or server. */
 (() => {
-  'use strict';
-  const DB='smoke-ai-local', STORE='brains', KEY='personal-brain-v3';
-  const allowed=/[^A-Za-z .,?!'\-:\n]/g;
-  function clean(value){
-    return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-      .replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(allowed,' ')
-      .replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').trim();
-  }
-  function normalize(value){return clean(value).toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim()}
-  function tokens(value){return normalize(value).split(' ').filter(Boolean)}
-  function openDB(){return new Promise((resolve,reject)=>{const q=indexedDB.open(DB,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(STORE))q.result.createObjectStore(STORE)};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
-  async function load(){const db=await openDB();return new Promise((resolve,reject)=>{const q=db.transaction(STORE,'readonly').objectStore(STORE).get(KEY);q.onsuccess=()=>resolve(q.result||{version:3,examples:[],createdAt:Date.now(),lookups:0});q.onerror=()=>reject(q.error)})}
-  async function save(brain){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(brain,KEY);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error)})}
-  async function reset(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
-  function similarity(a,b){
-    if(a===b)return 1;
-    const aa=tokens(a),bb=tokens(b);if(!aa.length||!bb.length)return 0;
-    const A=new Set(aa),B=new Set(bb);let common=0;for(const t of A)if(B.has(t))common++;
-    const jaccard=common/(A.size+B.size-common);
-    const bigrams=s=>{const out=new Set();for(let i=0;i<s.length-1;i++)out.add(s.slice(i,i+2));return out};
-    const x=bigrams(a),y=bigrams(b);let bi=0;for(const v of x)if(y.has(v))bi++;
-    const dice=(2*bi)/(x.size+y.size||1);
-    return .62*jaccard+.38*dice;
-  }
-  function learn(brain,question,answer){
-    const q=clean(question),a=clean(answer),key=normalize(q);
-    if(!key||!normalize(a))throw Error('Please provide a question and an answer using Latin letters.');
-    const old=brain.examples.find(x=>x.key===key);
-    if(old){old.question=q;old.answer=a;old.updatedAt=Date.now();old.timesTaught=(old.timesTaught||1)+1;return {updated:true,example:old}}
-    const item={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),key,question:q,answer:a,createdAt:Date.now(),timesTaught:1};
-    brain.examples.unshift(item);return {updated:false,example:item};
-  }
-  function think(brain,query){
-    const input=clean(query),key=normalize(input),parts=tokens(input);
-    const candidates=brain.examples.map(item=>({item,score:similarity(key,item.key)})).sort((a,b)=>b.score-a.score).slice(0,5);
-    const best=candidates[0],threshold=.48;
-    brain.lookups=(brain.lookups||0)+1;
-    if(best&&best.score>=.999)return {input,key,parts,candidates,match:best.item,score:best.score,method:'EXACT MEMORY MATCH'};
-    if(best&&best.score>=threshold)return {input,key,parts,candidates,match:best.item,score:best.score,method:'SIMILARITY MEMORY MATCH'};
-    return {input,key,parts,candidates,match:null,score:best?.score||0,method:'NO CONFIDENT MATCH'};
-  }
-  function stats(brain){return {memories:brain.examples.length,lookups:brain.lookups||0,characters:brain.examples.reduce((n,x)=>n+x.question.length+x.answer.length,0),reinforced:brain.examples.reduce((n,x)=>n+(x.timesTaught||1)-1,0)}}
-  function remove(brain,id){brain.examples=brain.examples.filter(x=>x.id!==id)}
-  function exportData(brain){return {format:'SMOKE-LOCAL-BRAIN',version:3,brain}}
-  function importData(data){if(data?.format!=='SMOKE-LOCAL-BRAIN'||data.version!==3||!Array.isArray(data.brain?.examples))throw Error('This is not a compatible SMOKE brain backup.');const b=data.brain;b.examples=b.examples.map(x=>({id:String(x.id),question:clean(x.question),answer:clean(x.answer),key:normalize(x.question),createdAt:x.createdAt||Date.now(),timesTaught:x.timesTaught||1}));b.version=3;return b}
-  window.SMOKEAI={load,save,reset,clean,normalize,learn,think,stats,remove,exportData,importData};
+'use strict';
+const DB='smoke-ai-local',STORE='brains',KEY='personal-brain-v4',H=24,WINDOW=2;
+const clean=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/[^A-Za-z .,?!'\-:\n]/g,' ').replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').trim();
+const tokenize=s=>clean(s).toLowerCase().match(/[a-z]+|[.!?]/g)||[];
+function open(){return new Promise((ok,no)=>{let q=indexedDB.open(DB,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(STORE))q.result.createObjectStore(STORE)};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+async function load(){let d=await open();return new Promise((ok,no)=>{let q=d.transaction(STORE).objectStore(STORE).get(KEY);q.onsuccess=()=>ok(q.result||fresh());q.onerror=()=>no(q.error)})}
+async function save(b){let d=await open();return new Promise((ok,no)=>{let t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(b,KEY);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})}
+async function reset(){let d=await open();return new Promise((ok,no)=>{let t=d.transaction(STORE,'readwrite');t.objectStore(STORE).delete(KEY);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+function fresh(){return {version:4,vocab:[],emb:[],out:[],bias:[],trainedTokens:0,steps:0,loss:0,corpusCount:0,history:[]}}
+function rand(){return (Math.random()-.5)*.16}
+function addWords(b,words){let added=0;for(const w of words){if(b.vocab.includes(w))continue;const n=b.vocab.length;b.vocab.push(w);b.emb.push(Array.from({length:H},rand));b.out.push(Array.from({length:H},rand));b.bias.push(0);added++}return added}
+const softmax=a=>{let m=Math.max(...a),e=a.map(x=>Math.exp(Math.max(-30,x-m))),z=e.reduce((x,y)=>x+y,0)||1;return e.map(x=>x/z)};
+function train(b,text,epochs=4,rate=.045){let toks=tokenize(text);if(toks.length<3)throw Error('Add at least three words so I can learn word patterns.');let added=addWords(b,toks),ids=toks.map(w=>b.vocab.indexOf(w)),totalLoss=0,steps=0;
+for(let ep=0;ep<epochs;ep++){for(let i=0;i<ids.length;i++){let target=ids[i],ctx=[];for(let j=Math.max(0,i-WINDOW);j<i;j++)ctx.push(ids[j]);if(!ctx.length)continue;
+let h=Array(H).fill(0);for(let id of ctx)for(let k=0;k<H;k++)h[k]+=b.emb[id][k]/ctx.length;
+let logits=b.out.map((row,v)=>row.reduce((s,w,k)=>s+w*h[k],b.bias[v]));let p=softmax(logits),pt=Math.max(1e-9,p[target]);totalLoss-=Math.log(pt);
+let grad=p.slice();grad[target]-=1;let gh=Array(H).fill(0);
+for(let v=0;v<b.vocab.length;v++){let g=grad[v];b.bias[v]-=rate*g;for(let k=0;k<H;k++){gh[k]+=g*b.out[v][k];b.out[v][k]-=rate*g*h[k]}}
+for(let id of ctx)for(let k=0;k<H;k++)b.emb[id][k]-=rate*gh[k]/ctx.length;
+steps++;
+}}
+b.trainedTokens+=toks.length;b.steps+=steps;b.loss=totalLoss/Math.max(1,steps);b.corpusCount++;b.history.unshift({date:Date.now(),tokens:toks.length,epochs,loss:b.loss});b.history=b.history.slice(0,20);
+return {tokens:toks.length,unique:b.vocab.length,added,steps,loss:b.loss};}
+function predict(b,context){let ids=tokenize(context).slice(-WINDOW).map(w=>b.vocab.indexOf(w)).filter(i=>i>=0);if(!ids.length||!b.vocab.length)return null;let h=Array(H).fill(0);for(let id of ids)for(let k=0;k<H;k++)h[k]+=b.emb[id][k]/ids.length;let p=softmax(b.out.map((row,v)=>row.reduce((s,w,k)=>s+w*h[k],b.bias[v])));return p.map((prob,id)=>({word:b.vocab[id],prob,id})).sort((a,c)=>c.prob-a.prob)}
+function generate(b,prompt,max=32){let words=tokenize(prompt);if(!words.length)throw Error('Type a prompt using Latin letters.');let generated=[],trace=[];for(let n=0;n<max;n++){let ranked=predict(b,words.join(' '));if(!ranked)break;let pool=ranked.slice(0,Math.min(5,ranked.length));let sum=pool.reduce((s,x)=>s+x.prob,0),r=Math.random()*sum,chosen=pool[pool.length-1];for(let x of pool){r-=x.prob;if(r<=0){chosen=x;break}}trace.push({context:words.slice(-WINDOW).join(' '),top:ranked.slice(0,3),chosen:chosen.word,confidence:chosen.prob});if(chosen.word==='.'||chosen.word==='?'||chosen.word==='!'){generated.push(chosen.word);break}generated.push(chosen.word);words.push(chosen.word)}return {text:generated.join(' ').replace(/\s+([.!?])/g,'$1'),trace,known:!!predict(b,prompt),promptTokens:tokenize(prompt).length}}
+function stats(b){return {vocab:b.vocab.length,tokens:b.trainedTokens,steps:b.steps,loss:b.loss,corpora:b.corpusCount}}
+function exportData(b){return {format:'SMOKE-NEURAL-BRAIN',version:4,brain:b}}
+function importData(d){if(d?.format!=='SMOKE-NEURAL-BRAIN'||d.version!==4||!Array.isArray(d.brain?.vocab))throw Error('Not a compatible SMOKE v4 brain backup.');let b=d.brain;if(b.emb.length!==b.vocab.length||b.out.length!==b.vocab.length)throw Error('Brain data is incomplete.');return b}
+window.SMOKEAI={clean,tokenize,load,save,reset,train,generate,predict,stats,exportData,importData};
 })();
