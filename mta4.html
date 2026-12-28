@@ -136,10 +136,26 @@ function cylinder(parent,rt,rb,h,mat,x,y,z,seg=10){
 }
 function roadStripe(x,z,w,d,mat=whiteLine){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);m.rotation.x=-Math.PI/2;m.position.set(x,.018,z);scene.add(m);return m;}
 box(scene,17,.16,650,roadMat,0,-.05,-100,false);
-box(scene,1.5,.23,650,curbMat,-9.25,.02,-100,false);
-box(scene,1.5,.23,650,curbMat,9.25,.02,-100,false);
-box(scene,4,.18,650,sidewalkMat,-12,.02,-100,false);
-box(scene,4,.18,650,sidewalkMat,12,.02,-100,false);
+// Split boulevard curbs and sidewalks at junctions so the cross streets never cut through them.
+const avenueCuts=[-320,-200,-80,40,160,280];
+for(const side of [-1,1]){
+ let cursor=-425;
+ for(const z of avenueCuts){
+  const start=z-7.3,end=z+7.3;
+  if(start>cursor){const len=start-cursor,mid=(start+cursor)/2;
+   box(scene,1.5,.23,len,curbMat,side*9.25,.02,mid,false);
+  }
+  cursor=end;
+ }
+ if(cursor<225){const len=225-cursor;box(scene,1.5,.23,len,curbMat,side*9.25,.02,(225+cursor)/2,false);}
+ cursor=-425;
+ for(const z of avenueCuts){
+  const start=z-9.5,end=z+9.5;
+  if(start>cursor){const len=start-cursor,mid=(start+cursor)/2;box(scene,4,.18,len,sidewalkMat,side*12,.02,mid,false);}
+  cursor=end;
+ }
+ if(cursor<225){box(scene,4,.18,225-cursor,sidewalkMat,side*12,.02,(225+cursor)/2,false);}
+}
 box(scene,9,.12,650,grassMat,-18,.0,-100,false);
 box(scene,9,.12,650,grassMat,18,.0,-100,false);
 for(let z=-410;z<220;z+=24){roadStripe(-.12,z, .13,11,yellowLine);roadStripe(.12,z,.13,11,yellowLine);}
@@ -148,11 +164,58 @@ for(let z=-410;z<220;z+=17){roadStripe(-5.6,z, .11,7);roadStripe(5.6,z,.11,7);}
 const crossRoadMat=new THREE.MeshStandardMaterial({color:0x343b3d,roughness:.96});
 for(const z of [-320,-200,-80,40,160,280]){
  box(scene,340,.17,13,crossRoadMat,0,-.045,z,false);
- box(scene,340,.12,.22,curbMat,0,.025,z-6.7,false);box(scene,340,.12,.22,curbMat,0,.025,z+6.7,false);
+ // Curbs stop at the boulevard instead of crossing its asphalt.
+ for(const side of [-1,1]){
+  box(scene,160,.12,.22,curbMat,side*90,.025,z-6.7,false);box(scene,160,.12,.22,curbMat,side*90,.025,z+6.7,false);
+  box(scene,77.5,.1,2.2,sidewalkMat,side*53.75,.015,z+side*8.2,false);
+ }
  for(let x=-165;x<170;x+=18)roadStripe(x,z,.12,5,whiteLine);
  for(let x=-165;x<165;x+=13)box(scene,4,.025,.12,yellowLine,x,.055,z,false);
- for(const side of [-1,1])box(scene,340,.1,2.2,sidewalkMat,0,.015,z+side*8.2,false);
+ // Four corner landing pads join the two sidewalk directions without overlapping.
+ for(const sx of [-1,1])for(const sz of [-1,1])box(scene,5,.1,2.2,sidewalkMat,sx*12.5,.015,z+sz*8.2,false);
 }
+
+// Curved connector roads at the edge of the district. Each road is a smooth ribbon,
+ // with separate curb and sidewalk ribbons that stop cleanly before junctions.
+function makeRoadRibbon(curve,width,material,y,offset=0,t0=0,t1=1,segments=64){
+ const positions=[],uvs=[],indices=[];
+ for(let i=0;i<=segments;i++){
+  const t=t0+(t1-t0)*i/segments,p=curve.getPointAt(t),tan=curve.getTangentAt(t);
+  const nx=tan.z,nz=-tan.x,cx=p.x+nx*offset,cz=p.z+nz*offset;
+  positions.push(cx-nx*width/2,y,cz-nz*width/2,cx+nx*width/2,y,cz+nz*width/2);
+  uvs.push(0,i/segments*8,1,i/segments*8);
+  if(i<segments){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,material);mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh);return mesh;
+}
+const curvedRoads=[];
+for(const side of [-1,1]){
+ const curve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(side*112,-.02,-80),
+  new THREE.Vector3(side*145,-.02,-72),
+  new THREE.Vector3(side*160,-.02,-45),
+  new THREE.Vector3(side*160,-.02,-20),
+  new THREE.Vector3(side*145,-.02,10),
+  new THREE.Vector3(side*112,-.02,40)
+ ]);
+ curvedRoads.push(curve);
+ makeRoadRibbon(curve,11,crossRoadMat,-.035,0,0,1,72);
+ for(const offset of [-7.35,7.35]){
+  makeRoadRibbon(curve,3.2,sidewalkMat,.015,offset,.09,.91,58);
+  makeRoadRibbon(curve,.32,curbMat,.07,offset>0?5.7:-5.7,.09,.91,58);
+ }
+ for(let t=.08;t<.92;t+=.075){
+  const p=curve.getPointAt(t),tan=curve.getTangentAt(t);
+  const mark=box(scene,3.5,.025,.13,yellowLine,p.x,.055,p.z,false);
+  mark.rotation.y=Math.atan2(tan.x,tan.z);
+ }
+}
+// A few short crosswalk bars make the junctions read as pedestrian crossings.
+for(const z of [-320,-200,-80,40,160,280]){
+ for(const x of [-1,1])for(let k=0;k<5;k++)box(scene,.75,.025,3.8,whiteLine,x*(10+k*1.35),.06,z-5.8,false);
+}
+
 for(let z=-390;z<160;z+=75){
  for(let x of [-1,1]){const crack=new THREE.Mesh(new THREE.PlaneGeometry(.018,3+Math.random()*3),new THREE.MeshBasicMaterial({color:0x171c1d,transparent:true,opacity:.65}));crack.rotation.x=-Math.PI/2;crack.rotation.z=(Math.random()-.5)*.3;crack.position.set(x*(2+Math.random()*4),.025,z+Math.random()*20);scene.add(crack);}
 }
@@ -423,6 +486,40 @@ box(interiorRoot,3.4,1.9,.18,metalMat,0,2.1,17.55,false);box(interiorRoot,3.1,1.
 box(interiorRoot,5.4,.85,2.6,darkWood,7,.48,5,false);box(interiorRoot,5.1,.18,2.4,new THREE.MeshStandardMaterial({color:0xd5d0c2}),7,.98,5,false);
 box(interiorRoot,4.5,.55,2.1,fabric,6.7,.45,-1,false);box(interiorRoot,5.8,.12,3.6,darkWood,-7,.9,2,false);
 for(let i=0;i<3;i++)box(interiorRoot,.12,.12,2.8,metalMat,-9.6+i*2.4,1.2,2,false);
+
+// Original low-poly Pacific Vista traffic cars with animated wheels and route-following.
+const trafficCars=[];
+const tireMat=new THREE.MeshStandardMaterial({color:0x171a1b,roughness:.95});
+const rimMat=new THREE.MeshStandardMaterial({color:0x9ca4a5,metalness:.78,roughness:.3});
+const headlampMat=new THREE.MeshStandardMaterial({color:0xffe8b8,emissive:0xffd58a,emissiveIntensity:.75,roughness:.25});
+const tailLampMat=new THREE.MeshStandardMaterial({color:0x9c2520,emissive:0x7e120d,emissiveIntensity:.4});
+const carGlass=new THREE.MeshPhysicalMaterial({color:0x253b43,metalness:.35,roughness:.18,clearcoat:.9});
+function makeTrafficCar(color,route,speed,progress){
+ const root=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.38,roughness:.3,clearcoat:.8});
+ box(root,2.15,.72,4.25,paint,0,.82,0,false);
+ box(root,1.72,.86,2.1,paint,0,1.55,-.12,false);
+ box(root,1.62,.7,1.92,carGlass,0,1.58,-.1,false);
+ box(root,.72,.12,.08,headlampMat,-.67,.9,2.14,false);box(root,.72,.12,.08,headlampMat,.67,.9,2.14,false);
+ box(root,.52,.18,.08,tailLampMat,-.7,.9,-2.14,false);box(root,.52,.18,.08,tailLampMat,.7,.9,-2.14,false);
+ const wheels=[];
+ for(const x of [-1.12,1.12])for(const z of [-1.35,1.35]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.24,12),tireMat);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.48,z);wheel.castShadow=true;root.add(wheel);wheels.push(wheel);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.255,10),rimMat);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);root.add(hub);
+ }
+ scene.add(root);trafficCars.push({root,route,speed,progress,wheels});
+}
+const boulevardRoutes=[new THREE.CatmullRomCurve3([new THREE.Vector3(-3.2,0,225),new THREE.Vector3(-3.2,0,-100),new THREE.Vector3(-3.2,0,-425)]),new THREE.CatmullRomCurve3([new THREE.Vector3(3.2,0,-425),new THREE.Vector3(3.2,0,-100),new THREE.Vector3(3.2,0,225)])];
+for(let i=0;i<6;i++)makeTrafficCar([0x426b80,0xc7c2b4,0x9a4334,0x242a30,0xb8a36f,0x526b52][i],boulevardRoutes[i%2],.035+i*.002,(i*.167)%1);
+for(let i=0;i<2;i++)makeTrafficCar(i?0xd2d0c8:0x344b68,curvedRoads[i],.025,i?.68:.18);
+function updateTraffic(dt){
+ for(const car of trafficCars){
+  car.progress=(car.progress+car.speed*dt)%1;
+  const p=car.route.getPointAt(car.progress),t=car.route.getTangentAt(car.progress);
+  car.root.position.set(p.x,.02,p.z);car.root.rotation.y=Math.atan2(t.x,t.z);
+  for(const wheel of car.wheels)wheel.rotation.x+=car.speed*dt*95;
+ }
+}
+
 // Camera and responsive on-foot controller.
 let yaw=0,pitch=.12,cameraDistance=7.2,locked=false;
 let interiorMode=false,inCutscene=false;
@@ -501,7 +598,7 @@ let elapsed=0;
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
- updateCharacter(dt);updateInteractionPrompt();updateCamera(dt);
+ updateCharacter(dt);updateInteractionPrompt();updateCamera(dt);updateTraffic(dt);
  elapsed+=dt;
  if(elapsed>1){elapsed=0;const hour=12+Math.floor(clock.elapsedTime/90)%8;const minute=Math.floor((clock.elapsedTime%90)/1.5)%60;timeLabel.textContent=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+' PM  ·  SUNNY';}
  composer.render();
