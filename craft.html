@@ -1077,7 +1077,8 @@ function finishInitialLoading(){
 let worldGenerationVersion=0;
 const activeChunkTasks=[];
 function processChunkQueue(dt){
- const MAX_PARALLEL_CHUNKS=2;
+ // One active generator avoids competing chunk jobs; spend a small time slice on it each frame.
+ const MAX_PARALLEL_CHUNKS=1;
  if(!chunkQueue.length&&initialLoading&&initialChunkPending.size&&activeChunkTasks.length===0){for(const key of initialChunkPending){const [cx,cz]=key.split(',').map(Number);enqueueChunk(cx,cz,true)}}
  const pcx=Math.floor(player.x/CHUNK_SIZE),pcz=Math.floor(player.z/CHUNK_SIZE);
  while(activeChunkTasks.length<MAX_PARALLEL_CHUNKS&&chunkQueue.length){
@@ -1086,12 +1087,14 @@ function processChunkQueue(dt){
   try{activeChunkTasks.push({item,key,task:generateChunk(item.cx,item.cz)})}
   catch(error){console.error('SMOKEBLOCKS chunk generation failed:',key,error);worldGeneratingChunk=false;unloadChunk(key);if(item.attempts<2){item.attempts++;queuedChunks.add(key);chunkQueue.push(item)}else{initialChunkPending.delete(key);toast('A chunk failed after 3 attempts. Check the browser console')}}
  }
- const frameStart=performance.now(),frameBudget=performanceMode?5:9;
+ // Incremental streaming: 4 columns per frame on low-power mode, up to 6 otherwise.
+ // Stop at the frame budget so terrain work cannot monopolize rendering or input.
+ const frameStart=performance.now(),frameBudget=performanceMode?5:8,maxSteps=performanceMode?4:6;
  for(let i=activeChunkTasks.length-1;i>=0;i--){
   const current=activeChunkTasks[i],{item,key}=current;
   try{
    let finished=false,steps=0;
-   while(steps<1&&(steps===0||performance.now()-frameStart<frameBudget)){const result=current.task.next();steps++;if(result.done){finished=true;break}}
+   while(steps<maxSteps&&performance.now()-frameStart<frameBudget){const result=current.task.next();steps++;if(result.done){finished=true;break}}
    if(!finished)continue;
    const success=generatedChunks.has(key)&&(blocksByChunk.get(key)?.size||0)>0&&((chunkGroups.get(key)?.children.length)||0)>0;
    activeChunkTasks.splice(i,1);
@@ -1144,7 +1147,9 @@ function generateWorld(seedValue,restorePosition=null){
  yaw=Math.PI;pitch=-0.32;
  camera.position.set(player.x,player.y+(crouching?0.95:1.5),player.z);
  camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);
- initialLoading=true;initialChunkDone=0;initialChunkPending.clear();initialChunkTotal=0;const startupRadius=0; // Only the spawn chunk is blocking; nearby terrain streams in immediately afterward.for(let dz=-startupRadius;dz<=startupRadius;dz++)for(let dx=-startupRadius;dx<=startupRadius;dx++)if(dx*dx+dz*dz<=startupRadius*startupRadius)initialChunkTotal++;chunkLoadClock=0;
+ initialLoading=true;initialChunkDone=0;initialChunkPending.clear();initialChunkTotal=0;const startupRadius=2; // Prioritize the 13 chunks nearest spawn before treating the world as ready.
+ for(let dz=-startupRadius;dz<=startupRadius;dz++)for(let dx=-startupRadius;dx<=startupRadius;dx++)if(dx*dx+dz*dz<=startupRadius*startupRadius)initialChunkTotal++;
+ chunkLoadClock=0;
  $('loadingScreen').style.display='grid';updateLoadingScreen();
  // Build the player's immediate surroundings first so the world is never an empty sky.
  try{
