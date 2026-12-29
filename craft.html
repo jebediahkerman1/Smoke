@@ -389,17 +389,17 @@ $('skinTemplateButton').addEventListener('click',()=>{
 });
 
 
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);let performanceMode=(()=>{try{return localStorage.getItem('smokeblocks-performance-mode')!=='off'}catch(e){return true}})();let adaptivePixelRatio=Math.min(devicePixelRatio,performanceMode ? 0.48 : 0.85);renderer.setPixelRatio(adaptivePixelRatio);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.info.autoReset=true;root.appendChild(renderer.domElement);let washedOutMode=(()=>{try{return localStorage.getItem('smokeblocks-washed-out-mode')==='on'}catch(e){return false}})();let washedOutSaturation=(()=>{try{const saved=localStorage.getItem('smokeblocks-washed-out-saturation');return saved===null?60:Math.max(0,Math.min(100,Number(saved)||0))}catch(e){return 60}})();function applyWashedOutMode(){renderer.domElement.style.filter=washedOutMode?'saturate('+(washedOutSaturation/100)+') contrast(.98) brightness(1.015)':'none'}applyWashedOutMode();
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);let performanceMode=(()=>{try{return localStorage.getItem('smokeblocks-performance-mode')!=='off'}catch(e){return true}})();let adaptivePixelRatio=Math.min(window.devicePixelRatio||1,performanceMode?1:1.5);renderer.setPixelRatio(adaptivePixelRatio);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.info.autoReset=true;root.appendChild(renderer.domElement);let washedOutMode=(()=>{try{return localStorage.getItem('smokeblocks-washed-out-mode')==='on'}catch(e){return false}})();let washedOutSaturation=(()=>{try{const saved=localStorage.getItem('smokeblocks-washed-out-saturation');return saved===null?60:Math.max(0,Math.min(100,Number(saved)||0))}catch(e){return 60}})();function applyWashedOutMode(){renderer.domElement.style.filter=washedOutMode?'saturate('+(washedOutSaturation/100)+') contrast(.98) brightness(1.015)':'none'}applyWashedOutMode();
 // Adaptive resolution protects frame rate on weaker GPUs while retaining full detail when performance allows.
 let perfSampleTime=0,perfFrames=0,perfFps=60,perfAdjustClock=0;
 function updateAdaptiveResolution(frameDelta){
  perfSampleTime+=frameDelta;perfFrames++;perfAdjustClock+=frameDelta;
  if(perfSampleTime>=1){perfFps=perfFrames/perfSampleTime;perfFrames=0;perfSampleTime=0}
  if(perfAdjustClock<1.5)return;perfAdjustClock=0;
- const cap=Math.min(devicePixelRatio,1.25),floor=0.25;
- // Aim for a high-refresh 240 FPS experience. Lower render resolution when
- // frame time is too high; restore detail gradually when the target is met.
- const target=perfFps<220?Math.max(floor,adaptivePixelRatio-0.08):perfFps>=238?Math.min(cap,adaptivePixelRatio+0.035):adaptivePixelRatio;
+ const cap=Math.min(window.devicePixelRatio||1,performanceMode?1:1.5),floor=0.65;
+ // Keep the game at native or near-native resolution. Only reduce render
+ // resolution when sustained performance drops below a playable frame rate.
+ const target=perfFps<50?Math.max(floor,adaptivePixelRatio-0.08):perfFps>=58?Math.min(cap,adaptivePixelRatio+0.04):adaptivePixelRatio;
  if(Math.abs(target-adaptivePixelRatio)>.02){adaptivePixelRatio=target;renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight,false)}
 }
 window.smokePerf=()=>({fps:Math.round(perfFps),pixelRatio:+adaptivePixelRatio.toFixed(2),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,chunks:chunkGroups.size,blocks:blocks.size});
