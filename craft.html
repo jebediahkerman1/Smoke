@@ -294,6 +294,8 @@ function applyUploadedSkin(dataUrl,save=true){
  const img=new Image();img.onload=()=>{if(img.width!==64||img.height!==64){toast('Skin must be a standard 64×64 Minecraft PNG');return}
   const texture=new THREE.Texture(img);texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;
   uploadedSkinTexture=texture;for(const part of playerBodyParts){part.material.map=texture;part.material.color.set(0xffffff);part.material.needsUpdate=true}
+  // Uploaded Minecraft skins already contain the face, hair, and footwear pixels. Hide the fallback overlays so they do not cover Steve's eyes or duplicate skin details.
+  bodyHair2D.visible=false;bodyEyes2D.visible=false;bodyRightShoe2D.visible=false;bodyLeftShoe2D.visible=false;
   if(save){try{localStorage.setItem('smokeblocks-uploaded-skin',dataUrl)}catch(e){toast('Skin applied, but browser storage is full')}}toast('Minecraft skin applied to your character');
  };img.onerror=()=>toast('Could not read that PNG skin');img.src=dataUrl;
 }
