@@ -160,9 +160,13 @@ function trainStep(m){
   else if(a.seen&&a.seen.age<8){a.seen.age++;target=a.seen}
   else {a.seen=null;target=live.sort((x,y)=>distance(a,x)-distance(a,y))[0]}
   if(target&&distance(a,target)<=1){const caught=live.find(h=>distance(a,h)<=1);if(caught){caught.alive=false;m.hiders--;m.caught++;continue}}
-  const opts=dirs.map(([dx,dy])=>({x:a.x+dx,y:a.y+dy})).filter(p=>free(p.x,p.y,a));
-  if(opts.length){opts.sort((p,q)=>distance(p,target)-distance(q,target));const best=opts[0];a.x=best.x;a.y=best.y}
-  const caught=live.find(h=>distance(a,h)<=1);if(caught){caught.alive=false;m.hiders--;m.caught++}
+  // Seekers get a second pursuit step: two coordinated searchers should be able to close distance.
+  for(let stride=0;stride<2;stride++){
+   const opts=dirs.map(([dx,dy])=>({x:a.x+dx,y:a.y+dy})).filter(p=>free(p.x,p.y,a));
+   if(!opts.length)break;
+   opts.sort((p,q)=>distance(p,target)-distance(q,target));const best=opts[0];a.x=best.x;a.y=best.y;
+   const caught=live.find(h=>h.alive&&distance(a,h)<=1);if(caught){caught.alive=false;m.hiders--;m.caught++;break}
+  }
  }
  m.turn++;
  if(m.hiders===0){m.done=true;m.winner='SEEKERS'}
