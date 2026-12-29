@@ -452,7 +452,27 @@ function pixelTexture(name,base){
  const rgb=[(base>>16)&255,(base>>8)&255,base&255];g.fillStyle='#'+base.toString(16).padStart(6,'0');g.fillRect(0,0,16,16);
  let seed= name.split('').reduce((a,ch)=>a+ch.charCodeAt(0),17);
  for(let i=0;i<100;i++){seed=(seed*9301+49297)%233280;const v=(seed/233280-.5)*54;const col=rgb.map(x=>Math.max(0,Math.min(255,Math.round(x+v))));g.fillStyle='rgb('+col.join(',')+')';const x=(seed*7|0)%16,y=(seed*13|0)%16;g.fillRect(x,y,1+(seed%3|0),1+(seed%2|0));}
- if(name==='Grass'){g.fillStyle='#4b9234';for(let i=0;i<16;i+=3)g.fillRect(i,0,2,2)}
+ const paintRows=(rows,palette)=>{g.clearRect(0,0,16,16);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const key=rows[y]?.[x];if(key&&palette[key]){g.fillStyle=palette[key];g.fillRect(x,y,1,1)}}};
+ if(name==='Grass'){
+  paintRows([
+   '0122101211022010','1221012210121120','2210122012210121','1022121012211202',
+   '2120122121012210','1202210122121012','2012122010122121','1221012212201012',
+   '2101221012212010','0122120121022121','2210122101221012','1021202210122120',
+   '2122010122121012','1201221201212210','2010212210122012','1221201022120121'
+  ],{'0':'#315d27','1':'#477b32','2':'#5b913b','3':'#6da64a','4':'#83b653'});
+  // Tiny brighter grass flecks give the top a natural, clustered look.
+  g.fillStyle='#9acb61';g.fillRect(3,2,1,1);g.fillRect(12,5,1,1);g.fillRect(7,11,1,1);g.fillRect(14,14,1,1);
+ }
+ if(name==='Dirt'){
+  paintRows([
+   '0112011012101101','1201120110121012','2011012101201101','1120101211012010',
+   '0211012011012101','1102101101201120','2011012101120101','1021101201102101',
+   '1101201012011012','2010112011012010','0121011021101201','1102011012011012',
+   '2011012010121101','1012101101201012','1201101201102101','0112011012011010'
+  ],{'0':'#4b301f','1':'#68452c','2':'#805537','3':'#91613a','4':'#a77749'});
+  g.fillStyle='#b17c4d';g.fillRect(5,3,1,1);g.fillRect(13,8,1,1);g.fillRect(2,12,1,1);
+  g.fillStyle='#3d291e';g.fillRect(9,5,1,2);g.fillRect(4,10,2,1);g.fillRect(14,14,1,1);
+ }
  if(name.includes('Ore')){
   const oreColors={
    Coal:['#24272a','#111315'],Iron:['#d6b49a','#f0d7c3'],Copper:['#d77b4b','#f2a06b'],Gold:['#f6d34b','#fff09a'],Redstone:['#c92828','#ff5555'],Lapis:['#2856c7','#5687f4'],Diamond:['#36d5d0','#9afff3'],Emerald:['#20a64b','#72ef79']
@@ -482,7 +502,7 @@ function pixelTexture(name,base){
  const tex=new THREE.CanvasTexture(cv);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.colorSpace=THREE.SRGBColorSpace;return tex;
 }
 const materials={},logMaterials={};defs.forEach(([n,color])=>{const map=pixelTexture(n,color);materials[n]=new THREE.MeshLambertMaterial({map});if(n.endsWith('Log')){const bark=pixelTexture(n+' Bark',color),end=pixelTexture(n+' End',color);logMaterials[n]=[new THREE.MeshLambertMaterial({map:bark}),new THREE.MeshLambertMaterial({map:bark}),new THREE.MeshLambertMaterial({map:end}),new THREE.MeshLambertMaterial({map:end}),new THREE.MeshLambertMaterial({map:bark}),new THREE.MeshLambertMaterial({map:bark})]}});
-const grassSideTexture=pixelTexture('Grass Side',0x8a5a36);{const c=grassSideTexture.image.getContext('2d');c.fillStyle='#579b37';c.fillRect(0,0,16,4);c.fillStyle='#62ad3e';c.fillRect(0,0,16,2);for(let x=0;x<16;x+=4){c.fillStyle=x%8?'#579b37':'#4b9234';c.fillRect(x,3,2,2)}grassSideTexture.needsUpdate=true}
+const grassSideTexture=pixelTexture('Grass Side',0x8a5a36);{const c=grassSideTexture.image.getContext('2d');c.clearRect(0,0,16,16);const rows=['2223222322232223','2332233223322332','2223222322232223','2322232223222322','1112111211121112','1211121112111211','2111211121112111','1121112111211121','1211211121112112','2111121112111211','1121112111211121','1211121112111211','2111211121112111','1121112111211121','1211121112111211','2111121112111211'];const p={'1':'#68452c','2':'#477b32','3':'#5b913b'};for(let y=0;y<16;y++)for(let x=0;x<16;x++){c.fillStyle=p[rows[y][x]];c.fillRect(x,y,1,1)}c.fillStyle='#315d27';c.fillRect(2,4,2,1);c.fillRect(11,3,1,2);c.fillStyle='#805537';c.fillRect(5,5,2,1);c.fillRect(13,7,1,2);grassSideTexture.needsUpdate=true}
 const grassBlockMaterials=[materials['Grass'],materials['Grass'],materials['Grass'],materials['Dirt'],materials['Grass'],materials['Grass']];
 grassBlockMaterials[0]=grassBlockMaterials[1]=grassBlockMaterials[4]=grassBlockMaterials[5]=new THREE.MeshLambertMaterial({map:grassSideTexture});
 const dirtMenuTexture=materials['Dirt'].map.image.toDataURL();for(const id of ['loadingScreen']){const panel=document.getElementById(id);panel.style.backgroundColor='#8a5a36';panel.style.backgroundImage='url('+dirtMenuTexture+')';panel.style.backgroundRepeat='repeat';panel.style.backgroundSize='64px 64px';panel.style.imageRendering='pixelated'}
