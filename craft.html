@@ -347,7 +347,7 @@ function updatePlayerBody(){
   camera.position.set(player.x,player.y+(crouching?.95:1.5),player.z);camera.rotation.set(pitch,yaw,0);return;
  }
  playerBody.position.set(player.x,player.y+playerAnim.bob*.12*(1-c),player.z);
- playerAnim.bodyYaw=dampAngle(playerAnim.bodyYaw,Math.PI-yaw,14,dt);
+ playerAnim.bodyYaw=dampAngle(playerAnim.bodyYaw,Math.PI+yaw,14,dt);
  playerBody.rotation.y=playerAnim.bodyYaw;
  playerBody.scale.y=1-c*.27;
  const swimWave=Math.sin(now*.0038);
