@@ -50,12 +50,14 @@ function nearbyObject(a){return objects.filter(o=>!o.locked&&dist(a,o)===1).sort
 function chooseMove(a,target){let direct=target&&bfs(a,target);if(direct)return direct;let opts=dirs.map(([dx,dy])=>({x:a.x+dx,y:a.y+dy})).filter(p=>inside(p.x,p.y)&&!blocked(p.x,p.y));if(!opts.length)return null;if(a.team==='hide'){const seekers=agents.filter(x=>x.team==='seek'&&x.alive);return opts.sort((p,q)=>Math.min(...seekers.map(s=>dist(q,s)))-Math.min(...seekers.map(s=>dist(p,s))))[0]}return opts[Math.floor(Math.random()*opts.length)]}
 function nearestTarget(a){let seen=agents.filter(b=>b.team!=='seek'&&b.alive&&canSee(a,b));if(seen.length){a.seen={x:seen[0].x,y:seen[0].y,age:0};return seen.sort((x,y)=>dist(a,x)-dist(a,y))[0]}if(a.seen&&a.seen.age<7){a.seen.age++;return a.seen}a.seen=null;return null}
 function moveObject(a,o){let dx=Math.sign(a.x-o.x),dy=Math.sign(a.y-o.y);if(Math.abs(dx)>Math.abs(dy))dy=0;else dx=0;let nx=o.x+dx,ny=o.y+dy;if(!inside(nx,ny)||occupied(nx,ny,o))return false;o.x=nx;o.y=ny;return true}
+function pushWallForTarget(a,target){if(!target)return null;const adjacent=objects.filter(o=>!o.locked&&dist(a,o)===1);for(const o of adjacent){const old={x:o.x,y:o.y};const candidates=dirs.map(([dx,dy])=>({x:o.x+dx,y:o.y+dy})).filter(p=>inside(p.x,p.y)&&!occupied(p.x,p.y,o));let best=null;for(const p of candidates){o.x=p.x;o.y=p.y;const route=bfs(a,target);if(route){best={x:p.x,y:p.y,step:route};break}}o.x=old.x;o.y=old.y;if(best){o.x=best.x;o.y=best.y;return {object:o,step:best.step}}}return null}
 function brainSay(a,observation,action){if(!brain)return;let sentence=a.team==='hide'?'Hiders avoid seekers and push long walls and short walls to create cover or block paths.':'Seekers search corridors, push long and short walls out of blocked routes, and investigate hider sightings.';try{SMOKEAI.learn(brain,sentence);SMOKEAI.save(brain);let r=SMOKEAI.respond(brain,observation);lastDecision=r;$('brain').innerHTML=['INPUT','MEMORY','PLAN','ACTION','LEARN'].map((n,i)=>'<div class="node">'+n+'<span>'+(['seen','stored','route','move','saved'][i])+'</span></div>').join('');$('thought').textContent=a.name+' · '+observation+' Decision: '+action+'. SMOKE AI memory: '+SMOKEAI.stats(brain).facts+' learned facts. '+(r.answer||'');}catch(e){$('thought').textContent='SMOKE AI brain unavailable: '+e.message}}
 function act(a){
  if(!a.alive)return;
  if(a.team==='seek'){
   const target=nearestTarget(a);
   if(target&&target.id!==undefined&&dist(a,target)<=1){target.alive=false;log(a.name+' caught '+target.name+'!');brainSay(a,'I can see a hider next to me.','tag the hider');return}
+  const pushed=target?pushWallForTarget(a,target):null;if(pushed){log(a.name+' deliberately pushed '+pushed.object.type+' out of the route.');brainSay(a,'A movable wall blocks my route to the hider. I should push it into a free neighboring cell, then continue pursuing.','push '+pushed.object.type+' to clear the route');a.x=pushed.step.x;a.y=pushed.step.y;return}
   const obj=nearbyObject(a);
   if(obj){if(!obj.locked&&Math.random()<.12){obj.locked=true;log(a.name+' permanently locked a '+obj.type+'.');brainSay(a,'I am blocking this route permanently.','lock nearby '+obj.type);return}
    if(Math.random()<.34&&moveObject(a,obj)){log(a.name+' pushed a '+obj.type+' to '+obj.x+','+obj.y+'.');brainSay(a,'A '+obj.type+' blocks my route.','push obstacle');return}
@@ -161,6 +163,15 @@ function trainStep(m){
   else if(a.seen&&a.seen.age<8){a.seen.age++;target=a.seen}
   else {a.seen=null;target=live.sort((x,y)=>distance(a,x)-distance(a,y))[0]}
   if(target&&distance(a,target)<=1){const caught=live.find(h=>distance(a,h)<=1);if(caught){caught.alive=false;m.hiders--;m.caught++;continue}}
+  // Teach seekers to physically clear a blocked route: push an adjacent movable wall sideways, then pursue through the opening.
+  const adjacentWalls=m.objects.filter(o=>!o.locked&&distance(a,o)===1);
+  for(const wall of adjacentWalls){
+   const old={x:wall.x,y:wall.y};let pushed=false;
+   const pushDirs=dirs.map(([dx,dy])=>({x:wall.x+dx,y:wall.y+dy})).filter(p=>free(p.x,p.y,a));
+   for(const p of pushDirs){wall.x=p.x;wall.y=p.y;const opening=dirs.map(([dx,dy])=>({x:a.x+dx,y:a.y+dy})).filter(q=>free(q.x,q.y,a)).sort((u,v)=>distance(u,target)-distance(v,target))[0];if(opening&&distance(opening,target)<distance(a,target)){pushed=true;break}wall.x=old.x;wall.y=old.y}
+   if(pushed){if(brain){try{SMOKEAI.learn(brain,'When a wall blocks pursuit, push the unlocked wall into a free neighboring cell to open a route, then move through the opening.');}catch(e){}}break}
+   wall.x=old.x;wall.y=old.y;
+  }
   // Seekers get a second pursuit step: two coordinated searchers should be able to close distance.
   for(let stride=0;stride<2;stride++){
    const opts=dirs.map(([dx,dy])=>({x:a.x+dx,y:a.y+dy})).filter(p=>free(p.x,p.y,a));
