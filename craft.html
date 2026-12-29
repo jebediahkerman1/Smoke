@@ -1204,7 +1204,7 @@ function buildMenuPreview(){
    foliage.push([x+dx+.5,crownY+dy+.5,z+dz+.5]);
   }
  }
- addBatch('Logs',trunk,materials['Oak Log']);
+ addBatch('Logs',trunk,logMaterials['Oak Log']||materials['Oak Log']);
  addBatch('Leaves',foliage,materials.Leaves);
  // Tall grass patches add detail without creating thousands of separate objects.
  const grassGeo=blockGeometries['Tall Grass']||cube;
