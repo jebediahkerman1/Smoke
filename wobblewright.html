@@ -85,8 +85,38 @@ function child(A,B){
   const m=(v,d,a,b)=>clamp(Math.random()<.25?v+R(-d,d):v,a,b);
   return {f:m(A.f,.02,.03,.18),a:A.a.map((v,i)=>m(Math.random()<.5?v:B.a[i],.12,0,.5)),h:A.h.map((v,i)=>m(Math.random()<.5?v:B.h[i],1,-20,20))};
 }
+function motorScore(s){
+  const human=$('preset').value==='human' && body.n.length>=16;
+  if(!human)return travel(s);
+  const head=0,shoulder=1,hip=3,leftFoot=12,rightFoot=15;
+  let upright=0,grounded=0,alternations=0,last=-1,leftTime=0,rightTime=0,armMotion=0;
+  let prevL=s.p[6].y,prevR=s.p[9].y;
+  for(let t=0;t<600;t++){
+    step(s);
+    const p=s.p;
+    const torsoAngle=Math.abs(Math.atan2(p[hip].x-p[shoulder].x,p[hip].y-p[shoulder].y));
+    upright+=Math.max(0,1-torsoAngle/1.35);
+    const floorL=ground(p[leftFoot].x)-7,floorR=ground(p[rightFoot].x)-7;
+    const l=p[leftFoot].y>=floorL-5,r=p[rightFoot].y>=floorR-5;
+    if(l)leftTime++;if(r)rightTime++;
+    const stance=l&&!r?0:r&&!l?1:-1;
+    if(stance!==-1&&last!==-1&&stance!==last)alternations++;
+    if(stance!==-1)last=stance;
+    if(l||r)grounded++;
+    armMotion+=Math.abs(p[6].y-prevL)+Math.abs(p[9].y-prevR);
+    prevL=p[6].y;prevR=p[9].y;
+  }
+  const distance=travel(s);
+  const uprightScore=upright/600;
+  const contactScore=grounded/600;
+  const alternationScore=Math.min(1,alternations/8);
+  const balanceScore=1-Math.min(1,Math.abs(leftTime-rightTime)/600);
+  const headHeight=Math.max(0,Math.min(1,(ground(p[head].x)-p[head].y)/170));
+  const armScore=Math.min(1,armMotion/180);
+  return distance*0.55+uprightScore*2.2+contactScore*1.4+alternationScore*1.2+balanceScore*0.5+headHeight*0.8+armScore*0.25;
+}
 function generation(){
-  const scored=pop.map(g=>{const s=spawn(g);for(let i=0;i<600;i++)step(s);return{g,d:travel(s)}}).sort((a,b)=>b.d-a.d);
+  const scored=pop.map(g=>{const s=spawn(g);const d=motorScore(s);return{g,d}}).sort((a,b)=>b.d-a.d);
   gen++;
   if(!best||scored[0].d>best.d)best={...scored[0],gen};
   trail.push(best.d);
