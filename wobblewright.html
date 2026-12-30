@@ -25,7 +25,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id="msg" role="status"></div>
 <main><canvas id="c"></canvas></main>
 <nav id="build">
-<button id="sandbox">Sandbox mode</button><button data-t="bone">Bone</button><button data-t="muscle">Muscle</button><button data-t="move">Move</button><button data-t="erase">Erase</button>
+<button id="sandbox">Sandbox mode</button><select id="preset" aria-label="Creature preset"><option value="human">Human</option><option value="example">Walker</option><option value="worm">Worm</option><option value="ring">Ring</option><option value="quadruped">Quadruped</option></select><button id="loadPreset">Load preset</button><button data-t="bone">Bone</button><button data-t="muscle">Muscle</button><button data-t="move">Move</button><button data-t="erase">Erase</button>
 <button id="undo">Undo</button><button id="clear">Clear</button><button id="ex">Example</button>
 <button class="go" id="train">Train the AI</button></nav>
 <nav id="sandboxbar" hidden><button id="sandboxBack">Back to builder</button><button id="anchorTool" aria-pressed="false">Anchor joints</button><button id="controlTool" aria-pressed="true">Control joints</button><button id="physics" aria-pressed="true">Pause physics</button><button id="resetSandbox">Reset pose</button><span style="padding:4px 8px">Drag joints to puppet the creature.</span></nav>
@@ -36,7 +36,14 @@ let W,H,S,tool='bone',body={n:[],b:[],m:[],a:[]},hist=[],drag=null,pick=null,mod
 let pop,gen,best,show,land=0,trail=[],fast=false,job=0;
 const ground=p=>land==1?(p>150?-9*(1+Math.sin(p/38)):0):land==2?-Math.max(0,p-120)*.12:0;
 const say=t=>$('msg').textContent=t;
-const example=()=>({n:[[-90,-20],[-70,-80],[-10,-90],[60,-90],[90,-20],[-20,-20]],b:[[0,1],[1,2],[2,3],[3,4],[2,5]],m:[[0,1],[1,2],[2,3],[2,4],[4,1]]});
+const example=()=>({n:[[-90,-20],[-70,-80],[-10,-90],[60,-90],[90,-20],[-20,-20]],b:[[0,1],[1,2],[2,3],[3,4],[2,5]],m:[[0,1],[1,2],[2,3],[2,4],[4,1]],a:[]});
+const presets={
+ human:()=>({n:[[0,-190],[0,-158],[0,-105],[0,-78],[-38,-145],[-62,-108],[-78,-68],[38,-145],[62,-108],[78,-68],[-22,-78],[-28,-35],[-30,0],[22,-78],[28,-35],[30,0]],b:[[0,1],[1,2],[2,3],[1,4],[4,5],[5,6],[1,7],[7,8],[8,9],[3,10],[10,11],[11,12],[3,13],[13,14],[14,15]],m:[[0,1],[1,3],[3,4],[4,5],[6,7],[7,8],[8,9],[9,10],[10,11],[11,12],[12,13],[13,14]],a:[]}),
+ worm:()=>({n:[[-110,-20],[-75,-34],[-40,-42],[-5,-40],[30,-32],[65,-20],[100,-12]],b:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]],m:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]],a:[]}),
+ ring:()=>({n:[[0,-100],[65,-65],[100,0],[65,65],[0,100],[-65,65],[-100,0],[-65,-65]],b:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]],m:[[0,2],[1,3],[2,4],[3,5],[4,6],[5,7],[6,0],[7,1]],a:[]}),
+ quadruped:()=>({n:[[-90,-80],[-45,-95],[15,-95],[70,-80],[-75,-45],[-55,-20],[-60,0],[-20,-45],[-15,-20],[-18,0],[45,-45],[60,-20],[65,0]],b:[[0,1],[1,2],[2,3],[0,4],[4,5],[5,6],[1,7],[7,8],[8,9],[3,10],[10,11],[11,12]],m:[[0,1],[1,2],[2,3],[4,5],[5,6],[7,8],[8,9],[10,11],[11,12]],a:[]}),
+ example
+};
 const save=()=>{try{localStorage.setItem('ww',JSON.stringify(body))}catch(e){}};
 const push=()=>{hist.push(JSON.stringify(body));if(hist.length>60)hist.shift()};
 const mid=(n,[a,b])=>[(n[a][0]+n[b][0])/2,(n[a][1]+n[b][1])/2];
@@ -159,7 +166,7 @@ function removeBone(k){
 cv.onpointerdown=e=>{
   const p=pos(e);if(mode==='sandbox'){const i=joint(p);if(i===null)return;cv.setPointerCapture(e.pointerId);if(sandboxTool==='anchor'){body.n=show.p.map(q=>[q.x,q.y]);const a=body.a||(body.a=[]);if(a.includes(i))body.a=a.filter(v=>v!==i);else a.push(i);show=spawn(show.g);save();say(a.includes(i)?'Joint anchored.':'Joint released.');}else drag={i,puppet:true};return;}if(mode!='build')return;
   const i=joint(p),k=boneAt(p);cv.setPointerCapture(e.pointerId);
-  if(tool=='bone'){if(body.b.length>=24)return say('That’s the limit of 24 bones.');drag={i,from:i===null?p:body.n[i]}}
+  if(tool=='bone'){drag={i,from:i===null?p:body.n[i]}}
   else if(tool=='move'&&i!==null){push();drag={i,move:true}}
   else if(tool=='erase'&&k>=0){push();removeBone(k);save()}
   else if(tool=='muscle'&&k>=0){
@@ -190,6 +197,7 @@ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset
 $('undo').onclick=()=>{if(hist.length){body=JSON.parse(hist.pop());pick=null;save()}};
 $('clear').onclick=()=>{push();body={n:[],b:[],m:[]};pick=null;save()};
 $('ex').onclick=()=>{push();body=example();pick=null;save()};
+$('loadPreset').onclick=()=>{const make=presets[$('preset').value]||presets.human;push();body=make();pick=null;drag=null;save();say($('preset').selectedOptions[0].text+' preset loaded. Add as many bones as you like.');};
 $('train').onclick=train;$('edit').onclick=edit;$('replay').onclick=replay;
 $('sandbox').onclick=()=>{job++;mode='sandbox';body.a=body.a||[];show=spawn(genome());sandboxRunning=true;$('build').hidden=true;$('run').hidden=true;$('sandboxbar').hidden=false;};
 $('sandboxBack').onclick=()=>{mode='build';$('sandboxbar').hidden=true;$('build').hidden=false;drag=null;};
