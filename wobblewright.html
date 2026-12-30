@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wobblewright — SMOKE</title>
+<meta name="claude:search" content="A browser game where you build a creature from bones and muscles and an AI learns to make it walk by evolution. Draw the body, press Train, and watch the best attempt each generation on flat, bumpy or uphill ground.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:#2b2147;color:#f6efff;font:500 15px "Baloo 2",system-ui,sans-serif;display:flex;flex-direction:column}
+header,nav{display:flex;flex-wrap:wrap;gap:6px;padding:8px;align-items:center}
+h1{font-size:22px;margin:0 auto 0 4px;font-weight:800}
+button,select{font:800 15px "Baloo 2",system-ui,sans-serif;border:0;border-radius:10px;padding:7px 13px;background:#46386e;color:#f6efff;cursor:pointer}
+button[aria-pressed=true]{background:#7ff0c8;color:#1d1633}
+button.go{background:#ffd451;color:#1d1633;margin-left:auto}
+button:focus-visible,select:focus-visible{outline:3px solid #fff}
+main{flex:1;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#msg{padding:0 12px;min-height:22px}
+[hidden]{display:none!important}
+</style></head><body>
+<header><a href="index.html" style="color:#7ff0c8;text-decoration:none;font-weight:800;margin-right:12px">← SMOKE</a><h1>Wobblewright</h1>
+<select id="land" aria-label="Ground"><option value="0">Flat floor</option><option value="1">Bumpy floor</option><option value="2">Uphill</option></select></header>
+<div id="msg" role="status"></div>
+<main><canvas id="c"></canvas></main>
+<nav id="build">
+<button data-t="bone">Bone</button><button data-t="muscle">Muscle</button><button data-t="move">Move</button><button data-t="erase">Erase</button>
+<button id="undo">Undo</button><button id="clear">Clear</button><button id="ex">Example</button>
+<button class="go" id="train">Train the AI</button></nav>
+<nav id="run" hidden><button id="edit">Edit creature</button><button id="fast" aria-pressed="false">Fast training</button><button class="go" id="replay">Watch latest best</button></nav>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),x=cv.getContext('2d');
+let W,H,S,tool='bone',body={n:[],b:[],m:[]},hist=[],drag=null,pick=null,mode='build';
+let pop,gen,best,show,land=0,trail=[],fast=false,job=0;
+const ground=p=>land==1?(p>150?-9*(1+Math.sin(p/38)):0):land==2?-Math.max(0,p-120)*.12:0;
+const say=t=>$('msg').textContent=t;
+const example=()=>({n:[[-90,-20],[-70,-80],[-10,-90],[60,-90],[90,-20],[-20,-20]],b:[[0,1],[1,2],[2,3],[3,4],[2,5]],m:[[0,1],[1,2],[2,3],[2,4],[4,1]]});
+const save=()=>{try{localStorage.setItem('ww',JSON.stringify(body))}catch(e){}};
+const push=()=>{hist.push(JSON.stringify(body));if(hist.length>60)hist.shift()};
+const mid=(n,[a,b])=>[(n[a][0]+n[b][0])/2,(n[a][1]+n[b][1])/2];
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+
+/* physics */
+function spawn(g){
+  let low=Math.max(...body.n.map(p=>p[1]));
+  const p=body.n.map(q=>({x:q[0],y:q[1]-low-8,px:q[0],py:q[1]-low-8}));
+  const n=p.map(q=>[q.x,q.y]);
+  return {g,p,t:0,bl:body.b.map(([a,b])=>dist(n[a],n[b])),ml:body.m.map(([i,j])=>dist(mid(n,body.b[i]),mid(n,body.b[j]))),x0:n.reduce((s,q)=>s+q[0],0)/n.length};
+}
+function step(s){
+  const {p,g}=s;s.t++;
+  for(const q of p){
+    const vx=(q.x-q.px)*.99,vy=(q.y-q.py)*.99;q.px=q.x;q.py=q.y;q.x+=vx;q.y+=vy+.3;
+  }
+  body.m.forEach(([i,j],k)=>{
+    const [a,b]=body.b[i],[c,d]=body.b[j];
+    const dx=(p[c].x+p[d].x-p[a].x-p[b].x)/2,dy=(p[c].y+p[d].y-p[a].y-p[b].y)/2,l=Math.hypot(dx,dy)||1;
+    const want=s.ml[k]*(1+g.a[k]*Math.sin(s.t*g.f+g.h[k]));
+    const e=(l-want)/l*.06,ex=dx*e,ey=dy*e;
+    for(const q of[a,b]){p[q].x+=ex;p[q].y+=ey}
+    for(const q of[c,d]){p[q].x-=ex;p[q].y-=ey}
+  });
+  for(let it=0;it<8;it++){
+    body.b.forEach(([a,b],k)=>{
+      const A=p[a],B=p[b],dx=B.x-A.x,dy=B.y-A.y,l=Math.hypot(dx,dy)||1,e=(l-s.bl[k])/l/2;
+      A.x+=dx*e;A.y+=dy*e;B.x-=dx*e;B.y-=dy*e;
+    });
+  }
+  for(const q of p){const f=ground(q.x)-7;if(q.y>f){q.y=f;q.px+=(q.x-q.px)*.8}}
+}
+const travel=s=>(s.p.reduce((t,q)=>t+q.x,0)/s.p.length-s.x0)/100;
+
+/* evolution */
+const R=(a,b)=>a+Math.random()*(b-a);
+const genome=()=>({f:R(.04,.16),a:body.m.map(()=>R(0,.45)),h:body.m.map(()=>R(0,6.28))});
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function child(A,B){
+  const m=(v,d,a,b)=>clamp(Math.random()<.25?v+R(-d,d):v,a,b);
+  return {f:m(A.f,.02,.03,.18),a:A.a.map((v,i)=>m(Math.random()<.5?v:B.a[i],.12,0,.5)),h:A.h.map((v,i)=>m(Math.random()<.5?v:B.h[i],1,-20,20))};
+}
+function generation(){
+  const scored=pop.map(g=>{const s=spawn(g);for(let i=0;i<600;i++)step(s);return{g,d:travel(s)}}).sort((a,b)=>b.d-a.d);
+  gen++;
+  if(!best||scored[0].d>best.d)best={...scored[0],gen};
+  trail.push(best.d);
+  const top=scored.slice(0,12),any=()=>top[Math.random()*Math.random()*12|0].g;
+  pop=[best.g,...top.slice(0,4).map(t=>t.g)];
+  while(pop.length<55)pop.push(child(any(),any()));
+  while(pop.length<60)pop.push(genome());
+}
+function loop(id){
+  if(id!==job)return;
+  const end=performance.now()+(fast?60:1);
+  do generation();while(performance.now()<end);
+  setTimeout(()=>loop(id),fast?0:500);
+}
+const replay=()=>{if(best){show=spawn(best.g);show.gen=best.gen}};
+function train(){
+  if(body.b.length<2||!body.m.length)return say('Add at least 2 bones and 1 muscle first.');
+  mode='run';gen=0;best=null;trail=[];pop=Array.from({length:60},genome);
+  $('build').hidden=true;$('run').hidden=false;generation();replay();loop(++job);
+}
+function edit(){mode='build';job++;$('build').hidden=false;$('run').hidden=true;setTool(tool)}
+
+/* drawing */
+function line(a,b,c,w){x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke()}
+function creature(n){
+  for(const [a,b] of body.b)line(n[a],n[b],'#e9fff7',11);
+  body.m.forEach(([i,j],k)=>{
+    const pulse=mode=='run'?Math.sin(show.t*show.g.f+show.g.h[k]):0;
+    line(mid(n,body.b[i]),mid(n,body.b[j]),'#ff6f91',6-pulse*2.5);
+  });
+  n.forEach((q,i)=>{x.fillStyle=pick===i&&tool=='bone'?'#ffd451':'#7ff0c8';x.beginPath();x.arc(...q,8,0,7);x.fill()});
+  if(pick!==null&&tool=='muscle')line(n[body.b[pick][0]],n[body.b[pick][1]],'#ffd451',11);
+}
+function draw(){
+  const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;
+  if(cv.width!=Math.round(r.width*d)||cv.height!=Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}
+  W=r.width;H=r.height;S=Math.min(1,W/560,H/340);
+  x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
+  let cam=0,camY=0;
+  if(mode=='run'){
+    step(show);if(show.t>900)replay();
+    cam=show.x0+travel(show)*100;camY=ground(cam);
+  }
+  x.translate(W/2,H*.75);x.scale(S,S);x.translate(-cam,-camY);
+  const L=cam-W/2/S-50,Rr=cam+W/2/S+50;
+  x.fillStyle='#4f8f86';x.beginPath();x.moveTo(L,900);
+  for(let p=L;p<=Rr;p+=8)x.lineTo(p,ground(p));
+  x.lineTo(Rr,900);x.fill();
+  x.font='800 15px "Baloo 2",sans-serif';x.textAlign='center';
+  for(let m=Math.floor(L/100);m<=Rr/100;m++){const p=m*100;line([p,ground(p)+6],[p,ground(p)+16],'#bfe8dd',3);x.fillStyle='#bfe8dd';x.fillText(m+' m',p,ground(p)+36)}
+  if(mode=='run'){
+    if(best){const p=show.x0+best.d*100;line([p,ground(p)],[p,ground(p)-70],'#ffd451',4);x.fillStyle='#ffd451';x.fillText('Best',p,ground(p)-78)}
+    creature(show.p.map(q=>[q.x,q.y]));
+    say(`Watching generation ${show.gen}: ${travel(show).toFixed(1)} m. Trained ${gen} generations, best ${best.d.toFixed(1)} m.`);
+    x.setTransform(d,0,0,d,0,0);
+    const hi=Math.max(1,...trail);x.strokeStyle='#ffd451';x.lineWidth=2;x.beginPath();
+    trail.forEach((v,i)=>x.lineTo(12+i/Math.max(1,trail.length-1)*140,60-Math.max(0,v)/hi*45));x.stroke();
+  }else{
+    if(drag&&drag.to)line(body.n[drag.i]||drag.from,drag.to,'#e9fff788',11);
+    creature(body.n);
+  }
+  requestAnimationFrame(draw);
+}
+
+/* building */
+const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-W/2)/S,Math.min(-8,(e.clientY-r.top-H*.75)/S)]};
+const joint=p=>{const i=body.n.findIndex(q=>dist(q,p)<18);return i<0?null:i};
+function boneAt(p){
+  return body.b.findIndex(([a,b])=>{const A=body.n[a],B=body.n[b],dx=B[0]-A[0],dy=B[1]-A[1],t=clamp(((p[0]-A[0])*dx+(p[1]-A[1])*dy)/(dx*dx+dy*dy),0,1);return dist(p,[A[0]+dx*t,A[1]+dy*t])<14});
+}
+function removeBone(k){
+  body.b.splice(k,1);
+  body.m=body.m.filter(m=>!m.includes(k)).map(m=>m.map(i=>i>k?i-1:i));
+  const used=[...new Set(body.b.flat())].sort((a,b)=>a-b);
+  body.n=used.map(i=>body.n[i]);body.b=body.b.map(b=>b.map(i=>used.indexOf(i)));
+}
+cv.onpointerdown=e=>{
+  if(mode!='build')return;
+  const p=pos(e),i=joint(p),k=boneAt(p);cv.setPointerCapture(e.pointerId);
+  if(tool=='bone'){if(body.b.length>=24)return say('That’s the limit of 24 bones.');drag={i,from:i===null?p:body.n[i]}}
+  else if(tool=='move'&&i!==null){push();drag={i,move:true}}
+  else if(tool=='erase'&&k>=0){push();removeBone(k);save()}
+  else if(tool=='muscle'&&k>=0){
+    if(pick===null){pick=k;say('Now click the second bone.')}
+    else{
+      if(pick!==k&&!body.m.some(m=>m.includes(pick)&&m.includes(k))){push();body.m.push([pick,k]);save()}
+      pick=null;say('Click a bone to start another muscle.');
+    }
+  }
+};
+cv.onpointermove=e=>{if(!drag)return;const p=pos(e);if(drag.move)body.n[drag.i]=p;else drag.to=p};
+cv.onpointerup=e=>{
+  if(!drag)return;
+  if(!drag.move){
+    const p=pos(e),j=joint(p),end=j===null?p:body.n[j];
+    if(dist(drag.from,end)>25&&!body.b.some(b=>b.includes(drag.i)&&b.includes(j))){
+      push();
+      const a=drag.i??body.n.push(drag.from)-1,b=j??body.n.push(p)-1;
+      body.b.push([a,b]);save();
+    }
+  }else save();
+  drag=null;
+};
+cv.onpointercancel=()=>drag=null;
+const help={bone:'Drag to draw a bone. Start on a joint to connect it.',muscle:'Click one bone, then another, to join them with a muscle.',move:'Drag a joint.',erase:'Click a bone to remove it.'};
+function setTool(t){tool=t;pick=null;document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t));say(help[t])}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+$('undo').onclick=()=>{if(hist.length){body=JSON.parse(hist.pop());pick=null;save()}};
+$('clear').onclick=()=>{push();body={n:[],b:[],m:[]};pick=null;save()};
+$('ex').onclick=()=>{push();body=example();pick=null;save()};
+$('train').onclick=train;$('edit').onclick=edit;$('replay').onclick=replay;
+$('fast').onclick=()=>{fast=!fast;$('fast').setAttribute('aria-pressed',fast)};
+$('land').onchange=e=>{land=+e.target.value;if(mode=='run')train()};
+body=example();
+try{const s=JSON.parse(localStorage.getItem('ww'));if(s&&s.b)body=s}catch(e){}
+setTool('bone');requestAnimationFrame(draw);
+</script></body></html>
