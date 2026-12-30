@@ -121,7 +121,7 @@ function draw(){
   let cam=0,camY=0;
   if(mode=='run'||mode=='sandbox'){
     if(mode=='run'||sandboxRunning)step(show);if(mode=='run'&&show.t>900)replay();
-    cam=show.x0+travel(show)*100;camY=ground(cam);
+    if(mode==='run'){cam=show.x0+travel(show)*100;camY=ground(cam);}
   }
   x.translate(W/2,H*.75);x.scale(S,S);x.translate(-cam,-camY);
   const L=cam-W/2/S-50,Rr=cam+W/2/S+50;
@@ -157,7 +157,7 @@ function removeBone(k){
   body.n=used.map(i=>body.n[i]);body.b=body.b.map(b=>b.map(i=>used.indexOf(i)));
 }
 cv.onpointerdown=e=>{
-  const p=pos(e);if(mode==='sandbox'){const i=joint(p);if(i===null)return;cv.setPointerCapture(e.pointerId);if(sandboxTool==='anchor'){const a=body.a||(body.a=[]);if(a.includes(i))body.a=a.filter(v=>v!==i);else a.push(i);show=spawn(show.g);say(a.includes(i)?'Joint anchored.':'Joint released.');}else drag={i,puppet:true};return;}if(mode!='build')return;
+  const p=pos(e);if(mode==='sandbox'){const i=joint(p);if(i===null)return;cv.setPointerCapture(e.pointerId);if(sandboxTool==='anchor'){body.n=show.p.map(q=>[q.x,q.y]);const a=body.a||(body.a=[]);if(a.includes(i))body.a=a.filter(v=>v!==i);else a.push(i);show=spawn(show.g);save();say(a.includes(i)?'Joint anchored.':'Joint released.');}else drag={i,puppet:true};return;}if(mode!='build')return;
   const i=joint(p),k=boneAt(p);cv.setPointerCapture(e.pointerId);
   if(tool=='bone'){if(body.b.length>=24)return say('That’s the limit of 24 bones.');drag={i,from:i===null?p:body.n[i]}}
   else if(tool=='move'&&i!==null){push();drag={i,move:true}}
