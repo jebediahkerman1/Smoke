@@ -1,0 +1,35 @@
+function content(value) {
+    const iterate =
+      typeof value === "string" ? undefined : value?.[iteratorKey];
+    if (typeof iterate !== "function") {
+      return emitBlock(value);
+    }
+
+    // Reuse the method from a potentially stateful getter, with its original
+    // receiver. The for-of loop closes the iterator if the host rejects a block.
+    const blocks = { [iteratorKey]: () => apply(iterate, value, []) };
+    for (const block of blocks) {
+      emitBlock(block);
+    }
+  }
+function rebuild(c){if(c.mesh){scene.remove(c.mesh);c.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose()})}const group=new THREE.Group(),mats=blocks.map((b,i)=>new THREE.MeshLambertMaterial({color:b[1],transparent:i===10,opacity:i===10?.58:1}));const counts=new Uint16Array(blocks.length);for(let i=0;i<c.data.length;i++)if(c.data[i])counts[c.data[i]]++;const lists=blocks.map(()=>[]);for(let y=0;y<H;y++)for(let z=0;z<16;z++)for(let x=0;x<16;x++){let id=c.data[x+z*16+y*256];if(!id)continue;let X=c.cx*16+x,Z=c.cz*16+z;let visible=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].some(d=>!blockAt(X+d[0],y+d[1],Z+d[2]));if(visible)lists[id].push([X+.5,y+.5,Z+.5])}for(let id=1;id<blocks.length;id++)if(lists[id].length){let inst=new THREE.InstancedMesh(geo,mats[id],lists[id].length),o=new THREE.Object3D();lists[id].forEach((p,i)=>{o.position.set(...p);o.updateMatrix();inst.setMatrixAt(i,o.matrix)});group.add(inst)}scene.add(group);c.mesh=group}
+function setBlock(x,y,z,id){if(y<0||y>=H)return;let c=chunk(Math.floor(x/16),Math.floor(z/16)),i=(x&15)+(z&15)*16+y*256;c.data[i]=id;let k=chunkKey(c.cx,c.cz);if(!edits.has(k))edits.set(k,new Map());edits.get(k).set(i,id);rebuild(c)}
+const player={x:0,y:65,z:0,v:0,yaw:0,pitch:0},keys={};let target=null;
+function ray(){let dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation),p=camera.position.clone();for(let t=0;t<6;t+=.05){let q=p.clone().addScaledVector(dir,t),x=Math.floor(q.x),y=Math.floor(q.y),z=Math.floor(q.z),id=blockAt(x,y,z);if(id&&id!==10)return {x,y,z,id,prev:p.clone().addScaledVector(dir,Math.max(0,t-.05))}}return null}
+function save(){let data={seed,world,player,inventory:inv,edits:[...edits].map(([k,v])=>[k,[...v]])};try{localStorage.setItem(KEY+world,JSON.stringify(data));localStorage.setItem(KEY+'last',world)}catch(e){}}
+function load(){world=$('worldName').value.trim()||'New World';let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY+world))}catch(e){}seed=raw?.seed??([...($('seed').value||String(Date.now()))].reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0)|0,7));edits.clear();chunks.forEach(c=>{if(c.mesh)scene.remove(c.mesh)});chunks.clear();if(raw){Object.assign(player,raw.player);inv=raw.inventory||inv;(raw.edits||[]).forEach(([k,v])=>edits.set(k,new Map(v)))}else{player.x=0;player.z=0;player.y=height(0,0)+3;player.v=0}for(let cx=-2;cx<=2;cx++)for(let cz=-2;cz<=2;cz++)rebuild(chunk(cx,cz));paused=false;$('menu').hidden=true;$('pause').hidden=true;renderer.domElement.requestPointerLock?.();running=true}
+function setPaused(v){paused=v;$('pause').hidden=!v;if(v){document.exitPointerLock?.();save()}else renderer.domElement.requestPointerLock?.()}
+$('play').onclick=load;$('resume').onclick=()=>setPaused(false);$('savequit').onclick=()=>{save();running=false;paused=true;$('pause').hidden=true;$('menu').hidden=false};$('closeInv').onclick=()=>{$('inventory').hidden=true;setPaused(false)};
+try{let last=localStorage.getItem(KEY+'last');if(last&&localStorage.getItem(KEY+last)){$('continue').hidden=false;$('continue').onclick=()=>{$('worldName').value=last;load()}}}catch(e){}
+function drawHotbar(){let root=$('hot');root.replaceChildren();inv.forEach((id,i)=>{let b=document.createElement('button');b.className='slot'+(i===selected?' selected':'');let sw=document.createElement('span');sw.className='swatch';sw.style.background=blocks[id][1];b.append(sw);b.title=blocks[id][0];b.onclick=()=>{selected=i;drawHotbar()};root.append(b)})}drawHotbar();
+onkeydown=e=>{keys[e.code]=true;if(e.code.startsWith('Digit')){selected=Math.max(0,Math.min(8,+e.code.slice(5)-1));drawHotbar()}if(e.code==='Escape'&&running)setPaused(!paused);if(e.code==='KeyE'&&running&&!paused){$('inventory').hidden=false;$('pause').hidden=true;document.exitPointerLock?.();$('items').textContent=inv.map((id,i)=>(i+1)+'. '+blocks[id][0]).join('   ·   ');paused=true}};onkeyup=e=>keys[e.code]=false;onblur=()=>{if(running&&!paused)setPaused(true)};
+document.onmousemove=e=>{if(document.pointerLockElement===renderer.domElement&&!paused){player.yaw-=e.movementX*.0025;player.pitch=Math.max(-1.5,Math.min(1.5,player.pitch-e.movementY*.0025))}};
+renderer.domElement.onclick=()=>{if(running&&!paused&&!document.pointerLockElement)renderer.domElement.requestPointerLock?.()};
+renderer.domElement.oncontextmenu=e=>e.preventDefault();renderer.domElement.onmousedown=e=>{if(!running||paused||!document.pointerLockElement)return;let r=ray();if(!r)return;if(e.button===0){setBlock(r.x,r.y,r.z,0)}if(e.button===2){let p=r.prev,x=Math.floor(p.x),y=Math.floor(p.y),z=Math.floor(p.z);if(y>=0&&y<H)setBlock(x,y,z,inv[selected])}};
+function tick(dt){if(!running||paused)return;player.yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*dt*2;let f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0),n=Math.hypot(f,s)||1;f/=n;s/=n;let speed=keys.ShiftLeft?8:5;player.x+=(-Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt;player.z+=(-Math.cos(player.yaw)*f-Math.sin(player.yaw)*s)*speed*dt;let ground=height(Math.floor(player.x),Math.floor(player.z))+1.8;if(keys.Space&&player.y<=ground+.08)player.v=8;player.v-=22*dt;player.y+=player.v*dt;if(player.y<ground){player.y=ground;player.v=0}camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0);let cx=Math.floor(player.x/16),cz=Math.floor(player.z/16);for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++){let c=chunk(cx+x,cz+z);if(!c.mesh)rebuild(c)}for(let [k,c]of chunks){if(Math.hypot(c.cx-cx,c.cz-cz)>6){if(c.mesh)scene.remove(c.mesh);chunks.delete(k)}}target=ray();$('hud').textContent='SMOKEBLOCKS 2\nWorld: '+world+'\nSeed: '+seed+'\nBlock: '+blocks[inv[selected]][0]+'\n'+(target? 'Looking at: '+blocks[target.id][0]:'');clock+=dt;if(clock>10){clock=0;save()}}
+let prev=performance.now();function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-prev)/1000);prev=now;tick(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
+scene.add(new THREE.HemisphereLight(0xffffff,0x526044,2));let sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(40,90,20);scene.add(sun);
+for(let cx=-2;cx<=2;cx++)for(let cz=-2;cz<=2;cz++)rebuild(chunk(cx,cz));
+onresize=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()};
+})();
+</script></body></html>
