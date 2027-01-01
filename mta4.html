@@ -114,7 +114,7 @@ function setQuality(q){
  const dpr=q==='high'?Math.min(devicePixelRatio,1.65):q==='medium'?Math.min(devicePixelRatio,1.2):1;
  renderer.setPixelRatio(dpr);
  renderer.shadowMap.enabled=q!=='low';
- bloom.enabled=q!=='low';saoPass.enabled=q==='high';motionPass.enabled=q==='high';motionPass.uniforms.damp.value=q==='high'?.94:.985;
+ bloom.enabled=q!=='low';saoPass.enabled=q==='high';motionPass.enabled=q==='high';motionPass.uniforms.damp.value=q==='high' ? 0.94 : 0.985;
  renderer.setSize(innerWidth,innerHeight);
  composer.setSize(innerWidth,innerHeight);
 }
