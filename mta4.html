@@ -87,10 +87,10 @@ const mount=document.getElementById('game');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9fc5df);
 scene.fog=new THREE.FogExp2(0xa8c8d9,0.00155);
-const camera=new THREE.PerspectiveCamera(58, innerWidth/innerHeight, .1, 1500);
+const camera=new THREE.PerspectiveCamera(58, innerWidth/innerHeight, .1, 680);
 camera.position.set(0,5,10);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -104,15 +104,15 @@ scene.environment=env;
 pmrem.dispose();
 const composer=new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
-const saoPass=new SAOPass(scene,camera,false,true);saoPass.params.saoIntensity=.018;saoPass.params.saoScale=8;saoPass.params.kernelRadius=18;composer.addPass(saoPass);
+const saoPass=new SAOPass(scene,camera,false,true);saoPass.params.saoIntensity=.014;saoPass.params.saoScale=4;saoPass.params.kernelRadius=8;composer.addPass(saoPass);
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.24,.55,.78);composer.addPass(bloom);
 // Motion blur intentionally disabled: keep vehicle movement crisp and responsive.
 let quality='high';
 function setQuality(q){
  quality=q;
- const dpr=q==='high'?Math.min(devicePixelRatio,1.65):q==='medium'?Math.min(devicePixelRatio,1.2):1;
+ const dpr=q==='high'?Math.min(devicePixelRatio,1.35):q==='medium'?Math.min(devicePixelRatio,1.05):.85;
  renderer.setPixelRatio(dpr);
- renderer.shadowMap.enabled=q!=='low';
+ renderer.shadowMap.enabled=q!=='low';sun.shadow.mapSize.setScalar(q==='high'?1536:q==='medium'?1024:512);sun.shadow.needsUpdate=true;
  bloom.enabled=q!=='low';saoPass.enabled=q==='high';if(typeof streetPuddle!=='undefined')streetPuddle.visible=q==='high';
  renderer.setSize(innerWidth,innerHeight);
  composer.setSize(innerWidth,innerHeight);
@@ -162,6 +162,7 @@ const leafMats=[0x315d45,0x3e704d,0x527c52,0x294f3c].map(c=>new THREE.MeshStanda
 const glassMat=new THREE.MeshPhysicalMaterial({color:0x527b8c,metalness:.48,roughness:.2,clearcoat:.8,clearcoatRoughness:.18});
 const windowLit=new THREE.MeshStandardMaterial({color:0x9bb4b9,metalness:.32,roughness:.24,emissive:0x263e48,emissiveIntensity:.15});
 const buildingMats=[0xc5bca9,0x9caaac,0xd0c7b9,0x858f91,0xd5c9b6].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.88,map:wallTex,roughnessMap:wallMaps.rough,normalMap:wallMaps.normal,normalScale:new THREE.Vector2(.12,.12)}));
+const cityCullGroups=[],palmCullGroups=[],shrubCullGroups=[];
 const metalMat=new THREE.MeshStandardMaterial({color:0x4d5556,metalness:.72,roughness:.38});
 const woodMat=new THREE.MeshStandardMaterial({color:0x75553d,roughness:.82});
 
@@ -274,7 +275,7 @@ for(let z=-350;z<140;z+=45){
 
 // Low-rise West Coast blocks with recessed window bays, parapets, balconies and varied rooflines.
 function makeBuilding(side,z,index,lot=0){
- const g=new THREE.Group();scene.add(g);
+ const g=new THREE.Group();scene.add(g);cityCullGroups.push(g);
  const width=8+Math.random()*5,depth=18+Math.random()*12,height=12+Math.random()*19;
  const x=side*(28+width/2+lot*31);
  // Keep the complete building footprint in its assigned roadside lot.
@@ -344,7 +345,7 @@ hill(-160, -470,110,48,100,0x8a967d);hill(130,-500,130,65,120,0x9c9a7e);hill(0,-
 
 // Palm trees: segmented curved trunks and long feather-like fronds.
 function makePalm(x,z,scale=1){
- const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);palmCullGroups.push(g);
  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(.08,2,0),new THREE.Vector3(.22,4.2,0),new THREE.Vector3(.42,6.3,.06),new THREE.Vector3(.62,8.1,.12)]);
  const trunk=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.22,9,false),trunkMat);trunk.castShadow=true;g.add(trunk);
  for(let y=1;y<7.8;y+=.55){const ring=new THREE.Mesh(new THREE.TorusGeometry(.225-y*.006,.022,4,10),trunkMat);ring.rotation.x=Math.PI/2;ring.position.set(y*.075,y,0);g.add(ring);}
@@ -567,6 +568,7 @@ function spawnPedestrians(){
   }
   const direction=Math.random()<.5?-1:1;
   const npc={root,mixer,actions,activeAction:null,speed:1.05+Math.random()*.38,direction,targetZ:direction>0?block[1]-5:block[0]+5,block,pause:Math.random()*1.4,modelName:template.name};
+   model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
   npcAction(npc,'idle',0);pedestrians.push(npc);
  }
  console.info('MTA 4 detailed pedestrians spawned:',pedestrians.length,npcTemplates.map(t=>t.name));
@@ -578,6 +580,8 @@ Promise.allSettled(npcAssets.map(asset=>npcLoader.loadAsync(asset.url).then(gltf
  });
 function updatePedestrians(dt){
  for(const npc of pedestrians){
+  const dx=npc.root.position.x-camera.position.x,dz=npc.root.position.z-camera.position.z,near=dx*dx+dz*dz<125*125;
+  npc.root.visible=near;if(!near)continue;
   npc.mixer.update(dt);
   if(npc.pause>0){npc.pause-=dt;if(npc.pause<=0)npcAction(npc,'walk');continue;}
   const remaining=npc.targetZ-npc.root.position.z;
@@ -595,7 +599,7 @@ function updatePedestrians(dt){
 
 // Small raised planting beds and ornamental grasses.
 function shrub(x,z){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);shrubCullGroups.push(g);
  for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(.17+Math.random()*.14,.75+Math.random()*.55,5),new THREE.MeshStandardMaterial({color:[0x496747,0x657c4d,0x7e8951][i%3],roughness:1}));m.position.set((Math.random()-.5)*.7,.4, (Math.random()-.5)*.7);m.rotation.z=(Math.random()-.5)*.55;m.castShadow=true;g.add(m);}
 }
 for(let z=-350;z<150;z+=35){shrub(-13.6,z);shrub(13.6,z+14);}
@@ -1100,11 +1104,19 @@ function resize(){const w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.upda
 addEventListener('resize',resize);
 document.getElementById('loading').style.display='none';
 const timeLabel=document.querySelector('#stats strong');
-let elapsed=0;
+let elapsed=0,cullElapsed=0;
+const _cameraPos=new THREE.Vector3();
+function updateCityVisibility(){
+ _cameraPos.copy(camera.position);
+ const apply=(groups,maxDistance)=>{const limit=maxDistance*maxDistance;for(const g of groups){const dx=g.position.x-_cameraPos.x,dz=g.position.z-_cameraPos.z;g.visible=dx*dx+dz*dz<limit;}};
+ apply(cityCullGroups,245);apply(palmCullGroups,155);apply(shrubCullGroups,105);
+}
+
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
  updateCharacter(dt);updateVehicle(dt);updateWeapon(dt);updateInteractionPrompt();updateCamera(dt);updateTraffic(dt);updatePedestrians(dt);
+ cullElapsed+=dt;if(cullElapsed>.22){cullElapsed=0;updateCityVisibility();}
  elapsed+=dt;
  if(elapsed>1){elapsed=0;const hour=12+Math.floor(clock.elapsedTime/90)%8;const minute=Math.floor((clock.elapsedTime%90)/1.5)%60;timeLabel.textContent=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+' PM  ·  SUNNY';}
  composer.render();
