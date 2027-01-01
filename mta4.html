@@ -80,7 +80,6 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { SAOPass } from 'three/addons/postprocessing/SAOPass.js';
-import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -107,14 +106,14 @@ const composer=new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
 const saoPass=new SAOPass(scene,camera,false,true);saoPass.params.saoIntensity=.018;saoPass.params.saoScale=8;saoPass.params.kernelRadius=18;composer.addPass(saoPass);
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.24,.55,.78);composer.addPass(bloom);
-const motionPass=new AfterimagePass();motionPass.uniforms.damp.value=.94;composer.addPass(motionPass);
+// Motion blur intentionally disabled: keep vehicle movement crisp and responsive.
 let quality='high';
 function setQuality(q){
  quality=q;
  const dpr=q==='high'?Math.min(devicePixelRatio,1.65):q==='medium'?Math.min(devicePixelRatio,1.2):1;
  renderer.setPixelRatio(dpr);
  renderer.shadowMap.enabled=q!=='low';
- bloom.enabled=q!=='low';saoPass.enabled=q==='high';motionPass.enabled=q==='high';motionPass.uniforms.damp.value=q==='high' ? 0.94 : 0.985;if(typeof streetPuddle!=='undefined')streetPuddle.visible=q==='high';
+ bloom.enabled=q!=='low';saoPass.enabled=q==='high';if(typeof streetPuddle!=='undefined')streetPuddle.visible=q==='high';
  renderer.setSize(innerWidth,innerHeight);
  composer.setSize(innerWidth,innerHeight);
 }
@@ -632,13 +631,15 @@ for(let i=0;i<3;i++)box(interiorRoot,.12,.12,2.8,metalMat,-9.6+i*2.4,1.2,2,false
 
 // Original low-poly Pacific Vista traffic cars with animated wheels and route-following.
 const trafficCars=[];
+// Shared procedural micro-surface maps add subtle orange-peel variation to clear-coated vehicle paint.
+const paintMaps=makeMicroMaps(.27,.055,2);
 const tireMat=new THREE.MeshStandardMaterial({color:0x171a1b,roughness:.96,normalMap:makeMicroMaps(.96,.22,2).normal,normalScale:new THREE.Vector2(.22,.22)});
 const rimMat=new THREE.MeshStandardMaterial({color:0x9ca4a5,metalness:.78,roughness:.3});
 const headlampMat=new THREE.MeshStandardMaterial({color:0xffe8b8,emissive:0xffd58a,emissiveIntensity:.75,roughness:.25});
 const tailLampMat=new THREE.MeshStandardMaterial({color:0x9c2520,emissive:0x7e120d,emissiveIntensity:.4});
 const carGlass=new THREE.MeshPhysicalMaterial({color:0x253b43,metalness:.35,roughness:.18,clearcoat:.9});
 function makeTrafficCar(color,route,speed,progress){
- const root=new THREE.Group(),paint=new THREE.MeshPhysicalMaterial({color,metalness:.58,roughness:.24,clearcoat:1,clearcoatRoughness:.11,envMapIntensity:1.25});
+ const root=new THREE.Group(),paint=new THREE.MeshPhysicalMaterial({color,metalness:.58,roughness:.24,roughnessMap:paintMaps.rough,normalMap:paintMaps.normal,normalScale:new THREE.Vector2(.035,.035),clearcoat:1,clearcoatRoughness:.11,envMapIntensity:1.25});
  const trim=new THREE.MeshStandardMaterial({color:0x202629,metalness:.55,roughness:.38});
  const chrome=new THREE.MeshStandardMaterial({color:0xaeb7b8,metalness:.86,roughness:.22});
  const rubber=new THREE.MeshStandardMaterial({color:0x17191a,roughness:.96});
